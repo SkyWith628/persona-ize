@@ -149,6 +149,7 @@ PostgreSQL 쪽 상태:
 | `GRAPH_INVALIDATION_MODE` | `trust` | 6절 |
 | `GRAPH_EPISODE_MAX_ATTEMPTS` | 3 | 0이면 세지 않는다 |
 | `GRAPH_RESUME_ON_START` | true | 시작 때 미수집분 잇기 |
+| `GRAPH_STYLE_LAYER` | true | 말투 층을 원본에 맞춰 다시 만든다 (11절). 그래프가 꺼져 있으면 뜻이 없다 |
 | `GRAPH_INGEST_USER_MESSAGE_CAP`, `GRAPH_INGEST_DAILY_GLOBAL_CAP` | 0 | 0이면 무제한 |
 | `REGISTER_SUGGESTIONS` | true | 제안에 규칙 기반 말투 프로필을 붙인다 |
 | `REGISTER_WARNINGS`, `REGISTER_STATE_BLOCK`, `REGISTER_POST_CHECK`, `STYLE_EXAMPLE_GATING` | false | 재설계의 권장 경로 (꺼져 있음) |
@@ -164,6 +165,9 @@ PostgreSQL 쪽 상태:
 | `backend/app/graph/ingest.py` | 수집, 상한, 보류, 이어받기 |
 | `backend/app/graph/retriever.py` | 사실 맥락 검색기 |
 | `backend/app/graph/persona_signals.py`, `trigger.py` | 설정 갱신 제안, 계기·범위 단서 |
+| `backend/app/graph/style_layer.py`, `style_projector.py` | 말투 층의 모양, 설정 + 내 메시지 → 층 (11절) |
+| `backend/app/services/style_sync.py`, `contact_service.py` | 말투 층 동기화(언제 부르고 실패하면 지운다), 설정·이름 저장 |
+| `scripts/style_layer.py` | 말투 층 전부 다시 만들기·지우기 (놓친 동기화 메우기) |
 | `backend/app/ai/register*.py` | 말투 프로필 (규칙, 그래프 밖) |
 | `backend/tests/test_graph*.py` | `FakeGraphStore`로 Neo4j·LLM 없이 검사 |
 | `graph/` | 담당자 폴더: 스키마 문서, 질의·호칭 정답 CSV, 스파이크 보고. `graph/graphiti_p0/`는 동결된 스파이크 |
@@ -237,7 +241,7 @@ PostgreSQL 쪽 상태:
 - **재정렬의 중요도 가중**은 Event의 절반 이상에서 기본값으로 돈다.
 - **UUID 사용자**는 36건 중 29건이 미수집으로 남아 있다(보류·실패 횟수 0). 수집이 중간에 멈춘 상태다.
 
-## 11. 말투 층 (2026-11-18, 1단계 — 아직 어디에도 연결하지 않음)
+## 11. 말투 층 (2026-11-18, 1·2단계 — 쓰고 맞추기까지. 읽는 곳은 아직 없다)
 
 사건 그래프 위에 얹는, **코드가 규칙으로 쓰는** 층이다. 상대마다 목표(저장된 설정)와 관찰(메시지에서 계산한 말투·호칭·말버릇)을 나란히 둔다. 모델을 부르지 않는다. 모양은 `graph/style_layer.py`, 읽고 쓰기는 `graph/style_projector.py`·`GraphitiStore`.
 
@@ -258,4 +262,20 @@ flowchart LR
 - **싣지 않는 것**: 대화 본문(근거는 메시지 id), 설정의 자유 입력(`notes`·선호·금지 표현), 계기 사건의 이름(간선으로만 잇는다 — 사건이 지워지면 계기도 사라진다).
 - **차이 규칙**은 `ai/register_gap.py` 한 곳이다. 첨삭 응답의 경고 문장도 같은 규칙에서 나온다.
 - **확인**: 단위 테스트(`tests/test_graph_style_layer.py`)와, 로컬 Neo4j에 임시 group으로 쓰고 되읽기·통째 바꾸기·사건 삭제 뒤 계기 사라짐·`remove_group` 12항목.
-- **남은 것**: `rebuild`를 부르는 곳이 없다. 가져오기·대화 삭제·화자 고치기·설정 저장·상대 삭제에 이어야 하고(2단계), 그 전에는 층을 운영 데이터에 쓰지 않는다 — 대화를 지워도 층의 호칭·메시지 id가 남기 때문이다. 조회·화면(3단계), 첨삭 경로(4단계)도 아직이다.
+- **동기화(2단계)**: 원본이 바뀌면 그 상대의 층을 다시 만든다. 언제 부르고 실패하면 어떻게 하는가는 `services/style_sync.py`(`StyleLayerSync`) 한 곳이다. `GRAPH_STYLE_LAYER`(기본 켜짐)를 끄거나 그래프가 없으면 만들지 않고 아무 일도 하지 않는다.
+
+  | 변화 | 거는 곳 | 어떻게 |
+  |---|---|---|
+  | 가져오기가 메시지를 저장 | `ImportService._index_job`의 끝 | 뒤에서 도는 묶음 생성 태스크 안 (요청은 `IMPORT_INDEX_WAIT_SECONDS`까지만 기다린다) |
+  | 그래프 수집이 끝남·사용자 그래프를 통째로 지움 | `GraphIngestService.on_graph_changed` (`_run`, `reset`) | 수집 태스크 안. 에피소드가 들어간 상대만 — 계기·`SAME_AS`가 이때 붙는다 |
+  | 대화방 삭제 | `ImportService.delete_conversation` | 요청 안, DB 삭제 뒤 |
+  | 화자 제외·역할 고치기 | `ImportService.set_speaker_role(s)` | 요청 안, 역할을 바꾼 직후 (묶음 다시 만들기가 끝에서 한 번 더) |
+  | 설정 저장·상대 이름 변경 | `ContactService.save_persona`·`update` | 뒤에서 (`StyleLayerSync.schedule`) — 저장 응답이 Neo4j를 기다리지 않는다 |
+  | 상대 삭제 | `DeletionService.delete_contact` | 요청 안, 상대 행을 지운 뒤 층을 지운다 |
+  | 계정 삭제 | `remove_group` | 층도 함께 지워진다 |
+
+- **실패했을 때**: 다시 만들지 못하면 낡은 층을 남기지 않고 **지운다**(층이 없는 것은 안전하다). 지우기도 실패하면 예외의 종류만 삭제 응답에 남긴다 — 대화방은 `graph_error`, 상대는 `graph_errors`의 `style_layer: <종류>`. 본래 작업(가져오기·저장·삭제)은 실패하지 않는다.
+- **놓친 동기화**: 서버가 죽거나 종료 대기(`SHUTDOWN_GRACE_SECONDS`)를 넘겨 끊긴 다시 만들기는 `scripts/style_layer.py --user <id|username> [--contact <별칭>] [--dry-run] [--remove]`가 메운다(전부 다시 만들기, 모델 호출 없음). 가져오기 쪽은 `resume_indexing`이 작업을 다시 돌리며 함께 메운다. 삭제 응답에 `style_layer`가 남은 상대의 층은 `--remove --contact <상대 id>`로 지운다.
+- **끌 때**: `GRAPH_STYLE_LAYER=false`로 두면 있던 층이 낡은 채 남는다 — 끄기 전에 `--remove`로 지운다. 플래그가 꺼져 있으면 스크립트는 다시 만들기를 거절한다.
+- **확인(2단계)**: `tests/test_graph_style_sync.py`(변화 뒤 층·삭제 뒤 흔적 없음·쓰기 실패·꺼짐·서버 배선), 로컬 Neo4j에 임시 group으로 가져오기 → 설정 저장 → 대화방 삭제(층의 노드에 지운 대화의 id·호칭 없음) → 상대 삭제(`:Style` 노드 0) 11항목.
+- **남은 것**: 층을 읽는 곳이 없다 — 조회·화면(3단계), 첨삭 경로(4단계). 합성 적재·`prepare_demo.py`처럼 저장소를 직접 부르는 스크립트의 설정 저장은 층을 맞추지 않는다(수집이 뒤따르면 그때 맞춰지고, 아니면 `style_layer.py`). 워커가 여럿이면 다시 만들기 잠금이 프로세스 사이를 막지 못한다(워커 1개 전제).
