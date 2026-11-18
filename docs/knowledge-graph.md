@@ -112,7 +112,7 @@ PostgreSQL 쪽 상태:
 | 사실 맥락 검색 (D) | `retriever.py` `GraphContextRetriever` (`graph-context-v3`) | 상대 주변의 사실 문장 | 첨삭 프롬프트의 [사실 맥락] 블록 (`purpose=context`, 어조 조정에만) |
 | 설정 갱신 제안 | `persona_signals.py` | 나 → 상대 Relationship의 `speech_style`·`address_term`·`hierarchy` | `/v1/contacts/{id}/persona/suggestion` (제안일 뿐, 저장 안 함) |
 | 계기·범위 단서 | `trigger.py` | 변화 시점 ±7일의 `Event`와 Relationship 사실 문장 | 말투 프로필 제안 카드의 근거 |
-| 화면 | `GET /v1/contacts/{id}/graph` | 상대 주변 노드·엣지 | 맥락 그래프 화면 |
+| 화면 | `GET /v1/contacts/{id}/graph` | 상대 주변 노드·엣지. 말투 간선(`register`)과 목표 대 관찰(`style`, 11절)은 그래프가 아니라 PostgreSQL에서 읽을 때 계산한다 | 모바일 웹 맥락 그래프 화면, PC 웹 상대 상세 |
 
 **"상대 주변"의 범위**는 검색·계기 조회·화면이 같다(`GraphStore.neighborhood`, 질의 검색은 같은 기준의 필터). 설정 갱신 제안만 나 → 상대 방향의 Relationship 사실을 직접 읽는다(`relationship_facts`). 범위의 기준: 양 끝 중 하나가 상대 노드이거나, 상대와 이어진 `Event` 노드인 엣지. Person 이웃은 기준으로 삼지 않는다 — 사용자 노드는 모든 방에 걸쳐 있어 걸러지는 것이 없다. 상대 노드를 이름으로 못 찾으면 사실 맥락을 비운다.
 
@@ -167,6 +167,7 @@ PostgreSQL 쪽 상태:
 | `backend/app/graph/persona_signals.py`, `trigger.py` | 설정 갱신 제안, 계기·범위 단서 |
 | `backend/app/graph/style_layer.py`, `style_projector.py` | 말투 층의 모양, 설정 + 내 메시지 → 층 (11절) |
 | `backend/app/services/style_sync.py`, `contact_service.py` | 말투 층 동기화(언제 부르고 실패하면 지운다), 설정·이름 저장 |
+| `backend/app/services/register_view.py`, `style_view.py` | 그래프 조회의 말투 간선과 목표 대 관찰 (요청 때 계산, 같은 관찰에서) |
 | `scripts/style_layer.py` | 말투 층 전부 다시 만들기·지우기 (놓친 동기화 메우기) |
 | `backend/app/ai/register*.py` | 말투 프로필 (규칙, 그래프 밖) |
 | `backend/tests/test_graph*.py` | `FakeGraphStore`로 Neo4j·LLM 없이 검사 |
@@ -241,7 +242,7 @@ PostgreSQL 쪽 상태:
 - **재정렬의 중요도 가중**은 Event의 절반 이상에서 기본값으로 돈다.
 - **UUID 사용자**는 36건 중 29건이 미수집으로 남아 있다(보류·실패 횟수 0). 수집이 중간에 멈춘 상태다.
 
-## 11. 말투 층 (2026-11-18, 1·2단계 — 쓰고 맞추기까지. 읽는 곳은 아직 없다)
+## 11. 말투 층 (2026-11-18, 1~3단계 — 쓰고 맞추고, 조회·화면에 목표 대 관찰까지)
 
 사건 그래프 위에 얹는, **코드가 규칙으로 쓰는** 층이다. 상대마다 목표(저장된 설정)와 관찰(메시지에서 계산한 말투·호칭·말버릇)을 나란히 둔다. 모델을 부르지 않는다. 모양은 `graph/style_layer.py`, 읽고 쓰기는 `graph/style_projector.py`·`GraphitiStore`.
 
@@ -278,4 +279,10 @@ flowchart LR
 - **놓친 동기화**: 서버가 죽거나 종료 대기(`SHUTDOWN_GRACE_SECONDS`)를 넘겨 끊긴 다시 만들기는 `scripts/style_layer.py --user <id|username> [--contact <별칭>] [--dry-run] [--remove]`가 메운다(전부 다시 만들기, 모델 호출 없음). 가져오기 쪽은 `resume_indexing`이 작업을 다시 돌리며 함께 메운다. 삭제 응답에 `style_layer`가 남은 상대의 층은 `--remove --contact <상대 id>`로 지운다.
 - **끌 때**: `GRAPH_STYLE_LAYER=false`로 두면 있던 층이 낡은 채 남는다 — 끄기 전에 `--remove`로 지운다. 플래그가 꺼져 있으면 스크립트는 다시 만들기를 거절한다.
 - **확인(2단계)**: `tests/test_graph_style_sync.py`(변화 뒤 층·삭제 뒤 흔적 없음·쓰기 실패·꺼짐·서버 배선), 로컬 Neo4j에 임시 group으로 가져오기 → 설정 저장 → 대화방 삭제(층의 노드에 지운 대화의 id·호칭 없음) → 상대 삭제(`:Style` 노드 0) 11항목.
-- **남은 것**: 층을 읽는 곳이 없다 — 조회·화면(3단계), 첨삭 경로(4단계). 합성 적재·`prepare_demo.py`처럼 저장소를 직접 부르는 스크립트의 설정 저장은 층을 맞추지 않는다(수집이 뒤따르면 그때 맞춰지고, 아니면 `style_layer.py`). 워커가 여럿이면 다시 만들기 잠금이 프로세스 사이를 막지 못한다(워커 1개 전제).
+- **조회·화면(3단계)**: `GET /v1/contacts/{id}/graph`의 `style`이 목표 대 관찰을 돌려준다 — 목표(축·호칭·버전), 말투·호칭 구간(한국 시간 날짜, 근거 메시지 id 최대 5개, 계기 사건), 말버릇, 차이, 근거 메시지 수, 계산한 시각. 모양은 `docs/api.md`. 화면은 PC 웹 상대 상세의 "목표 대 관찰" 구역(`js/views/style-panel.js`)과 모바일 웹 맥락 그래프 화면의 카드(`mobile.js styleCard`)이고, 응답을 줄과 상태로 푸는 순수 로직은 둘이 `js/lib/style.js` 하나를 쓴다.
+  - **저장된 층을 읽지 않는다.** `services/style_view.py`가 요청 때 계산한다: 같은 응답의 `register`가 쓰는 관찰(`services/register_view.py`의 `RegisterObservation` — 한 번 읽은 내 메시지·프로필·계기)에 지금의 설정(`latest_persona`)을 얹어, 층을 쓰는 쪽과 같은 `assemble_style_layer`로 묶는다.
+  - **왜**: ① 층은 놓친 동기화로 낡을 수 있다. ② 설정 저장은 층을 뒤에서 다시 만든다 — 저장 직후의 조회가 층을 읽으면 옛 목표가 보인다. ③ `register`는 읽을 때 계산하므로, 낡은 층을 옆에 놓으면 한 응답이 서로 다른 구간·다른 계기를 말한다. 같은 객체에서 둘을 만들면 그럴 수 없다(따로 두 번 계산하는 것도 그 사이의 변화·한쪽만 실패하는 계기 조회로 어긋날 수 있어 한 번만 읽는다).
+  - **어긋날 수 있는 경우와 처리**: 내 메시지를 읽다 실패하면 `register`와 `style`을 **함께** 뺀다(목표만 내보내면 "관찰 없음"으로 읽힌다). 설정 읽기·말버릇 계산만 실패하면 `style`만 빠진다. `REGISTER_SUGGESTIONS=false`면 `register`만 빠진다 — `style`은 `GRAPH_STYLE_LAYER`를 따른다. 투영기(`build`)는 uuid 없는 계기를 층에 잇지 못해 빼지만 조회는 `register`와 맞추려고 그대로 보인다(실제 저장소는 uuid를 늘 준다).
+  - **치르는 값**: Neo4j의 층과 화면이 다를 수 있고(층이 낡았을 때) 그 사실은 화면에 보이지 않는다. 둘을 견주어 알려 주는 도구도 없다 — 의심되면 `scripts/style_layer.py`로 다시 만든다. `built_at`은 층을 쓴 시각이 아니라 계산한 시각이다. 조회마다 설정 1회 읽기와 말버릇 계산이 더 든다(Neo4j 질의는 늘지 않는다).
+  - **확인(3단계)**: `tests/test_contact_graph_style.py`(모양, `register`와 같은 구간·계기, 층을 쓰는 `build`와 같은 내용, 낡은 층이 있어도 원본을 따름, 꺼짐·없음·실패), `web/tests/style.test.js`. 화면은 고정 응답을 주는 임시 서버로만 그려 봤다(실제 서버·Neo4j에 붙여 보지 않았다).
+- **남은 것**: Neo4j의 층을 읽는 곳이 없다 — 첨삭 경로(4단계)가 첫 독자다. 설정 화면의 격식 2단계('편한 존댓말')와 차이 규칙(`level_of_formality`: 2단계 = 반말)이 어긋나 있다 — 화면은 규칙이 본 대로 "2단계(반말)"라고 적는다. PC 웹 상대 상세의 구역은 말투 설정을 저장하면 다시 읽지만 대화방을 지운 뒤에는 새로 고쳐야 한다. 합성 적재·`prepare_demo.py`처럼 저장소를 직접 부르는 스크립트의 설정 저장은 층을 맞추지 않는다(수집이 뒤따르면 그때 맞춰지고, 아니면 `style_layer.py`). 워커가 여럿이면 다시 만들기 잠금이 프로세스 사이를 막지 못한다(워커 1개 전제).
