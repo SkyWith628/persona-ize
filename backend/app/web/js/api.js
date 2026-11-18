@@ -104,6 +104,8 @@ export const api = {
       request("PUT", `/v1/contacts/${id(contactId)}/persona`, { body: { settings, expected_version } }),
     personaVersions: (contactId) => get(`/v1/contacts/${id(contactId)}/persona/versions`),
     personaSuggestion: (contactId) => get(`/v1/contacts/${id(contactId)}/persona/suggestion`),
+    // 상대 주변 맥락 그래프 + 말투 간선(register) + 목표 대 관찰(style)
+    graph: (contactId) => get(`/v1/contacts/${id(contactId)}/graph`),
   },
   personaDefaults: () => get("/v1/persona-defaults"),
 

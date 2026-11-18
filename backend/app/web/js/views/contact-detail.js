@@ -1,4 +1,4 @@
-// 상대 상세(#/contacts/:id): 말투 설정(페르소나) → 과거 대화 → 이름·관계 → 삭제.
+// 상대 상세(#/contacts/:id): 말투 설정(페르소나) → 목표 대 관찰 → 과거 대화 → 이름·관계 → 삭제.
 
 import { api } from "../api.js";
 import { describeError, isUnavailable } from "../lib/errors.js";
@@ -12,6 +12,7 @@ import { emptyState, loadInto, tag } from "../ui/parts.js";
 import { toast } from "../ui/toast.js";
 import { mountConversations } from "./conversations.js";
 import { mountPersonaEditor } from "./persona-editor.js";
+import { mountStylePanel } from "./style-panel.js";
 
 function infoSection(contact, onChanged) {
   const aliasId = uid("alias");
@@ -128,6 +129,7 @@ export function mountContactDetail(root, ctx) {
     const head = h("header", { class: "page-head" });
     const personaTag = h("span");
     const personaBox = h("section", { class: "card section" });
+    const styleBox = h("section", { class: "card section" });
     const convBox = h("section", { class: "card section" });
     const infoBox = h("div");
 
@@ -169,15 +171,19 @@ export function mountContactDetail(root, ctx) {
     };
 
     setPersonaTag(data.persona?.version ?? null);
+    const reloadStyle = mountStylePanel(styleBox, { contact });
     paintHead();
     paintInfo();
     mountPersonaEditor(personaBox, {
       contact,
       persona: data.persona,
-      onSaved: (saved) => setPersonaTag(saved.version),
+      onSaved: (saved) => {
+        setPersonaTag(saved.version);
+        reloadStyle(); // 목표가 바뀌었다 — 관찰과 다시 견준다
+      },
     });
     mountConversations(convBox, { contact });
-    return [head, personaBox, convBox, infoBox, dangerSection(contact, ctx.navigate)];
+    return [head, personaBox, styleBox, convBox, infoBox, dangerSection(contact, ctx.navigate)];
   }
 
   loadInto(box, {

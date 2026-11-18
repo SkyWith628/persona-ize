@@ -117,7 +117,7 @@ export function stepLabel(field, value) {
   return scale?.steps[Number(value) - 1]?.short || "";
 }
 
-function optionLabel(options, value) {
+export function optionLabel(options, value) {
   return options.find((o) => o.value === value)?.label || "";
 }
 
@@ -178,7 +178,7 @@ function signalSource(signal) {
 }
 
 /** 서버가 준 날짜("2026-10-21" 또는 그걸로 시작하는 시각)에서 날짜만. 그 모양이 아니면 빈 글자. */
-function dayText(value) {
+export function dayText(value) {
   const m = /^(\d{4}-\d{2}-\d{2})(?:$|[T ])/.exec(String(value ?? ""));
   return m ? m[1] : "";
 }
@@ -228,7 +228,7 @@ export function evidenceText(ids, max = 4) {
   return `${list.slice(0, max).join(", ")} 외 ${list.length - max}건`;
 }
 
-function levelLabel(level) {
+export function levelLabel(level) {
   const key = String(level ?? "");
   return Object.hasOwn(LEVEL_LABEL, key) ? LEVEL_LABEL[key] : "";
 }
