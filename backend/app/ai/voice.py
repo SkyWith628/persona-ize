@@ -113,8 +113,20 @@ def _quoted(items: Sequence[str]) -> str:
     return ", ".join(f"'{item}'" for item in items)
 
 
-def render_voice_block(texts: Sequence[str]) -> str | None:  # noqa: PLR0912, PLR0915 — 버릇별 규칙을 한곳에 나열한다
+def render_voice_block(texts: Sequence[str]) -> str | None:
     """내 메시지 본문들 → `[내 말투 지문]` 블록 본문. 말할 버릇이 없거나 메시지가 적으면 None."""
+    traits = voice_traits(texts)
+    if traits is None:
+        return None
+    n, lines = traits
+    return "\n".join([f"(이 상대에게 보낸 내 메시지 {n}건에서 센 것)", *(f"- {line}" for line in lines)])
+
+
+def voice_traits(texts: Sequence[str]) -> tuple[int, list[str]] | None:  # noqa: PLR0912, PLR0915 — 버릇별 규칙을 한곳에 나열한다
+    """내 메시지 본문들 → (센 메시지 수, 버릇 한 줄씩). 말할 버릇이 없거나 메시지가 적으면 None.
+
+    프롬프트 블록(`render_voice_block`)과 그래프의 말투 층(`graph/style_layer.py`)이 같은 줄을 쓴다.
+    """
     messages = [t.strip() for t in texts if t and t.strip()]
     n = len(messages)
     if n < MIN_MESSAGES:
@@ -193,4 +205,4 @@ def render_voice_block(texts: Sequence[str]) -> str | None:  # noqa: PLR0912, PL
 
     if len(lines) <= 1:  # 길이밖에 말할 것이 없으면 지문이라고 하기 어렵다
         return None
-    return "\n".join([f"(이 상대에게 보낸 내 메시지 {n}건에서 센 것)", *(f"- {line}" for line in lines)])
+    return n, lines

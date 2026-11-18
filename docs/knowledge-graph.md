@@ -236,3 +236,26 @@ PostgreSQL 쪽 상태:
 - **설정 갱신 제안**은 실제 데이터에서도 의도대로 읽힌다. demo의 김민수→이서연은 10/07 반말 → 10/17 존댓말 → 10/21 존댓말·'파트장님' 순이다. 다만 호칭은 쌍당 1~2건뿐이라 사실 1건에 기대는 제안이 된다.
 - **재정렬의 중요도 가중**은 Event의 절반 이상에서 기본값으로 돈다.
 - **UUID 사용자**는 36건 중 29건이 미수집으로 남아 있다(보류·실패 횟수 0). 수집이 중간에 멈춘 상태다.
+
+## 11. 말투 층 (2026-11-18, 1단계 — 아직 어디에도 연결하지 않음)
+
+사건 그래프 위에 얹는, **코드가 규칙으로 쓰는** 층이다. 상대마다 목표(저장된 설정)와 관찰(메시지에서 계산한 말투·호칭·말버릇)을 나란히 둔다. 모델을 부르지 않는다. 모양은 `graph/style_layer.py`, 읽고 쓰기는 `graph/style_projector.py`·`GraphitiStore`.
+
+```mermaid
+flowchart LR
+  C[StyleContact 상대] -->|HAS_TARGET| T[StyleTarget 목표: 설정의 축·호칭·버전]
+  C -->|HAS_REGISTER| R1[StyleRegister 말투 구간]
+  C -->|HAS_REGISTER| R2[StyleRegister 호칭 구간]
+  C -->|HAS_VOICE| V[StyleVoice 말버릇]
+  C -->|HAS_GAP| G[StyleGap 목표와 관찰의 차이]
+  C -->|SAME_AS| P[Entity:Person 사건 그래프의 상대]
+  R1 -->|TRIGGERED_BY| E[Entity:Event 계기 사건]
+```
+
+- **원본이 아니다.** 원본은 PostgreSQL(설정은 `persona_versions`, 관찰은 메시지)이고, 층은 상대 단위로 통째로 다시 만드는 사본이다. 고쳐 쓰지 않는다.
+- **격리**: 모든 노드에 `:Style` 라벨과 `group_id`·`contact_id`·`build_id`. Graphiti의 질의는 `Entity`·`Episodic`만 보므로 수집·검색에 섞이지 않는다. `remove_group`(계정 삭제)은 라벨 없이 지우므로 층도 함께 사라진다.
+- **바꾸는 순서**: 새 층을 `ready=false`로 다 쓴 뒤 켜고, 그다음 옛 층을 지운다. 읽기는 `ready=true`만 본다.
+- **싣지 않는 것**: 대화 본문(근거는 메시지 id), 설정의 자유 입력(`notes`·선호·금지 표현), 계기 사건의 이름(간선으로만 잇는다 — 사건이 지워지면 계기도 사라진다).
+- **차이 규칙**은 `ai/register_gap.py` 한 곳이다. 첨삭 응답의 경고 문장도 같은 규칙에서 나온다.
+- **확인**: 단위 테스트(`tests/test_graph_style_layer.py`)와, 로컬 Neo4j에 임시 group으로 쓰고 되읽기·통째 바꾸기·사건 삭제 뒤 계기 사라짐·`remove_group` 12항목.
+- **남은 것**: `rebuild`를 부르는 곳이 없다. 가져오기·대화 삭제·화자 고치기·설정 저장·상대 삭제에 이어야 하고(2단계), 그 전에는 층을 운영 데이터에 쓰지 않는다 — 대화를 지워도 층의 호칭·메시지 id가 남기 때문이다. 조회·화면(3단계), 첨삭 경로(4단계)도 아직이다.

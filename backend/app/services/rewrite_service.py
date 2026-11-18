@@ -65,51 +65,35 @@ def _input_hash(inp: RewriteInput) -> str:
     return hashlib.sha256(json.dumps(payload, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
 
 
-def _same_address(observed: str, saved: str) -> bool:
-    """관찰된 호칭과 설정의 호칭이 같은 말인가. 띄어쓰기·쉼표는 무시하고, 한쪽이 다른 쪽을 품으면 같다고 본다.
-
-    '서연 파트장님'과 '파트장님'처럼 이름만 덧붙은 차이로 경고를 내지 않으려는 것이다.
-    """
-    a = "".join(observed.replace(",", " ").split())
-    b = "".join(saved.replace(",", " ").split())
-    return bool(a) and bool(b) and (a in b or b in a)
-
-
 def persona_register_warnings(profile: RegisterProfile, persona: PersonaSettings) -> list[str]:
     """저장된 설정과 관찰된 말투 프로필이 어긋나는 점 (graph-redesign 5.2). 순수 함수.
 
-    경고는 사용자에게 보여 주는 안내일 뿐이다 — 첨삭 문장과 설정은 바꾸지 않는다.
-    - 관찰된 호칭이 설정에 없음: 현재 호칭 구간(1회뿐이어도 횟수를 밝혀 알린다)이 설정의 호칭과 다를 때.
-    - 설정과 최근 말투 불일치: 확정된 현재 말투와 설정의 격식이 **반말/존댓말 경계**에서 갈릴 때만.
-      합쇼체와 해요체의 차이는 경고하지 않는다(자연스러운 존댓말은 둘을 섞는다). 최근 메시지에 두 단계가
-      섞여 있으면(`two_valued`) 상황별 말투일 수 있어 말하지 않는다.
+    경고는 사용자에게 보여 주는 안내일 뿐이다 — 첨삭 문장과 설정은 바꾸지 않는다. 무엇을 어긋남으로
+    보는지는 `ai.register_gap.persona_gaps`가 정한다(그래프의 말투 층과 같은 규칙). 여기서는 문장만 만든다.
+    - 관찰된 호칭이 설정에 없음 / 설정의 호칭과 다름: 1회뿐이어도 횟수를 밝혀 알린다.
+    - 설정과 최근 말투 불일치: 반말/존댓말 경계에서 갈릴 때만.
     """
     # 꺼 둔 서버는 말투 분류기를 올리지 않는다 — 경고를 만들 때만 가져온다.
-    from app.ai.register import LEVEL_KO, level_of_formality, polite
+    from app.ai.register import LEVEL_KO
+    from app.ai.register_gap import persona_gaps
 
     out: list[str] = []
-    address = profile.current_address
-    if address is not None and address.value.strip():
-        saved = (persona.address_term or "").strip()
-        if not saved:
+    for gap in persona_gaps(profile, persona):
+        if gap.kind == "address_missing":
             out.append(
-                f"최근 메시지에서 '{address.value}'(이)라고 불렀는데({address.count}회 관찰) "
+                f"최근 메시지에서 '{gap.observed}'(이)라고 불렀는데({gap.count}회 관찰) "
                 "설정에는 호칭이 없습니다. 계속 쓰는 호칭이라면 설정에 추가해 주세요."
             )
-        elif not _same_address(address.value, saved):
+        elif gap.kind == "address_differs":
             out.append(
-                f"최근 메시지의 호칭 '{address.value}'({address.count}회 관찰)이(가) "
-                f"설정의 호칭 '{saved}'과(와) 다릅니다. 설정을 확인해 주세요."
+                f"최근 메시지의 호칭 '{gap.observed}'({gap.count}회 관찰)이(가) "
+                f"설정의 호칭 '{gap.target}'과(와) 다릅니다. 설정을 확인해 주세요."
             )
-    speech = profile.current_speech
-    if speech is not None and speech.status == "confirmed" and not profile.two_valued:
-        observed = polite(speech.value)
-        setting = polite(level_of_formality(persona.formality))
-        if observed is not None and setting is not None and observed != setting:
-            side = "존댓말" if setting else "반말"
-            level = LEVEL_KO.get(speech.value, speech.value)
+        else:
+            side = "반말" if gap.target == "hae" else "존댓말"
+            level = LEVEL_KO.get(gap.observed, gap.observed)
             out.append(
-                f"설정은 격식 {persona.formality}({side})인데 최근 {speech.count}건은 {level}(으)로 "
+                f"설정은 격식 {persona.formality}({side})인데 최근 {gap.count}건은 {level}(으)로 "
                 "보냈습니다. 설정을 확인해 주세요."
             )
     return out

@@ -7,9 +7,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING, Protocol
+from typing import TYPE_CHECKING, Any, Protocol
+from uuid import uuid4
 
+from app.ai.register_gap import Gap
 from app.graph.schema import EDGE_TYPE_MAP, EDGE_TYPES, ENTITY_TYPES, EXTRACTION_INSTRUCTIONS
+from app.graph.style_layer import StyleLayer, StyleRegister, StyleTarget, StyleTrigger, StyleVoice
 
 if TYPE_CHECKING:
     from graphiti_core import Graphiti
@@ -136,7 +139,22 @@ class GraphStore(Protocol):
         ...
 
     async def remove_group(self, group_id: str) -> int:
-        """사용자 그래프 전체 삭제 (계정 삭제). 지운 노드 수."""
+        """사용자 그래프 전체 삭제 (계정 삭제). 지운 노드 수. 말투 층도 함께 지운다."""
+        ...
+
+    async def replace_style_layer(self, group_id: str, layer: StyleLayer) -> None:
+        """한 상대의 말투 층을 통째로 바꾼다 (`graph/style_layer.py`). 앞선 층은 남기지 않는다.
+
+        같은 상대를 동시에 두 번 바꾸지 않는 것은 부르는 쪽(`style_projector`)의 잠금이 맡는다.
+        """
+        ...
+
+    async def read_style_layer(self, group_id: str, contact_id: str) -> StyleLayer | None:
+        """한 상대의 말투 층. 만든 적이 없으면 None."""
+        ...
+
+    async def remove_style_layer(self, group_id: str, contact_id: str) -> int:
+        """한 상대의 말투 층을 지운다 (상대 삭제, 관찰도 목표도 없어진 경우). 지운 노드 수."""
         ...
 
     async def ping(self) -> None:
@@ -149,6 +167,7 @@ class GraphStore(Protocol):
 class GraphitiStore:
     def __init__(self, graphiti: Graphiti) -> None:
         self._g = graphiti
+        self._style_index_ready = False
 
     async def prepare(self) -> None:
         await self._g.build_indices_and_constraints()
@@ -388,11 +407,243 @@ class GraphitiStore:
         records = result[0] if isinstance(result, tuple) else result.records
         return int(records[0]["removed"]) if records else 0
 
+    # ── 말투 층 (graph/style_layer.py) ──────────────────────────────────────────────────────────
+    # 모든 노드에 `:Style` 라벨과 group_id·contact_id·build_id를 붙인다. Graphiti의 질의는 `Entity`·
+    # `Episodic`·`Community` 라벨만 보므로 이 노드들은 수집·검색에 섞이지 않는다. `remove_group`은 라벨 없이
+    # group_id로 지우므로 계정 삭제 때 함께 사라진다.
+
+    async def replace_style_layer(self, group_id: str, layer: StyleLayer) -> None:
+        """새 층을 `ready=false`로 다 쓴 뒤 켜고, 그다음에 옛 층을 지운다.
+
+        질의 하나로 끝나지 않으므로(라벨마다 CREATE가 다르다) 읽는 쪽이 반쯤 쓴 층을 보지 않게 하려는
+        순서다 — `read_style_layer`는 `ready=true`인 것만 본다. 도중에 실패하면 옛 층이 그대로 남고, 반쯤 쓴
+        새 층은 다음 호출이 지운다(자기 build_id가 아닌 것을 모두 지운다).
+        """
+        run = self._g.driver.execute_query
+        if not self._style_index_ready:
+            await run("CREATE INDEX style_owner IF NOT EXISTS FOR (n:Style) ON (n.group_id, n.contact_id)")
+            self._style_index_ready = True
+        build = uuid4().hex
+        owner: dict[str, Any] = {"group_id": group_id, "contact_id": layer.contact_id, "build_id": build}
+        await run(
+            "CREATE (c:Style:StyleContact) SET c = $props",
+            props={
+                **owner,
+                "ready": False,
+                "name": layer.name,
+                "built_at": layer.built_at,
+                "based_on_messages": layer.based_on_messages,
+                "unknown_messages": layer.unknown_messages,
+                "senior_hint": layer.senior_hint,
+                "two_valued_levels": [level for level, _ in layer.two_valued],
+                "two_valued_counts": [count for _, count in layer.two_valued],
+            },
+        )
+        children: list[tuple[str, str, list[dict[str, Any]]]] = [
+            ("StyleTarget", "HAS_TARGET", [_target_props(layer.target)] if layer.target else []),
+            ("StyleRegister", "HAS_REGISTER", [_register_props(r) for r in layer.registers]),
+            ("StyleVoice", "HAS_VOICE", [_voice_props(layer.voice)] if layer.voice else []),
+            ("StyleGap", "HAS_GAP", [_gap_props(g) for g in layer.gaps]),
+        ]
+        for label, rel, rows in children:
+            if not rows:
+                continue
+            # label·rel은 위의 상수다 (입력에서 오지 않는다). seq는 그 종류 안에서의 순서
+            await run(
+                "MATCH (c:StyleContact {group_id: $group_id, contact_id: $contact_id, build_id: $build_id}) "
+                "UNWIND $rows AS row "
+                f"CREATE (c)-[:{rel}]->(x:Style:{label}) SET x = row",
+                rows=[{**owner, "seq": seq, **row} for seq, row in enumerate(rows)],
+                **owner,
+            )
+        links = [
+            {"seq": seq, "event": r.trigger.event_uuid, "at": r.trigger.at}
+            for seq, r in enumerate(layer.registers)
+            if r.trigger is not None and r.trigger.event_uuid
+        ]
+        if links:
+            # 사건 노드가 그 사이 지워졌으면 간선이 생기지 않는다 — 계기 없는 구간으로 남는다
+            await run(
+                "UNWIND $links AS l "
+                "MATCH (x:StyleRegister {group_id: $group_id, contact_id: $contact_id, "
+                "build_id: $build_id, seq: l.seq}) "
+                "MATCH (ev:Entity {group_id: $group_id, uuid: l.event}) "
+                "CREATE (x)-[:TRIGGERED_BY {at: l.at}]->(ev)",
+                links=links,
+                **owner,
+            )
+        if layer.entity_uuid:
+            await run(
+                "MATCH (c:StyleContact {group_id: $group_id, contact_id: $contact_id, build_id: $build_id}) "
+                "MATCH (p:Entity {group_id: $group_id, uuid: $entity}) "
+                "CREATE (c)-[:SAME_AS]->(p)",
+                entity=layer.entity_uuid,
+                **owner,
+            )
+        await run(
+            "MATCH (c:StyleContact {group_id: $group_id, contact_id: $contact_id, build_id: $build_id}) "
+            "SET c.ready = true",
+            **owner,
+        )
+        await run(
+            "MATCH (n:Style {group_id: $group_id, contact_id: $contact_id}) "
+            "WHERE n.build_id <> $build_id DETACH DELETE n",
+            **owner,
+        )
+
+    async def read_style_layer(self, group_id: str, contact_id: str) -> StyleLayer | None:
+        result = await self._g.driver.execute_query(
+            "MATCH (c:StyleContact {group_id: $group_id, contact_id: $contact_id, ready: true}) "
+            "WITH c ORDER BY c.built_at DESC LIMIT 1 "
+            "OPTIONAL MATCH (c)-[:SAME_AS]->(p:Entity) "
+            "WITH c, head(collect(p.uuid)) AS entity "
+            "OPTIONAL MATCH (c)-[r]->(x:Style) "
+            "OPTIONAL MATCH (x)-[t:TRIGGERED_BY]->(ev:Entity) "
+            "RETURN properties(c) AS contact, entity, type(r) AS rel, properties(x) AS props, "
+            "ev.uuid AS event_uuid, ev.name AS event, t.at AS trigger_at",
+            group_id=group_id,
+            contact_id=contact_id,
+        )
+        records = result[0] if isinstance(result, tuple) else result.records
+        if not records:
+            return None
+        return _style_layer_from_rows(
+            dict(records[0]["contact"]),
+            records[0]["entity"],
+            [
+                (r["rel"], dict(r["props"]), r["event_uuid"], r["event"], r["trigger_at"])
+                for r in records
+                if r["rel"] is not None and r["props"] is not None
+            ],
+        )
+
+    async def remove_style_layer(self, group_id: str, contact_id: str) -> int:
+        result = await self._g.driver.execute_query(
+            "MATCH (n:Style {group_id: $group_id, contact_id: $contact_id}) "
+            "DETACH DELETE n RETURN count(*) AS removed",
+            group_id=group_id,
+            contact_id=contact_id,
+        )
+        records = result[0] if isinstance(result, tuple) else result.records
+        return int(records[0]["removed"]) if records else 0
+
     async def ping(self) -> None:
         await self._g.driver.execute_query("RETURN 1 AS ok")
 
     async def close(self) -> None:
         await self._g.close()
+
+
+def _target_props(target: StyleTarget) -> dict[str, Any]:
+    return {
+        "version": target.version,
+        "formality": target.formality,
+        "friendliness": target.friendliness,
+        "directness": target.directness,
+        "length": target.length,
+        "emoji": target.emoji,
+        "address_term": target.address_term,
+    }
+
+
+def _register_props(register: StyleRegister) -> dict[str, Any]:
+    return {
+        "kind": register.kind,
+        "value": register.value,
+        "start": register.start,
+        "end": register.end,
+        "count": register.count,
+        "status": register.status,
+        "message_ids": list(register.message_ids),
+    }
+
+
+def _voice_props(voice: StyleVoice) -> dict[str, Any]:
+    return {"based_on": voice.based_on, "traits": list(voice.traits)}
+
+
+def _gap_props(gap: Gap) -> dict[str, Any]:
+    return {"kind": gap.kind, "observed": gap.observed, "target": gap.target, "count": gap.count}
+
+
+def _style_layer_from_rows(
+    contact: dict[str, Any],
+    entity_uuid: str | None,
+    rows: list[tuple[str, dict[str, Any], str | None, str | None, object]],
+) -> StyleLayer:
+    """`read_style_layer`의 질의 결과 → `StyleLayer`. 행은 (간선 타입, 노드 속성, 계기 uuid·이름·시각)."""
+    seen: set[tuple[str, int]] = set()
+    by_rel: dict[str, list[tuple[int, dict[str, Any], StyleTrigger | None]]] = {}
+    for rel, props, event_uuid, event, trigger_at in rows:
+        seq = int(props.get("seq", 0))
+        if (rel, seq) in seen:  # 계기 간선이 둘이면 같은 구간이 두 줄로 온다 — 첫 줄만 쓴다
+            continue
+        seen.add((rel, seq))
+        trigger = (
+            StyleTrigger(event_uuid=event_uuid, event=event or "", at=_as_datetime(trigger_at))
+            if event_uuid
+            else None
+        )
+        by_rel.setdefault(rel, []).append((seq, props, trigger))
+    for items in by_rel.values():
+        items.sort(key=lambda item: item[0])
+
+    def first(rel: str) -> dict[str, Any] | None:
+        return by_rel[rel][0][1] if by_rel.get(rel) else None
+
+    target, voice = first("HAS_TARGET"), first("HAS_VOICE")
+    built_at = _as_datetime(contact.get("built_at"))
+    return StyleLayer(
+        contact_id=str(contact["contact_id"]),
+        name=contact.get("name") or "",
+        built_at=built_at or datetime.fromtimestamp(0, UTC),
+        based_on_messages=int(contact.get("based_on_messages") or 0),
+        unknown_messages=int(contact.get("unknown_messages") or 0),
+        senior_hint=bool(contact.get("senior_hint")),
+        two_valued=tuple(
+            (str(level), int(count))
+            for level, count in zip(
+                contact.get("two_valued_levels") or [], contact.get("two_valued_counts") or [], strict=False
+            )
+        ),
+        target=StyleTarget(
+            version=int(target["version"]),
+            formality=int(target["formality"]),
+            friendliness=int(target["friendliness"]),
+            directness=int(target["directness"]),
+            length=str(target["length"]),
+            emoji=str(target["emoji"]),
+            address_term=_text_or_none(target.get("address_term")),
+        )
+        if target is not None
+        else None,
+        registers=tuple(
+            StyleRegister(
+                kind=props["kind"],
+                value=str(props["value"]),
+                start=_as_datetime(props["start"]) or datetime.fromtimestamp(0, UTC),
+                end=_as_datetime(props.get("end")),
+                count=int(props["count"]),
+                status=str(props["status"]),
+                message_ids=tuple(props.get("message_ids") or ()),
+                trigger=trigger,
+            )
+            for _, props, trigger in by_rel.get("HAS_REGISTER", [])
+        ),
+        voice=StyleVoice(based_on=int(voice["based_on"]), traits=tuple(voice.get("traits") or ()))
+        if voice is not None
+        else None,
+        gaps=tuple(
+            Gap(
+                kind=props["kind"],
+                observed=str(props.get("observed") or ""),
+                target=str(props.get("target") or ""),
+                count=int(props["count"]),
+            )
+            for _, props, _ in by_rel.get("HAS_GAP", [])
+        ),
+        entity_uuid=entity_uuid,
+    )
 
 
 def _text_or_none(value: object) -> str | None:

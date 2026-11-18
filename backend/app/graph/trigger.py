@@ -43,6 +43,7 @@ class Trigger:
     event: str  # Event 노드 이름 (예: '파트장 발령')
     at: datetime | None  # 그 사건을 처음 말한 메시지의 시각
     message_ids: tuple[str, ...]  # 출처 메시지 (`c3:m05`), 시간 순
+    event_uuid: str = ""  # Event 노드의 uuid (말투 층이 그 노드로 간선을 잇는다)
 
 
 @dataclass(frozen=True)
@@ -128,7 +129,10 @@ async def find_trigger(
             uuid, seen_set = min(mentions.items(), key=rank)
             ordered = sorted(seen_set)
             trigger = Trigger(
-                event=events[uuid], at=ordered[0][0], message_ids=tuple(dict.fromkeys(n for _, n in ordered))
+                event=events[uuid],
+                at=ordered[0][0],
+                message_ids=tuple(dict.fromkeys(n for _, n in ordered)),
+                event_uuid=uuid,
             )
 
         hints.sort(key=lambda h: (h[0], h[1], h[2].text))

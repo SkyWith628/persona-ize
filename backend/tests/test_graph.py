@@ -47,6 +47,9 @@ class FakeGraphStore:
     # 실제 저장소가 Cypher로 채우는 값이라, 여기서는 테스트가 사실에 직접 넣는다 (없으면 None)
     relationships: dict[tuple[str, str], list[RelationshipFact]] = field(default_factory=dict)
     fail_on: str | None = None  # 이 이름의 에피소드에서 예외
+    styles: dict[tuple[str, str], object] = field(default_factory=dict)  # (group, 상대 id) → 말투 층
+    style_writes: int = 0
+    fail_style: bool = False  # 말투 층 쓰기에서 예외
 
     async def prepare(self) -> None:
         self.prepared += 1
@@ -92,7 +95,20 @@ class FakeGraphStore:
         before = len(self.added)
         self.added = [a for a in self.added if a["group_id"] != group_id]
         self.removed_groups = getattr(self, "removed_groups", []) + [group_id]
+        self.styles = {key: layer for key, layer in self.styles.items() if key[0] != group_id}
         return before - len(self.added)
+
+    async def replace_style_layer(self, group_id, layer) -> None:  # noqa: ANN001
+        if self.fail_style:
+            raise RuntimeError("boom")
+        self.style_writes += 1
+        self.styles[(group_id, layer.contact_id)] = layer
+
+    async def read_style_layer(self, group_id, contact_id):  # noqa: ANN001, ANN201
+        return self.styles.get((group_id, contact_id))
+
+    async def remove_style_layer(self, group_id, contact_id) -> int:  # noqa: ANN001
+        return 1 if self.styles.pop((group_id, contact_id), None) is not None else 0
 
     async def ping(self) -> None:
         pass
