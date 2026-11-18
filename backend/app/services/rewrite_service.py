@@ -27,6 +27,7 @@ import asyncio
 import hashlib
 import json
 import logging
+from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from typing import TYPE_CHECKING
 from uuid import UUID
@@ -39,7 +40,14 @@ from app.core.errors import InvalidInputError, UsageLimitError, VersionConflictE
 from app.domain.contact import Contact
 from app.domain.conversation import SpeakerRole, exception_kind
 from app.domain.persona import PersonaSettings, PersonaVersion
-from app.domain.rewrite import IDEMPOTENCY_KEY_MAX, Condition, Feedback, RewriteInput, RewriteRecord
+from app.domain.rewrite import (
+    IDEMPOTENCY_KEY_MAX,
+    Condition,
+    Feedback,
+    RewriteInput,
+    RewriteRecord,
+    RewriteResult,
+)
 from app.domain.usage import BudgetExceededError, UsageStatus, usage_day
 from app.importers.base import has_unstorable_text
 from app.repositories.base import ContactRepo, ConversationRepo, RewriteRepo
@@ -109,6 +117,16 @@ def persona_register_warnings(profile: RegisterProfile, persona: PersonaSettings
                 "보냈습니다. 설정을 확인해 주세요."
             )
     return out
+
+
+@dataclass(frozen=True)
+class Observed:
+    """한 요청에 덧붙이는 관찰 (`RewriteService.observe`). 계산했든 말투 층에서 읽었든 같은 모양이다."""
+
+    profile: RegisterProfile | None = None  # 설정 불일치 경고에 쓸 프로필 (경고를 낼 요청에만)
+    register_block: str | None = None  # 프롬프트의 [관계 상태] 블록 (설정 없는 C·D 요청에만)
+    voice_block: str | None = None  # 프롬프트의 [내 말투 지문] 블록 (C·D 요청에만)
+    from_layer: bool = False  # 저장된 말투 층을 읽어 만들었다
 
 
 class EvidenceMessage(BaseModel):
@@ -328,6 +346,64 @@ class RewriteService:
             log.warning("style layer unusable, computing from messages instead: %s", exception_kind(exc))
             return None
 
+    @property
+    def reads_style_layer(self) -> bool:
+        """말투 층을 읽도록 구성됐는가 (`STYLE_LAYER_READ` + 그래프 + `GRAPH_STYLE_LAYER`)."""
+        return self._style_layers is not None
+
+    async def observe(
+        self, inp: RewriteInput, contact: Contact, pv: PersonaVersion | None, condition: Condition
+    ) -> Observed:
+        """이 요청에 덧붙일 관찰: 프롬프트의 두 블록과, 결과에 경고를 덧붙일 때 쓸 말투 프로필.
+
+        필요한 요청에만 만든다. 설정이 없으면(auto가 C·D를 고른 경우) 상태 블록, 설정이 있으면 경고 — 한
+        요청에 둘이 함께 나가지 않는다. A는 상대 정보를 쓰지 않는 기준선이라 뺀다. 말투 지문은 내 과거
+        표현을 쓰는 조건(C·D)에만 붙인다 — A·B는 과거 대화를 쓰지 않는 조건이다.
+
+        말투 층(`STYLE_LAYER_READ`): 믿을 수 있는 층이 있으면 메시지를 읽지 않고 층에서 만든다. 꺼져 있으면
+        `_style_layer`를 부르지도 않는다 — 메시지에서 계산하는 예전 경로 그대로다.
+        평가(`evals/run_eval.py --service-blocks`)도 워크플로를 직접 돌리기 전에 이것을 부른다.
+        """
+        want_block = self._register_state_block and pv is None and condition in ("C", "D")
+        want_warnings = self._register_warnings and pv is not None and condition != "A"
+        want_profile = want_block or want_warnings
+        want_voice = self._voice_fingerprint and condition in ("C", "D")
+        read: tuple[RegisterProfile | None, str | None] | None = None
+        if self._style_layers is not None and (want_profile or want_voice):
+            layer = await self._style_layer(inp, contact, pv)
+            if layer is not None:
+                read = self._from_style_layer(layer, want_profile=want_profile, want_voice=want_voice)
+        if read is not None:
+            profile, voice = read
+        else:
+            profile = await self._register_profile(inp, contact) if want_profile else None
+            voice = await self._voice_block(inp, contact) if want_voice else None
+        block = self._state_block(profile) if (want_block and profile is not None) else None
+        return Observed(
+            profile=profile if want_warnings else None,
+            register_block=block,
+            voice_block=voice,
+            from_layer=read is not None,
+        )
+
+    def conclude(
+        self, result: RewriteResult, observed: Observed, persona: PersonaSettings | None
+    ) -> RewriteResult:
+        """워크플로 결과에 관찰에서 나온 것을 덧붙인다: 설정 불일치 경고, 층을 읽었다는 표시.
+
+        문장(result_text)과 검증 결과는 그대로 둔다.
+        """
+        if observed.from_layer:
+            # 층을 읽어 만든 결과임을 실행 기록에 남긴다 (문장·경고·프롬프트는 계산 경로와 같다).
+            marked = result.retrieval_version + STYLE_LAYER_MARK
+            if len(marked) <= RETRIEVAL_VERSION_MAX:
+                result = result.model_copy(update={"retrieval_version": marked})
+        if observed.profile is not None and persona is not None:
+            extra = [w for w in self._persona_warnings(observed.profile, persona) if w not in result.warnings]
+            if extra:
+                result = result.model_copy(update={"warnings": [*result.warnings, *extra]})
+        return result
+
     @staticmethod
     def _state_block(profile: RegisterProfile) -> str | None:
         """[관계 상태] 블록 본문. 못 만들면 블록 없이 첨삭한다."""
@@ -439,41 +515,17 @@ class RewriteService:
         day = usage_day(offset_hours=self._settings.usage_day_offset_hours)
         await self._admit(inp.user_id, day)
         try:
-            # 말투 프로필은 필요한 요청에만 계산한다. 설정이 없으면(auto가 C·D를 고른 경우) 블록, 설정이
-            # 있으면 경고 — 한 요청에 둘이 함께 나가지 않는다. A는 상대 정보를 쓰지 않는 기준선이라 뺀다.
-            want_block = self._register_state_block and pv is None and condition in ("C", "D")
-            want_warnings = self._register_warnings and pv is not None and condition != "A"
-            # 말투 지문은 내 과거 표현을 쓰는 조건(C·D)에만 붙인다 — A·B는 과거 대화를 쓰지 않는 조건이다.
-            want_profile = want_block or want_warnings
-            want_voice = self._voice_fingerprint and condition in ("C", "D")
-            # 말투 층(STYLE_LAYER_READ): 믿을 수 있는 층이 있으면 메시지를 읽지 않고 층에서 만든다.
-            # 꺼져 있으면 `_style_layer`를 부르지도 않는다 — 아래 else가 예전 경로 그대로다.
-            observed: tuple[RegisterProfile | None, str | None] | None = None
-            if self._style_layers is not None and (want_profile or want_voice):
-                layer = await self._style_layer(inp, contact, pv)
-                if layer is not None:
-                    observed = self._from_style_layer(layer, want_profile=want_profile, want_voice=want_voice)
-            if observed is not None:
-                profile, voice = observed
-            else:
-                profile = await self._register_profile(inp, contact) if want_profile else None
-                voice = await self._voice_block(inp, contact) if want_voice else None
-            # register_block은 서버만 채운다 — 호출 쪽이 넣어 온 값은 쓰지 않는다.
-            block = self._state_block(profile) if (want_block and profile is not None) else None
+            observed = await self.observe(inp, contact, pv, condition)
+            # register_block·voice_block은 서버만 채운다 — 호출 쪽이 넣어 온 값은 쓰지 않는다.
             run_input = inp.model_copy(
-                update={"condition": condition, "register_block": block, "voice_block": voice}
+                update={
+                    "condition": condition,
+                    "register_block": observed.register_block,
+                    "voice_block": observed.voice_block,
+                }
             )
             result = await self._workflow.run(run_input, contact, pv.settings if pv else None)
-            if observed is not None:
-                # 층을 읽어 만든 결과임을 실행 기록에 남긴다 (문장·경고·프롬프트는 계산 경로와 같다).
-                marked = result.retrieval_version + STYLE_LAYER_MARK
-                if len(marked) <= RETRIEVAL_VERSION_MAX:
-                    result = result.model_copy(update={"retrieval_version": marked})
-            if want_warnings and profile is not None and pv is not None:
-                extra = [w for w in self._persona_warnings(profile, pv.settings) if w not in result.warnings]
-                if extra:
-                    # 문장(result_text)과 검증 결과는 그대로 두고 경고만 덧붙인다.
-                    result = result.model_copy(update={"warnings": [*result.warnings, *extra]})
+            result = self.conclude(result, observed, pv.settings if pv else None)
             # 실패·시간 초과한 호출은 실제 토큰 수를 모른다 — 보낸 프롬프트만큼의 추정치를 입력에 더한다.
             input_tokens = result.token_usage.get("input_tokens", 0) + result.token_usage.get(
                 "estimated_input_tokens", 0

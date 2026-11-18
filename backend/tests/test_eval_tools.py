@@ -699,3 +699,85 @@ async def test_suggestion_accuracy_segment_k_reaches_the_profile() -> None:
         seen[k] = row["observed_speech"]
     # K=2(기본): 합쇼체 2건으로 구간이 열린다. K=3: 열리지 않고 두 값 상태(혼용)로 드러난다
     assert seen == {None: "합쇼체", 3: "혼용"}
+
+
+# ---- run_eval --service-blocks: 서비스가 붙이는 블록을 계산 경로와 말투 층 경로로 --------------------
+
+
+def test_run_eval_service_blocks_flags() -> None:
+    args = run_eval.parse_args([])
+    assert (args.service_blocks, args.ignore_as_of) == ("off", False)
+    ok = run_eval.parse_args(["--service-blocks", "layer", "--ignore-as-of"])
+    assert (ok.service_blocks, ok.ignore_as_of) == ("layer", True)
+    assert run_eval.parse_args(["--service-blocks", "computed"]).service_blocks == "computed"
+    # 말투 층은 '지금'의 사본이다 — as_of가 걸린 채로는 한 번도 읽히지 않으므로 인자에서 막는다
+    with pytest.raises(SystemExit):
+        run_eval.parse_args(["--service-blocks", "layer"])
+
+
+async def _run_service_blocks(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, mode: str, *extra: str, graph: bool = True
+) -> list[dict[str, str]]:
+    from app.api import deps
+    from tests.test_graph import FakeGraphStore
+
+    monkeypatch.setattr(run_eval, "RESULTS_DIR", tmp_path)
+    if graph:
+        store = FakeGraphStore()
+        monkeypatch.setattr(deps, "_build_graph", lambda *args: (store, None, None))
+    argv = ["--conditions", "B,C", "--service-blocks", mode, *extra, "--out", str(tmp_path / f"{mode}.csv")]
+    args = run_eval.parse_args(argv)
+    state = build_state(
+        Settings(  # type: ignore[call-arg]
+            _env_file=None,
+            llm_provider="fake",
+            embedding_provider="fake",
+            prompt_version="rewrite-v5",
+            voice_fingerprint=True,
+            register_warnings=True,
+            style_layer_read=mode == "layer",  # run_eval.run이 넣는 값과 같다
+        )
+    )
+    try:
+        out = await run_eval._run_with_state(state, args)
+    finally:
+        await state.close()
+    with out.open(encoding="utf-8", newline="") as fp:
+        return list(csv.DictReader(fp))
+
+
+@pytest.mark.anyio
+async def test_run_eval_layer_blocks_equal_computed_blocks(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """같은 사례를 두 경로로: 블록·경고·문장이 같고, 다른 것은 층을 읽었다는 표시뿐이다."""
+    computed = await _run_service_blocks(tmp_path, monkeypatch, "computed", "--ignore-as-of")
+    layered = await _run_service_blocks(tmp_path, monkeypatch, "layer", "--ignore-as-of")
+    assert list(computed[0])[-2:] == ["register_block", "voice_block"]
+    assert len(computed) == len(layered) == 10  # 5사례 × B·C
+    marked = 0
+    for a, b in zip(computed, layered, strict=True):
+        assert (a["case_id"], a["condition"]) == (b["case_id"], b["condition"])
+        differing = {k for k in a if a[k] != b[k]} - {"latency_ms", "retrieved_ids", "evidence_ids"}
+        assert differing <= {"retrieval_version"}, (a["case_id"], a["condition"], differing)
+        assert "+style-layer" not in a["retrieval_version"]
+        if b["retrieval_version"] != a["retrieval_version"]:
+            assert b["retrieval_version"] == a["retrieval_version"] + "+style-layer"
+            marked += 1
+        assert a["register_block"] == ""  # 사례에는 늘 설정이 있다 — 상태 블록은 설정 없는 요청의 것이다
+    assert marked == len(layered)  # 모든 실행이 층에서 읽었다 (B는 경고, C는 경고와 지문)
+    assert any(r["voice_block"] for r in computed if r["condition"] == "C")
+    assert all(r["voice_block"] == "" for r in computed if r["condition"] == "B")
+    assert any(r["warnings"] for r in computed)
+
+
+@pytest.mark.anyio
+async def test_run_eval_service_blocks_respect_as_of_and_need_a_graph_for_the_layer(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # 그래프가 없으면 층도 없다 — 조용히 계산 경로로 가지 않고 멈춘다
+    with pytest.raises(SystemExit):
+        await _run_service_blocks(tmp_path, monkeypatch, "layer", "--ignore-as-of", graph=False)
+    # as_of를 살린 computed: 그 시점까지의 메시지로 만든다 (층은 쓰지 않는다)
+    rows = await _run_service_blocks(tmp_path, monkeypatch, "computed", "--case", "E004")
+    assert all("+style-layer" not in r["retrieval_version"] for r in rows)

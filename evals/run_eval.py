@@ -33,6 +33,19 @@ C/D 조건은 과거 대화가 필요하다. `--dataset`(기본 data/synthetic/s
   `suggestion_applied`(빈칸 = 안 씀 / `none` = 적용할 것이 없었음 / `formality=4;address_term=…` /
   정답 설정이면 `override:…`).
 
+첨삭 서비스가 붙이는 것까지 넣어 보는 실험 (2026-11-18, docs/knowledge-graph.md 11절의 4단계)
+- 이 스크립트는 워크플로를 직접 돌린다 — `RewriteService`가 붙이는 말투 지문(`VOICE_FINGERPRINT`)·설정
+  불일치 경고(`REGISTER_WARNINGS`)는 기본 실행에 들어가지 않는다. `--service-blocks computed|layer`가 그것을
+  넣는다(`RewriteService.observe`·`conclude` — 서버와 같은 코드). 무엇을 붙일지는 그 환경 변수들이 정한다.
+  - `computed`: 내 메시지에서 계산한다. `layer`: 저장된 말투 층에서 읽는다(`STYLE_LAYER_READ`를 켠 것과 같다,
+    NEO4J_URI 필요). `layer`는 사례의 설정을 `--user`에 저장하고 그 상대의 층을 다시 만든 뒤 읽는다(모델 호출
+    없음) — 층의 목표 버전이 요청의 설정 버전과 맞아야 읽히기 때문이다.
+  - 층은 "지금"의 사본이라 `as_of`가 있는 요청에는 쓰이지 않는다. 그래서 `layer`는 `--ignore-as-of`(사례의
+    as_of를 쓰지 않고 지금 기준으로 검색·관찰)와 함께만 쓴다. 두 경로를 견줄 때는 `computed`에도 같이 준다.
+  - 새 열(이 옵션을 줬을 때만): `register_block`·`voice_block`(프롬프트에 들어간 블록). 층에서 읽은 행은
+    `retrieval_version` 끝에 `+style-layer`가 붙는다. 두 실행의 이 열들과 `warnings`가 같으면 모델에 간
+    글자가 같다 — `--provider fake`로 비용 없이 확인할 수 있다.
+
 결과: evals/results/eval-<시각>.csv (요약) + .jsonl (원시, 커밋 제외)
 """
 
@@ -66,7 +79,7 @@ from app.ai.prompt import fit_examples  # noqa: E402
 from app.api.deps import AppState, build_state  # noqa: E402
 from app.core.config import Settings  # noqa: E402
 from app.domain.contact import Contact  # noqa: E402
-from app.domain.persona import PersonaSettings  # noqa: E402
+from app.domain.persona import PersonaSettings, PersonaVersion  # noqa: E402
 from app.domain.rewrite import RewriteInput  # noqa: E402
 from app.services.synthetic_loader import load_synthetic, persona_from_aliases  # noqa: E402
 
@@ -134,7 +147,23 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         default=None,
         help="GRAPH_INVALIDATION_MODE 덮어쓰기 (그래프 검색의 무효화 처리)",
     )
+    p.add_argument(
+        "--service-blocks",
+        choices=["off", "computed", "layer"],
+        default="off",
+        help=(
+            "첨삭 서비스가 붙이는 말투 지문·설정 불일치 경고를 넣는다: computed=메시지에서 계산 / "
+            "layer=저장된 말투 층에서 읽기(STYLE_LAYER_READ, --ignore-as-of 필요)"
+        ),
+    )
+    p.add_argument(
+        "--ignore-as-of",
+        action="store_true",
+        help="사례의 as_of를 쓰지 않는다 (지금 기준으로 검색·관찰). 말투 층 경로를 견줄 때 쓴다",
+    )
     args = p.parse_args(argv)
+    if args.service_blocks == "layer" and not args.ignore_as_of:
+        p.error("--service-blocks layer에는 --ignore-as-of가 필요합니다 (말투 층은 '지금'의 사본이다)")
     if args.apply_suggestion == "matching" and args.gold is None:
         p.error("--apply-suggestion matching에는 --gold가 필요합니다")
     if args.apply_suggestion != "off" and args.persona_override is not None:
@@ -286,8 +315,11 @@ async def prepare_contacts(
 ) -> dict[str, Contact]:
     """relation → Contact. 검색 조건이 있으면 데이터셋을 적재하고 저장소의 상대를 쓴다."""
     # 제안 적용은 과거 메시지를 읽으므로 A/B만 돌려도 데이터셋을 적재한다 (플래그가 꺼져 있으면 예전과 같다).
-    wants_suggestion = getattr(args, "apply_suggestion", "off") != "off"
-    if wants_suggestion or any(c in RETRIEVAL_CONDITIONS for c in args.condition_list):
+    # 서비스 블록(말투 지문·경고)도 과거 메시지에서 나온다.
+    wants_messages = (
+        getattr(args, "apply_suggestion", "off") != "off" or getattr(args, "service_blocks", "off") != "off"
+    )
+    if wants_messages or any(c in RETRIEVAL_CONDITIONS for c in args.condition_list):
         need_graph = "D" in args.condition_list
         if need_graph and not state.graph_enabled:
             raise SystemExit(
@@ -322,8 +354,35 @@ async def prepare_contacts(
     }
 
 
+async def service_persona(
+    state: AppState, user_id: str, contact: Contact, persona: PersonaSettings, *, save: bool
+) -> PersonaVersion:
+    """첨삭 서비스가 보는 '저장된 설정'으로서의 사례 설정 (`--service-blocks`).
+
+    `save=False`(computed): 저장하지 않은 사본이다 — 서비스는 설정이 있다는 것과 그 값만 본다.
+    `save=True`(layer): 최신 저장 설정이 사례의 설정과 다르면 새 버전으로 저장하고, 그 상대의 말투 층을
+    다시 만든다. 층의 목표 버전이 요청의 설정 버전과 같아야 층이 읽힌다. 모델 호출은 없다.
+    """
+    if not save:
+        return PersonaVersion(
+            id=uuid4(),
+            user_id=user_id,
+            contact_id=contact.id,
+            version=1,
+            settings=persona,
+            created_at=datetime.now(UTC),
+        )
+    latest = await state.contacts.latest_persona(user_id, contact.id)
+    if latest is None or latest.settings != persona:
+        latest = await state.contacts.save_persona(
+            user_id, contact.id, persona, latest.version if latest is not None else None
+        )
+    await state.style_projector.rebuild(user_id, contact.id)
+    return latest
+
+
 async def run(args: argparse.Namespace) -> Path:
-    overrides: dict[str, str] = {"llm_provider": args.provider}
+    overrides: dict[str, Any] = {"llm_provider": args.provider}
     if args.model:
         overrides["llm_model"] = args.model
     if args.prompt:
@@ -332,7 +391,10 @@ async def run(args: argparse.Namespace) -> Path:
         overrides["embedding_provider"] = args.embedding
     if args.invalidation:
         overrides["graph_invalidation_mode"] = args.invalidation
-    settings = Settings(**overrides)  # type: ignore[arg-type]  # .env도 읽는다
+    if args.service_blocks != "off":
+        # 두 경로를 견주는 실험이다 — .env의 STYLE_LAYER_READ가 무엇이든 고른 경로로 간다
+        overrides["style_layer_read"] = args.service_blocks == "layer"
+    settings = Settings(**overrides)  # .env도 읽는다
     if args.provider == "anthropic" and settings.llm_provider != "anthropic":
         raise SystemExit("설정 오류")
 
@@ -355,6 +417,15 @@ async def _run_with_state(state: AppState, args: argparse.Namespace) -> Path:
     unknown = sorted({c["relation"] for c in cases} - characters.keys())
     if unknown:
         raise SystemExit(f"characters.csv 에 없는 relation: {unknown} (가이드 4단계 표를 먼저 채운다)")
+    service_blocks = getattr(args, "service_blocks", "off")
+    ignore_as_of = getattr(args, "ignore_as_of", False)
+    if service_blocks == "layer" and not (
+        state.rewrite_service.reads_style_layer and state.style_projector is not None
+    ):
+        raise SystemExit(
+            "--service-blocks layer는 말투 층이 필요합니다: .env의 NEO4J_URI를 채우고 "
+            "GRAPH_STYLE_LAYER를 끄지 않는다."
+        )
     contacts = await prepare_contacts(state, args, characters)
 
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
@@ -395,6 +466,8 @@ async def _run_with_state(state: AppState, args: argparse.Namespace) -> Path:
         "persona_address_term",
         "suggestion_applied",
     ]
+    if service_blocks != "off":
+        fields += ["register_block", "voice_block"]  # 기본 실행의 열은 그대로 둔다
     apply_mode = getattr(args, "apply_suggestion", "off")
     override_path = getattr(args, "persona_override", None)
     override_rows = load_overrides(override_path) if override_path else []
@@ -403,6 +476,7 @@ async def _run_with_state(state: AppState, args: argparse.Namespace) -> Path:
     suggest = load_suggester() if apply_mode != "off" else None
     total = len(cases) * len(args.condition_list) * args.repeat
     done = 0
+    from_layer = 0  # 말투 층에서 읽어 만든 실행 수 (--service-blocks layer)
     with (
         out_csv.open("w", encoding="utf-8", newline="") as fcsv,
         out_jsonl.open("w", encoding="utf-8") as fjs,
@@ -414,7 +488,7 @@ async def _run_with_state(state: AppState, args: argparse.Namespace) -> Path:
             contact = contacts[case["relation"]]
             persona = build_persona(character)
             relevant = parse_ids(case.get("relevant_msg_ids", ""))
-            as_of = parse_as_of(case.get("as_of", ""))
+            as_of = None if ignore_as_of else parse_as_of(case.get("as_of", ""))
             expected_context = parse_keywords(case.get("expected_context") or "")
             # 설정 실험: 정답 설정 덮어쓰기 또는 규칙 제안 적용. 둘 다 꺼져 있으면 persona는 예전 그대로다.
             suggestion_applied = ""
@@ -431,6 +505,12 @@ async def _run_with_state(state: AppState, args: argparse.Namespace) -> Path:
                 gold_row = gold_for(gold, (character["name"], case["relation"]), case.get("as_of", ""))
                 persona, changed = apply_suggestion(persona, suggestion, mode=apply_mode, gold=gold_row)
                 suggestion_applied = ";".join(changed) or "none"
+            # 서비스 블록: 서비스가 보는 '저장된 설정'. layer는 실제로 저장하고 층을 다시 만든다
+            saved = (
+                await service_persona(state, args.user, contact, persona, save=service_blocks == "layer")
+                if service_blocks != "off"
+                else None
+            )
             for cond in args.condition_list:
                 for rep in range(1, args.repeat + 1):
                     inp = RewriteInput(
@@ -463,7 +543,20 @@ async def _run_with_state(state: AppState, args: argparse.Namespace) -> Path:
                         if relevant and cond in RETRIEVAL_CONDITIONS
                         else ""
                     )
+                    observed = None
+                    if saved is not None:
+                        # 서버의 첨삭 경로와 같은 코드로 블록을 만든다 (기본 실행은 여기를 타지 않는다)
+                        observed = await state.rewrite_service.observe(inp, contact, saved, cond)  # type: ignore[arg-type]
+                        inp = inp.model_copy(
+                            update={
+                                "register_block": observed.register_block,
+                                "voice_block": observed.voice_block,
+                            }
+                        )
                     result = await workflow.run(inp, contact, persona)
+                    if observed is not None:
+                        result = state.rewrite_service.conclude(result, observed, persona)
+                        from_layer += observed.from_layer
                     done += 1
                     row = {
                         "case_id": case["case_id"],
@@ -503,6 +596,9 @@ async def _run_with_state(state: AppState, args: argparse.Namespace) -> Path:
                         "persona_address_term": persona.address_term or "",
                         "suggestion_applied": suggestion_applied,
                     }
+                    if observed is not None:
+                        row["register_block"] = observed.register_block or ""
+                        row["voice_block"] = observed.voice_block or ""
                     writer.writerow(row)
                     fjs.write(
                         json.dumps(
@@ -519,6 +615,9 @@ async def _run_with_state(state: AppState, args: argparse.Namespace) -> Path:
                         f"[{done}/{total}] {case['case_id']} {cond} r{rep} "
                         f"{result.status} {result.latency_ms}ms" + (f" recall={recall}" if recall else "")
                     )
+    if service_blocks != "off":
+        # layer인데 0이면 층이 한 번도 읽히지 않았다 (낡음·없음으로 물러났거나 붙일 것이 없었다)
+        print(f"서비스 블록: {service_blocks} — 말투 층에서 읽은 실행 {from_layer}/{done}")
     print(f"\n요약 → {out_csv}\n원시 → {out_jsonl}")
     return out_csv
 
