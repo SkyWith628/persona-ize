@@ -14,6 +14,7 @@ from app.api.schemas import (
     ContactGraphOut,
     ContactOut,
     ContactRegisterOut,
+    ContactStyleOut,
     ContactUpdate,
     GraphEdgeOut,
     GraphNodeOut,
@@ -29,7 +30,8 @@ from app.domain.conversation import exception_kind
 from app.domain.persona import PersonaVersion, default_persona
 from app.domain.usage import QuotaExceededError
 from app.graph.store import GraphNeighborhood
-from app.services.register_view import register_view
+from app.services.register_view import observe_register, register_view_of
+from app.services.style_view import style_view
 from app.services.suggestion_service import ALL_SOURCES, suggest_persona_for_contact
 
 log = logging.getLogger(__name__)
@@ -161,27 +163,44 @@ async def suggest_persona_settings(contact_id: UUID, user_id: UserId, state: Sta
     return out
 
 
-async def _register_out(
+async def _speech_out(
     state: AppState,
     user_id: str,
     contact: Contact,
     center: str | None,
     hood: GraphNeighborhood | None = None,
-) -> ContactRegisterOut | None:
-    """그래프 화면의 "말투 간선". 내 메시지가 없으면 None, 계산이 실패해도 None — 예전 응답 그대로 나간다.
+) -> dict[str, ContactRegisterOut | ContactStyleOut | None]:
+    """그래프 화면의 "말투 간선"(`register`)과 "목표 대 관찰"(`style`). `ContactGraphOut`에 그대로 편다.
 
-    말투 프로필을 끈 서버(`REGISTER_SUGGESTIONS=false`)에서도 None이다: 제안과 같은 프로필을 보여 주는
-    값이라 같은 설정을 따른다. 그때는 메시지를 읽지도 않는다. `hood`는 이미 읽은 이웃이다(계기 조회가
-    같은 이웃을 다시 읽지 않게 넘긴다).
+    둘은 **한 번 읽은 같은 관찰**(`observe_register`)에서 나온다 — 한 응답 안에서 다른 구간·다른 계기를
+    말하지 않는다. 관찰을 읽다 실패하면 둘 다 None이다(예전 응답 그대로 나간다): 한쪽만 내보내면 실패한
+    쪽이 "관찰 없음"으로 읽힌다.
+
+    - `register`: 말투 프로필을 끈 서버(`REGISTER_SUGGESTIONS=false`)에서는 None — 제안과 같은 프로필을
+      보여 주는 값이라 같은 설정을 따른다.
+    - `style`: 말투 층을 쓰는 서버(그래프가 켜져 있고 `GRAPH_STYLE_LAYER=true` — `style_projector`가 있다)
+      에서만. 목표도 관찰도 없으면 None, 설정 읽기·말버릇 계산이 실패해도 None(`register`는 그대로 나간다).
+    둘 다 꺼져 있으면 메시지를 읽지도 않는다. `hood`는 이미 읽은 이웃이다(계기 조회가 다시 읽지 않게).
     """
-    if not state.settings.register_suggestions:
-        return None
+    want_register = state.settings.register_suggestions
+    want_style = state.style_projector is not None
+    out: dict[str, ContactRegisterOut | ContactStyleOut | None] = {"speech_register": None, "style": None}
+    if not (want_register or want_style):
+        return out
     try:
-        view = await register_view(state, user_id, contact, center, hood)
-        return ContactRegisterOut.model_validate(asdict(view)) if view is not None else None
+        seen = await observe_register(state, user_id, contact, center, hood)
+        if want_register and seen is not None:
+            out["speech_register"] = ContactRegisterOut.model_validate(asdict(register_view_of(seen)))
     except Exception as exc:  # noqa: BLE001 - 부가 표시다. 규칙 계산·메시지 읽기의 실패로 그래프 화면을 막지 않는다
         log.warning("register view failed, continuing without it: %s", exception_kind(exc))
-        return None
+        return {"speech_register": None, "style": None}
+    if want_style:
+        try:
+            view = await style_view(state, user_id, contact, center, seen)
+            out["style"] = ContactStyleOut.model_validate(asdict(view)) if view is not None else None
+        except Exception as exc:  # noqa: BLE001 - 부가 표시다. 종류만 남긴다
+            log.warning("style view failed, continuing without it: %s", exception_kind(exc))
+    return out
 
 
 @router.get("/{contact_id}/graph", response_model=ContactGraphOut, summary="상대 주변 맥락 그래프")
@@ -191,18 +210,18 @@ async def get_contact_graph(contact_id: UUID, user_id: UserId, state: State) -> 
     `register`는 내가 이 상대에게 쓰는 말투의 구간이다 — 화면에는 (나)→(상대) 간선처럼 보이지만 그래프에
     저장된 값이 아니라 메시지에서 읽을 때 규칙으로 계산한다 (docs/graph-redesign-2026-11-16.md 3.2). 그래서
     그래프가 꺼져 있어도 온다. 그래프가 켜져 있으면 말투가 바뀐 시점 앞뒤의 계기 사건을 그 구간에 붙인다.
+
+    `style`은 목표 대 관찰이다 — 저장된 설정(목표), 써 온 말투·호칭·말버릇(관찰), 둘의 차이
+    (docs/knowledge-graph.md 11절). 그래프의 말투 층과 같은 모양이지만 저장된 층을 읽지 않고 `register`와
+    같은 관찰에서 계산한다(`services/style_view.py`에 이유). 말투 층을 쓰는 서버에서만 온다.
     """
     contact = await state.contacts.get(user_id, contact_id)
     if state.graph_store is None:
-        return ContactGraphOut(
-            enabled=False, speech_register=await _register_out(state, user_id, contact, None)
-        )
+        return ContactGraphOut(enabled=False, **await _speech_out(state, user_id, contact, None))
     # 검색기와 같은 이름으로 찾는다 — 상대 이름을 바꿔도 그래프에는 처음 수집한 이름이 남는다 (0009).
     center = await state.graph_store.find_entity_uuid(user_id, contact.name_in_graph)
     if center is None:
-        return ContactGraphOut(
-            enabled=True, speech_register=await _register_out(state, user_id, contact, None)
-        )
+        return ContactGraphOut(enabled=True, **await _speech_out(state, user_id, contact, None))
     hood = await state.graph_store.neighborhood(user_id, center)
     now = datetime.now(UTC)
     oldest = datetime.min.replace(tzinfo=UTC)
@@ -237,7 +256,7 @@ async def get_contact_graph(contact_id: UUID, user_id: UserId, state: State) -> 
         center_id=center,
         nodes=nodes,
         edges=edges,
-        speech_register=await _register_out(state, user_id, contact, center, hood),
+        **await _speech_out(state, user_id, contact, center, hood),
     )
 
 

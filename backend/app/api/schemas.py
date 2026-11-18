@@ -120,13 +120,22 @@ class ContactGraphOut(BaseModel):
             "또는 REGISTER_SUGGESTIONS=false인 서버에서는 응답에 이 항목이 없다 (null과 같다)"
         ),
     )
+    style: ContactStyleOut | None = Field(
+        None,
+        description=(
+            "목표 대 관찰 — 이 상대에게 쓰려는 말투(저장된 설정)와 실제로 써 온 말투(구간·호칭·말버릇), 둘의 "
+            "차이. 그래프의 말투 층과 같은 모양이지만 저장된 층을 읽지 않고 `register`와 같은 관찰에서 요청 "
+            "때 계산한다(두 항목이 다른 구간을 말하지 않게). 그래프가 꺼져 있거나 GRAPH_STYLE_LAYER=false인 "
+            "서버, 목표도 관찰도 없는 상대, 계산이 실패한 경우에는 응답에 이 항목이 없다 (null과 같다)"
+        ),
+    )
 
     # 반환 주석을 달지 않는다 (`PersonaSuggestionOut`과 같은 이유: OpenAPI 응답 스키마가 빈 object가 된다).
     @model_serializer(mode="wrap")
     def _omit_empty_register(self, handler: SerializerFunctionWrapHandler):
         # 말투가 없으면 예전 응답과 글자까지 같게 항목을 뺀다 (예전 클라이언트·테스트가 응답 전체를 비교한다)
         data = handler(self)
-        for key in ("register", "speech_register"):  # 별칭으로 내보낼 때와 아닐 때
+        for key in ("register", "speech_register", "style"):  # 별칭으로 내보낼 때와 아닐 때
             if key in data and data[key] is None:
                 del data[key]
         return data
@@ -163,6 +172,66 @@ class ContactRegisterOut(BaseModel):
     segments: list[RegisterSegmentOut] = Field(description="시간 순 말투 구간")
     address: RegisterAddressOut | None = Field(description="현재 호칭. 관찰된 것이 없으면 null")
     based_on_messages: int = Field(description="본 내 메시지 수 (최근 500건까지)")
+
+
+class StyleTargetOut(BaseModel):
+    """목표: 저장된 페르소나 설정의 축과 호칭 (자유 입력은 싣지 않는다 — `GET …/persona`가 준다)."""
+
+    version: int = Field(description="이 값이 나온 설정 버전")
+    formality: int
+    friendliness: int
+    directness: int
+    length: Literal["shorter", "same", "longer"]
+    emoji: Literal["none", "rare", "often"]
+    address_term: str | None = Field(description="설정의 호칭. 비어 있으면 null")
+
+
+class StyleSegmentOut(BaseModel):
+    """관찰 구간 하나 (말투 또는 호칭)."""
+
+    value: str = Field(description="말투면 hapsyo / haeyo / hae, 호칭이면 메시지에 나온 호칭 그대로")
+    start: date = Field(description="이 구간이 시작된 날 (한국 시간)")
+    end: date | None = Field(description="다음 구간이 시작한 날. 이어지는 구간이면 null")
+    count: int = Field(description="이 구간에서 이 값으로 관찰된 내 메시지 수")
+    status: Literal["confirmed", "candidate", "previous"]
+    message_ids: list[str] = Field(description="근거 메시지, 최대 5개 (그 구간의 최근 것, `c3:m08` 꼴)")
+    trigger: RegisterTriggerOut | None = Field(
+        None, description="계기 사건. 말투가 바뀐 확정된 현재 구간에만 — `register`의 같은 구간과 같은 값이다"
+    )
+
+
+class StyleVoiceOut(BaseModel):
+    based_on: int = Field(description="말버릇을 센 내 메시지 수")
+    traits: list[str] = Field(description="말버릇 한 줄씩 (닫힌 목록의 문장, 대화 본문이 아니다)")
+
+
+class StyleGapOut(BaseModel):
+    """목표와 관찰이 어긋난 점 하나 (`ai/register_gap.py` — 첨삭 경고와 같은 규칙)."""
+
+    kind: Literal["address_missing", "address_differs", "speech_side"]
+    observed: str = Field(description="관찰값: 호칭이면 호칭, 말투면 단계(hapsyo / haeyo / hae)")
+    target: str = Field(
+        description="목표값: 호칭이면 설정의 호칭(없으면 빈 문자열), 말투면 설정의 격식이 뜻하는 단계"
+    )
+    count: int = Field(description="관찰된 메시지 수")
+
+
+class ContactStyleOut(BaseModel):
+    """한 상대의 목표 대 관찰. 규칙 계산이고 이 조회는 아무것도 저장하지 않는다."""
+
+    target: StyleTargetOut | None = Field(description="목표. 저장된 설정이 없으면 null")
+    speech: list[StyleSegmentOut] = Field(
+        description="관찰: 말투 구간, 시간 순 (`register.segments`와 같은 구간)"
+    )
+    address: list[StyleSegmentOut] = Field(
+        description="관찰: 호칭 구간, 시간 순. 한 번 나온 후보가 끝에 올 수 있다"
+    )
+    voice: StyleVoiceOut | None = Field(description="관찰: 말버릇. 말할 것이 없거나 메시지가 적으면 null")
+    gaps: list[StyleGapOut] = Field(
+        description="차이 (호칭 → 말투 순). 목표와 관찰이 둘 다 있을 때만 계산한다"
+    )
+    based_on_messages: int = Field(description="관찰에 쓴 내 메시지 수 (최근 500건까지). 관찰이 없으면 0")
+    built_at: datetime = Field(description="이 값을 계산한 시각 (UTC)")
 
 
 class RewriteCreate(StoredBody):
