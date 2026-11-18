@@ -195,13 +195,13 @@ async def test_relationship_state_slots_are_unaffected_by_the_mode() -> None:
 
 async def test_version_string_distinguishes_modes() -> None:
     contacts, _, store = await _setup()
-    assert GraphContextRetriever.version == "graph-context-v3"
-    assert GraphContextRetriever(store, contacts).version == "graph-context-v3"
-    assert GraphContextRetriever(store, contacts, invalidation_mode="trust").version == "graph-context-v3"
+    assert GraphContextRetriever.version == "graph-context-v4"
+    assert GraphContextRetriever(store, contacts).version == "graph-context-v4"
+    assert GraphContextRetriever(store, contacts, invalidation_mode="trust").version == "graph-context-v4"
     artifacts = GraphContextRetriever(store, contacts, invalidation_mode="artifacts")
     ignore = GraphContextRetriever(store, contacts, invalidation_mode="ignore")
-    assert artifacts.version == "graph-context-v3+inv-artifacts"
-    assert ignore.version == "graph-context-v3+inv-ignore"
+    assert artifacts.version == "graph-context-v4+inv-artifacts"
+    assert ignore.version == "graph-context-v4+inv-ignore"
     # 문체 검색기 버전이 앞에 붙어도 DB 열(200자)에 넉넉히 들어가야 한다 (CLAUDE.md 함정)
     assert max(len(artifacts.version), len(ignore.version)) <= 64
 

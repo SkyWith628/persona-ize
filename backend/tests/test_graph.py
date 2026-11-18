@@ -469,7 +469,7 @@ async def test_graph_retriever_puts_relationship_state_before_query_hits() -> No
     assert got[0].text == "김민수가 이서연을 '파트장님'이라 부르며 존댓말을 쓴다"
     assert got[0].source_message_ids == ["c3:m10"] and got[0].sent_at == t(21, 10)
     assert all(e.purpose == "context" and e.speaker_role == "graph" for e in got)
-    assert r.version == "graph-context-v3"
+    assert r.version == "graph-context-v4"
 
 
 async def test_graph_retriever_relationship_state_respects_as_of() -> None:
@@ -482,6 +482,53 @@ async def test_graph_retriever_relationship_state_respects_as_of() -> None:
     got = await r.retrieve(user_id="u", contact_id=peer.id, draft_text="미안", situation="", as_of=t(8))
     assert [e.id for e in got] == ["r-banmal", "lunch"]
     assert got[0].text == "김민수와 이서연은 반말을 쓰는 동기다"
+
+
+async def test_relationship_state_uses_episode_time_not_the_models_valid_at() -> None:
+    """모델이 한국 시간을 UTC로 적어 valid_at이 9시간 늦은 사실 (실측 105건 중 13건).
+
+    v3는 valid_at을 먼저 써서 (1) 방금 말한 관계 사실을 '요청 이후'로 보고 뺐고 (2) 최근 순서와 날짜가
+    틀어졌다. 근거 메시지의 발화 시각이 기준이다.
+    """
+    contacts = InMemoryContactRepo()
+    peer = await contacts.create("u", "이서연", "colleague")
+    t = lambda d, h=9: datetime(2026, 10, d, h, tzinfo=UTC)  # noqa: E731
+    shift = lambda moment: moment.replace(hour=moment.hour + 9)  # noqa: E731
+    store = FakeGraphStore(
+        entities={"이서연": "node-peer"},
+        refs={
+            "e1": EpisodeRef("e1", "c3:m01", t(20, 14)),  # 한국 시간 10/20 23시
+            "e2": EpisodeRef("e2", "c3:m02", t(21, 1)),
+            "e3": EpisodeRef("e3", "c3:m03", t(21, 5)),
+            "e4": EpisodeRef("e4", "c3:m04", t(21, 10)),
+        },
+        edges=[
+            _rel("r-old", "김민수와 이서연은 반말을 쓰는 동기다", ["e1"], valid_at=t(20, 14)),
+            # 9시간 늦게 적힌 사실: 실제로는 r-later보다 먼저 말했다
+            _rel("r-shifted", "김민수가 이서연에게 존댓말을 쓰기로 했다", ["e2"], valid_at=shift(t(21, 1))),
+            _rel("r-later", "김민수가 이서연을 '파트장님'이라 부른다", ["e3"], valid_at=t(21, 5)),
+            # 요청 2시간 전에 말했는데 valid_at은 요청 7시간 뒤다
+            _rel("r-just-now", "김민수가 이서연에게 사과했다", ["e4"], valid_at=shift(t(21, 10))),
+            # 근거 에피소드를 못 찾은 사실만 valid_at으로 물러난다 — 요청 이후면 뺀다
+            _rel("r-no-source", "김민수와 이서연은 같은 팀이다", ["gone"], valid_at=t(22)),
+        ],
+    )
+    store.search = _search_returning([])  # type: ignore[method-assign]
+    r = GraphContextRetriever(store, contacts, top_k=4)
+    got = await r.retrieve(user_id="u", contact_id=peer.id, draft_text="미안", situation="", as_of=t(21, 12))
+    # (1) r-just-now가 빠지지 않는다 (2) 순서는 말한 순서: r-shifted는 r-later보다 앞선 사실이다
+    assert [e.id for e in got] == ["r-just-now", "r-later", "r-shifted"]
+    # 프롬프트에 찍히는 날짜도 발화 시각이다
+    assert [e.sent_at for e in got] == [t(21, 10), t(21, 5), t(21, 1)]
+
+    # 근거를 못 찾은 사실은 valid_at이 요청 이전일 때만 들어간다
+    got = await r.retrieve(user_id="u", contact_id=peer.id, draft_text="미안", situation="", as_of=t(23))
+    assert got[0].id == "r-no-source" and got[0].sent_at == t(22)
+
+    # 여러 메시지가 근거인 사실은 처음 말한 시각으로 본다 (persona_signals의 observed_at과 같다)
+    store.edges = [_rel("r-twice", "김민수가 이서연에게 존댓말을 쓴다", ["e1", "e3"], valid_at=t(21, 5))]
+    got = await r.retrieve(user_id="u", contact_id=peer.id, draft_text="미안", situation="", as_of=t(23))
+    assert [(e.id, e.sent_at) for e in got] == [("r-twice", t(20, 14))]
 
 
 async def test_graph_retriever_relationship_state_dedupes_and_can_be_turned_off() -> None:
@@ -588,7 +635,7 @@ async def test_graph_retriever_reranks_by_query_similarity_and_recency() -> None
     assert ids[0] in ("sched-new", "sched-old") and ids[:2] != ["generic", "sched-old"]
     assert "generic" not in ids or ids.index("generic") == len(ids) - 1  # 무관한 사실은 꼴찌이거나 버려진다
     assert all(e.score is not None for e in got) and got[0].score >= got[-1].score
-    assert r.version == "graph-context-v3"
+    assert r.version == "graph-context-v4"
 
     # 임베더 없으면 v1 동작: Graphiti 순위 그대로, 점수 없음
     plain = GraphContextRetriever(store, contacts, top_k=4)

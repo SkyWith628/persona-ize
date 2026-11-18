@@ -25,6 +25,13 @@
     뺐다). 최근 순으로 넣으면 실제로 바뀐 경우에도 새 사실이 함께 들어가고, 프롬프트에 날짜가 찍힌다.
   - 질의 검색 쪽의 무효화 필터(위)는 그대로다 — 바꾸려면 평가로 따로 확인한다.
   - `as_of` 이후 출처는 여기서도 버린다. `state_slots=False`면 v2와 같다.
+  - **시각은 근거 메시지의 발화 시각이다(v4, 11-18).** v3는 모델이 적은 `valid_at`을 먼저 썼는데, 로컬
+    그래프 105건 중 13건이 근거 메시지보다 정확히 9시간 늦었다(한국 시간을 UTC로 적음,
+    docs/knowledge-graph.md 10절). 그래서 방금(9시간 안) 말한 관계 사실이 '요청 이후'로 보여 빠졌고,
+    최근 3건의 순서와 프롬프트에 찍히는 날짜가 틀어졌다. 근거 에피소드의 시각(수집 코드가 넣은 값) 중
+    가장 이른 것을 쓰고, 근거를 못 찾은 사실만 `valid_at`으로 물러난다 — `persona_signals.py`의
+    `observed_at`과 같은 기준이다. 질의 검색 쪽 재정렬의 시각(`valid_at` 먼저)은 그대로다: 거기서는
+    걸러내기가 이미 출처 시각으로 돌고, 바꾸면 모든 D 사례의 점수가 움직여 따로 평가해야 한다.
 - 질의 검색의 무효화 처리 방식(`invalidation_mode`, 11-16 재설계 4.4): 위 필터를 통째로 없애면 바뀐 회의
   날짜처럼 실제로 대체된 사실이 돌아와 거짓 경고를 낼 수 있고, 그대로 두면 추출 부산물 때문에 지금도 참인
   사실이 빠진다. 어느 쪽이 나은지는 평가로 정해야 해서 세 방식을 고를 수 있게만 했다. **기본은 `trust`로
@@ -79,7 +86,7 @@ STATE_RECENT = 3  # 가장 최근 관계 사실 몇 건을 질의와 무관하�
 InvalidationMode = Literal["trust", "artifacts", "ignore"]
 ARTIFACT_WINDOW = timedelta(hours=1)  # 유효해진 뒤 이 시간 안의 무효화는 추출 부산물로 본다
 KST = timezone(timedelta(hours=9))  # '같은 날'은 사용자의 달력(한국 시간) 기준이다
-BASE_VERSION = "graph-context-v3"
+BASE_VERSION = "graph-context-v4"
 
 log = logging.getLogger(__name__)
 
@@ -96,6 +103,7 @@ class _Candidate:
 
 class GraphContextRetriever:
     # v1: Graphiti 순위 그대로 / v2: 유사도+최근성 재정렬 / v3: 관계 상태 슬롯을 앞에 둔다
+    # v4: 관계 상태 슬롯의 시각을 근거 메시지 발화 시각으로 (모델이 적은 valid_at은 9시간 어긋날 수 있다)
     # 무효화 처리 방식이 trust가 아니면 인스턴스에서 `+inv-<방식>`을 붙인다 (실행 기록에서 구분하려고).
     # 합성 검색기 버전(문체 버전 + 이 문자열)이 DB 열 200자를 넘지 않는지 확인했다(가장 긴 경우 30자).
     version = BASE_VERSION
@@ -230,6 +238,8 @@ class GraphContextRetriever:
     ) -> list[RetrievedExample]:
         """상대 노드에 닿은 Relationship 사실 가운데 가장 최근 `STATE_RECENT`건 (최근 순).
 
+        '최근'과 결과의 `sent_at`은 근거 메시지의 발화 시각이다 (모듈 설명의 v4).
+
         질의와 무관하다 — 어조는 초안의 주제가 아니라 지금의 관계가 정한다. 무효화 표시는 보지 않는다
         (모듈 설명 참고). 이 조회가 실패해도 질의 검색은 계속한다 (사실 맥락 전체를 잃지 않게).
         """
@@ -249,7 +259,8 @@ class GraphContextRetriever:
         for e in edges:
             eps = [refs[u] for u in e.episode_uuids if u in refs]
             times = [ep.valid_at for ep in eps if ep.valid_at is not None]
-            when = e.valid_at or (max(times) if times else None)
+            # 근거 메시지의 발화 시각(가장 이른 것)이 먼저다. 모델이 적은 valid_at은 근거를 못 찾았을 때만
+            when = min(times) if times else e.valid_at
             # 요청 시점 이후에 알게 된 사실은 쓰지 않는다 (평가의 미래 유출 방지)
             if any(t >= cutoff for t in times) or (when is not None and when >= cutoff):
                 continue

@@ -86,7 +86,7 @@ def test_invalidation_mode_reaches_graph_retriever(monkeypatch: pytest.MonkeyPat
 
     monkeypatch.setattr(client, "build_graphiti", lambda settings, embedder: object())
     monkeypatch.setattr(store, "GraphitiStore", _Store)
-    for mode, version in (("trust", "graph-context-v3"), ("artifacts", "graph-context-v3+inv-artifacts")):
+    for mode, version in (("trust", "graph-context-v4"), ("artifacts", "graph-context-v4+inv-artifacts")):
         settings = _settings(neo4j_uri="bolt://unused:7687", graph_invalidation_mode=mode)
         state = build_state(settings)
         _, _, retriever = deps._build_graph(settings, state.embedder, state.contacts, state.conversations)
