@@ -396,6 +396,31 @@ progress { width: 100%; height: 8px; accent-color: var(--accent); }
 .graph .node:focus-visible .hit { stroke: var(--accent); stroke-width: 2.5; }
 :disabled .graph { pointer-events: none; }
 
+/* ---------- 목표 대 관찰 (맥락 그래프 화면) ---------- */
+
+.style-compare { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.style-col { border: 1px solid var(--line); border-radius: var(--radius-s); padding: 12px 14px; min-width: 0; }
+.style-col-title { font-size: 0.95rem; font-weight: 700; margin: 0 0 8px; }
+.style-col-title .muted { font-size: 0.8rem; font-weight: 600; }
+.style-rows { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 12px; margin: 0; font-size: 0.92rem; }
+.style-rows dt { color: var(--muted); font-weight: 600; }
+.style-rows dd { margin: 0; overflow-wrap: anywhere; }
+.style-mark { display: inline-block; padding: 0 6px; border-radius: 6px; background: var(--warn-bg); color: var(--warn-ink); font-size: 0.76rem; font-weight: 700; white-space: nowrap; }
+.style-status { display: inline-block; padding: 0 6px; border-radius: 6px; background: var(--bg); color: var(--muted); font-size: 0.76rem; font-weight: 600; white-space: nowrap; }
+.style-group { font-size: 0.82rem; font-weight: 700; color: var(--muted); margin: 12px 0 6px; }
+.style-col-title + .style-group { margin-top: 0; }
+.style-segs { list-style: none; margin: 0; padding: 0; }
+.style-seg { padding: 0 0 10px 10px; border-left: 2px solid var(--line); font-size: 0.92rem; overflow-wrap: anywhere; }
+.style-seg:last-child { padding-bottom: 0; }
+.style-seg.current { border-left-color: var(--accent); }
+.style-seg.current .style-status { background: var(--accent-soft); color: var(--accent); }
+.style-seg.gap { border-left-color: var(--warn-ink); }
+.style-trigger { font-weight: 700; color: var(--accent); }
+.style-evidence { font-family: var(--mono); font-size: 0.74rem; }
+@media (min-width: 560px) {
+  .style-compare { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+
 /* ---------- 상태 표시 ---------- */
 
 .banner {

@@ -53,6 +53,7 @@ import {
   suggestionState,
   visibleSignals,
 } from "./js/lib/persona.js";
+import { stylePanel } from "./js/lib/style.js";
 
 // ---------- 순수 함수 (DOM 없이 동작) ----------
 
@@ -2097,7 +2098,52 @@ function labelLines(name) {
   return [chars.slice(0, 7).join(""), second.join("")];
 }
 
-/** 상대 한 명 주변의 맥락 그래프(`GET /v1/contacts/{id}/graph`): 그림(노드를 누르면 그 노드의 사실만) + 사실 목록. */
+/**
+ * 맥락 그래프 화면 맨 위의 "목표 대 관찰" 카드: 이 상대에게 쓰려는 말투(저장한 설정)와 실제로 써 온 말투(구간·호칭·말버릇).
+ * 차이가 있으면 위에 따로 적고 어긋난 줄에 표시한다. 무엇을 어떤 말로 보일지는 PC 웹과 같은 js/lib/style.js가 정한다.
+ * 서버가 그래프를 쓰지 않으면 null (그 안내는 화면이 따로 한다).
+ */
+function styleCard(graph) {
+  const panel = stylePanel(graph);
+  if (panel.kind === "off") return null;
+  if (panel.kind !== "ok") return card("목표 대 관찰", h("p", { class: "row-text muted", text: panel.text }));
+  const view = panel.view;
+  const mark = () => h("span", { class: "style-mark", text: "≠ 다름" });
+
+  const segment = (item) => h("li", { class: `style-seg${item.current ? " current" : ""}${item.gap ? " gap" : ""}` },
+    h("div", null, h("span", { class: "strong", text: item.label }), " ", h("span", { class: "style-status", text: item.statusLabel }), item.gap ? [" ", mark()] : null),
+    h("div", { class: "small muted", text: [item.period, item.countText].filter(Boolean).join(" · ") }),
+    item.trigger ? h("div", { class: "small" }, h("span", { class: "style-trigger", text: "바뀐 계기" }), ` ${item.trigger}`) : null,
+    item.evidence ? h("div", { class: "small muted style-evidence", text: item.evidence }) : null);
+  const group = (label, items) => items.length
+    ? [h("h4", { class: "style-group", text: label }), h("ol", { class: "style-segs" }, items.map(segment))]
+    : null;
+
+  const target = h("section", { class: "style-col" },
+    h("h3", { class: "style-col-title" }, "쓰려는 말투 ", h("span", { class: "muted", text: view.target.version ? `목표 · 설정 v${view.target.version}` : "목표" })),
+    view.target.present
+      ? h("dl", { class: "style-rows" }, view.target.rows.map((row) => [
+        h("dt", { text: row.label }),
+        h("dd", { class: row.gap ? "strong" : null }, row.text, row.gap ? [" ", mark()] : null)]))
+      : h("p", { class: "small muted", text: view.target.emptyText }));
+  const observed = h("section", { class: "style-col" },
+    h("h3", { class: "style-col-title" }, "써 온 말투 ", h("span", { class: "muted", text: view.observed.basedOnText ? `관찰 · ${view.observed.basedOnText}` : "관찰" })),
+    view.observed.present
+      ? [group("말투 흐름", view.observed.speech), group("호칭", view.observed.address),
+        view.observed.voice.length
+          ? [h("h4", { class: "style-group", text: "말버릇" }), h("ul", { class: "plain-list small" }, view.observed.voice.map((line) => h("li", { text: line })))]
+          : null]
+      : h("p", { class: "small muted", text: view.observed.emptyText }));
+
+  const summary = view.state === "gap"
+    ? h("div", { class: "warning", role: "note" },
+      h("span", { class: "strong", text: `⚠ ${view.headline}` }),
+      h("ul", null, view.gaps.map((gap) => h("li", { text: gap.text }))))
+    : h("p", { class: view.state === "match" ? "small ok" : "small muted", text: view.headline });
+  return card("목표 대 관찰", summary, h("div", { class: "style-compare" }, target, observed));
+}
+
+/** 상대 한 명 주변의 맥락 그래프(`GET /v1/contacts/{id}/graph`): 목표 대 관찰 + 그림(노드를 누르면 그 노드의 사실만) + 사실 목록. */
 function graphView(contact) {
   const state = { graph: null, selected: null };
   const body = h("div", { class: "view" });
@@ -2175,7 +2221,7 @@ function graphView(contact) {
       return;
     }
     if (!graph.nodes.length) {
-      fill(body, card(null, h("p", { class: "row-text",
+      fill(body, styleCard(graph), card(null, h("p", { class: "row-text",
         text: `아직 ${contact.alias} 님의 그래프가 없어요. 과거 대화를 가져오면 서버가 정리해요. 대화 속 이름이 상대 이름과 같아야 이 상대의 그래프로 묶여요.` })));
       return;
     }
@@ -2191,6 +2237,7 @@ function graphView(contact) {
           h("div", { class: "small muted", text: caption(edge) })))) : null));
     };
     fill(body,
+      styleCard(graph),
       card(null, diagram(graph, details)),
       h("p", { class: "outside-note", text: "● 사람 ■ 사건 · 점선은 지난 사실만 남은 연결 · 노드를 누르면 그 노드의 사실만 봐요." }),
       detail);
