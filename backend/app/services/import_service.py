@@ -62,6 +62,7 @@ from app.services.locks import KeyedLocks
 
 if TYPE_CHECKING:
     from app.graph.ingest import GraphIngestService
+    from app.services.style_sync import StyleLayerSync
 
 log = logging.getLogger(__name__)
 
@@ -215,7 +216,10 @@ class ImportService:
         graph_ingest: GraphIngestService | None = None,
         graph_mode: GraphMode = "off",
         index_wait: float | None = None,
+        style_sync: StyleLayerSync | None = None,
     ) -> None:
+        # 그래프의 말투 층 동기화 (`services/style_sync.py`). None이면 층을 쓰지 않는 구성이다.
+        self._style_sync = style_sync
         self._contacts = contacts
         self._conversations = conversations
         self._embedder = embedder
@@ -565,9 +569,19 @@ class ImportService:
             async with self._conv_locks.hold(conv.id):
                 await self._conversations.get(user_id, conv.id)  # 지워진 방에 작업을 되살리지 않는다
                 job = await self._conversations.save_job(job)
+        # 메시지가 바뀌었다(새로 들어왔거나 화자가 바뀌었다) — 이 상대의 말투 층을 다시 만든다. 묶음 생성이
+        # 실패했어도 메시지는 저장돼 있으므로 한다. 이미 뒤에서 도는 태스크 안이라 요청은
+        # `index_wait`까지만 기다린다. 서버가 죽어 놓치면 `resume_indexing`이 이 작업을 다시 돌리며 메운다.
+        await self._sync_style(user_id, conv.contact_id)
         if job.graph_status == "pending":
             job = await self._start_graph_ingest(user_id, conv.id, job)
         return job
+
+    async def _sync_style(self, user_id: str, contact_id: UUID) -> str | None:
+        """이 상대의 말투 층을 다시 만든다 (못 만들면 지운다). 낡은 층이 남았을 수 있으면 예외의 종류."""
+        if self._style_sync is None:
+            return None
+        return await self._style_sync.refresh(user_id, contact_id)
 
     def _set_index_progress(self, job_id: UUID, done: int, total: int) -> None:
         if total > 0:
@@ -663,6 +677,8 @@ class ImportService:
         tasks = {*self._index_tasks.values(), *self._tasks, *extra}
         if self._graph_ingest is not None:
             tasks |= set(getattr(self._graph_ingest, "background_tasks", ()))
+        if self._style_sync is not None:  # 설정 저장 뒤에 뒤에서 도는 말투 층 다시 만들기
+            tasks |= set(self._style_sync.background_tasks)
         return {t for t in tasks if not t.done()}
 
     async def wait_graph_tasks(self) -> None:
@@ -674,12 +690,16 @@ class ImportService:
             await asyncio.gather(*self._tasks, return_exceptions=True)
 
     async def delete_conversation(
-        self, user_id: str, conversation_id: UUID, *, remove_graph: bool = True
+        self, user_id: str, conversation_id: UUID, *, remove_graph: bool = True, sync_style: bool = True
     ) -> DeletionResult:
         """원문·묶음·가져오기 작업·그래프 에피소드를 지운다. 삭제 뒤 C/D 검색에 이 대화방이 나오지 않는다.
 
         `remove_graph=False`: 그래프는 건드리지 않는다 — 계정 삭제처럼 부른 쪽이 그 사용자의 그래프를
         통째로 지울 때만 쓴다(에피소드를 하나씩 지우는 일을 건너뛴다).
+
+        말투 층: DB에서 지운 **뒤에** 이 상대의 층을 남은 메시지로 다시 만든다(요청 안에서) — 지운 대화의
+        호칭·메시지 id가 층에 남지 않게. 다시 만들지 못하면 층을 지우고, 그것도 실패하면 `graph_error`에
+        종류를 남긴다. `sync_style=False`는 상대 삭제 전용: 부른 쪽이 층을 통째로 지운다.
 
         그래프를 먼저 지운다 (메시지 목록이 필요하다). 그래프 삭제가 실패해도 DB는 지우고 사유를 돌려준다 —
         사용자의 삭제 요청은 원문 삭제가 우선이고, 그래프 잔여물은 재시도 대상으로 남긴다.
@@ -688,7 +708,12 @@ class ImportService:
         # 진행 중인 가져오기의 저장이 끝난 뒤에 지운다. 뒤에서 도는 묶음 생성은 기다리지 않는다 —
         # 지워진 방을 만나면 그쪽이 그만둔다.
         async with self._conv_locks.hold(conv.id):
-            return await self._delete_conversation(user_id, conv, remove_graph=remove_graph)
+            result = await self._delete_conversation(user_id, conv, remove_graph=remove_graph)
+            if sync_style:
+                style_error = await self._sync_style(user_id, conv.contact_id)
+                if style_error is not None and result.graph_error is None:
+                    result = result.model_copy(update={"graph_error": style_error})
+            return result
 
     async def _delete_conversation(
         self, user_id: str, conv: Conversation, *, remove_graph: bool = True
@@ -749,6 +774,7 @@ class ImportService:
                 await self._conversations.set_me_name(user_id, conv.id, new_name)
 
             removed, requeued = await self._reset_graph_then(user_id, conv, swap)
+            await self._sync_style_after_roles(user_id, conv)
             stats, job, task = await self._start_role_reindex(user_id, conv)
         job = await self._await_index(task, job)
         return SpeakerRoleChange(
@@ -846,6 +872,7 @@ class ImportService:
                     await self._conversations.set_me_name(user_id, conv.id, new_name)
 
             removed, requeued = await self._reset_graph_then(user_id, conv, apply, affected)
+            await self._sync_style_after_roles(user_id, conv)
             stats, job, task = await self._start_role_reindex(user_id, conv)
         job = await self._await_index(task, job)
         return SpeakerRoleChange(
@@ -900,6 +927,20 @@ class ImportService:
                 "지난 약속·사건 정리가 바로 멈추지 않아 바꾸지 못했습니다. 잠시 뒤 다시 하세요."
             )
         return done
+
+    async def _sync_style_after_roles(self, user_id: str, conv: Conversation) -> None:
+        """화자 역할이 바뀌거나 화자가 제외된 직후(요청 안에서) 이 상대의 말투 층을 다시 만든다.
+
+        내 말이 아니게 된 메시지·지워진 메시지에서 온 호칭과 메시지 id가 층에 남지 않게 한다. 묶음 다시
+        만들기(`_index_job`)도 끝에서 한 번 더 맞추지만 그것은 뒤에서 돌고 끊길 수 있어, 지우는 변화는
+        여기서 먼저 반영한다. 응답에 남길 자리가 없으므로 실패는 로그(종류)로만 남는다 —
+        뒤따르는 `_index_job`의 다시 만들기가 재시도가 된다.
+        """
+        kind = await self._sync_style(user_id, conv.contact_id)
+        if kind is not None:
+            log.warning(
+                "style layer may be stale after speaker role change conversation=%s: %s", conv.id, kind
+            )
 
     async def _start_role_reindex(
         self, user_id: str, conv: Conversation

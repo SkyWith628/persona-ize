@@ -50,6 +50,7 @@ class FakeGraphStore:
     styles: dict[tuple[str, str], object] = field(default_factory=dict)  # (group, 상대 id) → 말투 층
     style_writes: int = 0
     fail_style: bool = False  # 말투 층 쓰기에서 예외
+    fail_style_remove: bool = False  # 말투 층 지우기에서 예외
 
     async def prepare(self) -> None:
         self.prepared += 1
@@ -108,6 +109,8 @@ class FakeGraphStore:
         return self.styles.get((group_id, contact_id))
 
     async def remove_style_layer(self, group_id, contact_id) -> int:  # noqa: ANN001
+        if self.fail_style_remove:
+            raise ConnectionError("neo4j down")
         return 1 if self.styles.pop((group_id, contact_id), None) is not None else 0
 
     async def ping(self) -> None:

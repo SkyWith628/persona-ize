@@ -65,7 +65,9 @@ class DeletionService:
         graph_store=None,  # noqa: ANN001 - GraphStore | None
         *,
         admin_names: Collection[str] = (),
+        style_sync=None,  # noqa: ANN001 - services.style_sync.StyleLayerSync | None
     ) -> None:
+        self._style_sync = style_sync  # 그래프의 말투 층 동기화. None이면 층을 쓰지 않는 구성이다
         self._contacts = contacts
         self._conversations = conversations
         self._rewrites = rewrites
@@ -79,13 +81,21 @@ class DeletionService:
     async def delete_contact(
         self, user_id: str, contact_id: UUID, *, remove_graph: bool = True
     ) -> ContactDeletion:
-        """`remove_graph=False`는 계정 삭제 전용: 그래프는 부른 쪽이 통째로 지운다."""
+        """`remove_graph=False`는 계정 삭제 전용: 그래프는 부른 쪽이 통째로 지운다 (말투 층 포함).
+
+        말투 층은 상대 행을 지운 **뒤에** 지운다 — 그 사이 뒤에서 돌던 다시 만들기는 상대가 없어 스스로
+        층을 지우고, 먼저 돌던 것은 같은 잠금으로 이 삭제보다 앞에 끝난다. 실패하면 `graph_errors`에
+        `style_layer: <종류>`를 남기고 DB 삭제는 그대로 둔다.
+        """
         contact = await self._contacts.get(user_id, contact_id)  # 소유권
         result = ContactDeletion(
             contact_id=contact.id, conversations=0, messages=0, episodes=0, graph_episodes=0
         )
         for conv in await self._conversations.list(user_id, contact.id):
-            d = await self._imports.delete_conversation(user_id, conv.id, remove_graph=remove_graph)
+            # 대화방마다 층을 다시 만들지 않는다 — 아래에서 통째로 지운다
+            d = await self._imports.delete_conversation(
+                user_id, conv.id, remove_graph=remove_graph, sync_style=False
+            )
             result.conversations += 1
             result.messages += d.messages
             result.episodes += d.episodes
@@ -94,6 +104,10 @@ class DeletionService:
                 result.graph_errors.append(f"{conv.source_key}: {d.graph_error}")
         result.rewrites = await self._rewrites.delete_by_contact(user_id, contact.id)
         await self._contacts.delete(user_id, contact.id)  # 페르소나 버전은 CASCADE
+        if self._style_sync is not None and remove_graph:
+            kind = await self._style_sync.remove(user_id, contact.id)
+            if kind is not None:
+                result.graph_errors.append(f"style_layer: {kind}")
         return result
 
     async def delete_account(self, session: Session, password: str) -> AccountDeletion:

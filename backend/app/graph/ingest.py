@@ -150,6 +150,10 @@ class GraphIngestService:
         self._yield: dict[str, int] = {}
         self.yield_wait = YIELD_WAIT_SECONDS
         self._tasks: set[asyncio.Task[dict[str, int]]] = set()  # 보류를 푼 뒤의 백그라운드 수집
+        # 그래프가 바뀐 뒤에 부를 것: (사용자 id, 영향받은 상대 id들). 수집이 에피소드를 넣었거나(사건
+        # 노드가 생긴다) 사용자 그래프를 통째로 지웠을 때 부른다. 말투 층 동기화가 여기에 걸린다
+        # (`services/style_sync.py`, `api/deps.py build_style_sync`). 예외를 올리지 않는 것을 받는다.
+        self.on_graph_changed: Callable[[str, set[UUID]], Awaitable[None]] | None = None
 
     @property
     def capped(self) -> bool:
@@ -277,7 +281,37 @@ class GraphIngestService:
     async def _run(
         self, user_id: str, conversation_ids: list[UUID] | None, job_id: UUID | None, *, metered: bool
     ) -> tuple[int, str | None]:
-        """(넣은 수, 상한 때문에 남겼으면 그 이유). `metered`면 상한을 따르고 카운터에 센다."""
+        """(넣은 수, 상한 때문에 남겼으면 그 이유). `metered`면 상한을 따르고 카운터에 센다.
+
+        끝나면(도중에 실패해 멈췄어도) 에피소드가 들어간 상대들을 `on_graph_changed`에 알린다.
+        종료 대기 시간을 넘겨 끊긴 때(취소)는 알리지 않는다.
+        """
+        touched: set[UUID] = set()  # 이번 실행에서 에피소드가 들어간 상대
+        try:
+            result = await self._ingest(user_id, conversation_ids, job_id, touched, metered=metered)
+        except Exception:
+            await self._changed(user_id, touched)
+            raise
+        await self._changed(user_id, touched)
+        return result
+
+    async def _changed(self, user_id: str, contact_ids: set[UUID]) -> None:
+        if self.on_graph_changed is None or not contact_ids:
+            return
+        try:
+            await self.on_graph_changed(user_id, contact_ids)
+        except Exception as exc:  # noqa: BLE001 - 뒤따르는 일의 실패가 수집 결과를 바꾸지 않는다
+            log.warning("graph change hook failed user=%s: %s", user_id, exception_kind(exc))
+
+    async def _ingest(
+        self,
+        user_id: str,
+        conversation_ids: list[UUID] | None,
+        job_id: UUID | None,
+        touched: set[UUID],
+        *,
+        metered: bool,
+    ) -> tuple[int, str | None]:
         convs = (
             [await self._conversations.get(user_id, cid) for cid in conversation_ids]
             if conversation_ids is not None
@@ -400,6 +434,7 @@ class GraphIngestService:
                     gone.add(conv.id)
                     await self._store.remove_episodes(user_id, [name])
                     continue
+                touched.add(conv.contact_id)
                 await self._conversations.mark_graph_ingested(user_id, [message.id], datetime.now(UTC))
                 done += 1
                 await self._job(user_id, job_id, "running", done, None)
@@ -474,6 +509,10 @@ class GraphIngestService:
                 ]
                 removed = await self._store.remove_episodes(user_id, names)
             reset = await self._conversations.reset_graph_ingested(user_id, conversation_id)
+        if conversation_id is None and self.on_graph_changed is not None:
+            # group을 통째로 지우면 말투 층(`:Style`)도 함께 사라진다 — 상대마다 다시 만들게 알린다
+            # (재수집은 메시지가 있는 상대만 건드리므로 설정만 있는 상대의 층은 여기서만 돌아온다)
+            await self._changed(user_id, {c.id for c in await self._contacts.list(user_id)})
         return removed, reset
 
     async def release_held(self) -> dict[str, int]:

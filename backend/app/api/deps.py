@@ -41,11 +41,13 @@ from app.repositories.base import ContactRepo, ConversationRepo, RewriteRepo
 from app.repositories.memory import InMemoryContactRepo, InMemoryConversationRepo, InMemoryRewriteRepo
 from app.repositories.usage import InMemoryUsageRepo, UsageRepo
 from app.services.auth_service import AuthService, ForbiddenError, UnauthorizedError
+from app.services.contact_service import ContactService
 from app.services.deletion_service import DeletionService
 from app.services.import_service import ImportService
 from app.services.member_admin_service import MemberAdminService
 from app.services.oauth import OAuthProvider, OAuthStateStore, build_oauth_providers
 from app.services.rewrite_service import RewriteService
+from app.services.style_sync import StyleLayerSync
 
 SESSION_COOKIE = "pi_session"
 CSRF_HEADER = "X-CSRF-Token"
@@ -71,11 +73,16 @@ class AppState:
     rewrite_service: RewriteService
     import_service: ImportService
     deletion_service: DeletionService
+    contact_service: ContactService  # 설정·이름 저장 (저장 뒤 말투 층을 맞춘다)
     workflow: RewriteWorkflow  # 평가 하니스가 서비스 계층 없이 직접 돌린다
     storage: Storage = "memory"
     engine: Any = None  # sqlalchemy AsyncEngine | None — db extra 없이도 import되게 느슨히 둔다
     graph_store: Any = None  # app.graph.store.GraphStore | None — NEO4J_URI가 있을 때만
     graph_ingest: Any = None  # app.graph.ingest.GraphIngestService | None
+    # 그래프의 말투 층 (docs/knowledge-graph.md 11절). 그래프가 꺼져 있거나 GRAPH_STYLE_LAYER=false면 둘 다
+    # None이고 아무 일도 하지 않는다. 투영기는 계산·쓰기, 동기화는 언제 부르고 실패하면 어떻게 하는가.
+    style_projector: Any = None  # app.graph.style_projector.StyleLayerProjector | None
+    style_sync: StyleLayerSync | None = None
     # 회원관리 (관리자 라우트가 쓴다). 저장소 종류와 무관한 규칙이라 테스트는 인메모리로도 본다.
     member_admin: MemberAdminService | None = None
     # 켜진 소셜 로그인 제공자 (google·kakao). 설정이 없으면 비어 있다 = 소셜 로그인 꺼짐.
@@ -171,11 +178,36 @@ def _build_graph(settings: Settings, embedder: Any, contacts: ContactRepo, conve
     )
 
 
+def build_style_sync(  # noqa: ANN201 - (StyleLayerProjector | None, StyleLayerSync | None)
+    settings: Settings,
+    graph_store: Any,
+    graph_ingest: Any,
+    contacts: ContactRepo,
+    conversations: ConversationRepo,
+):
+    """말투 층의 (투영기, 동기화). 그래프가 없거나 `GRAPH_STYLE_LAYER=false`면 (None, None).
+
+    그래프 수집이 끝날 때마다 영향받은 상대의 층을 다시 만들도록 수집 서비스에도 잇는다.
+    """
+    if graph_store is None or not settings.graph_style_layer:
+        return None, None
+    from app.graph.style_projector import StyleLayerProjector
+
+    projector = StyleLayerProjector(graph_store, contacts, conversations)
+    sync = StyleLayerSync(projector)
+    if graph_ingest is not None:
+        graph_ingest.on_graph_changed = sync.refresh_many
+    return projector, sync
+
+
 def build_state(settings: Settings) -> AppState:
     """앱 시작 시 한 번 만든다. 테스트는 이 함수를 직접 호출해 격리된 상태를 만든다."""
     contacts, rewrites, conversations, usage, auth, storage, engine = _build_repos(settings)
     embedder = build_embedder(settings)
     graph_store, graph_ingest, graph_retriever = _build_graph(settings, embedder, contacts, conversations)
+    style_projector, style_sync = build_style_sync(
+        settings, graph_store, graph_ingest, contacts, conversations
+    )
     null = NullRetriever()
     # 아래 말투 프로필 플래그들(docs/graph-redesign-2026-11-16.md 5절)은 기본값에서 예전 동작 그대로다.
     # 문체 예시를 현재 말투 구간으로 좁히기 (경로 X)
@@ -204,6 +236,7 @@ def build_state(settings: Settings) -> AppState:
         graph_ingest=graph_ingest,
         graph_mode="background",
         index_wait=settings.import_index_wait_seconds,
+        style_sync=style_sync,
     )
     auth_service = AuthService(settings, auth)
     deletion_service = DeletionService(
@@ -215,6 +248,7 @@ def build_state(settings: Settings) -> AppState:
         auth,
         graph_store,
         admin_names=settings.admin_name_list,  # 마지막 활성 관리자는 지우지 않는다 (본인 탈퇴 포함)
+        style_sync=style_sync,
     )
     return AppState(
         settings=settings,
@@ -240,11 +274,14 @@ def build_state(settings: Settings) -> AppState:
         ),
         import_service=import_service,
         deletion_service=deletion_service,
+        contact_service=ContactService(contacts, style_sync),
         workflow=workflow,
         storage=storage,
         engine=engine,
         graph_store=graph_store,
         graph_ingest=graph_ingest,
+        style_projector=style_projector,
+        style_sync=style_sync,
         member_admin=MemberAdminService(settings, auth, auth_service, deletion_service),
         oauth_providers=build_oauth_providers(settings),
     )

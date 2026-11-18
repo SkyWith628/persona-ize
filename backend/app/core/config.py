@@ -126,6 +126,14 @@ class Settings(BaseSettings):
     graph_resume_on_start: bool = Field(
         True, description="서버 시작 때 미수집 메시지를 이어서 그래프에 넣는다"
     )
+    graph_style_layer: bool = Field(
+        True,
+        description=(
+            "그래프의 말투 층(상대별 목표·관찰)을 가져오기·수집·삭제·설정 저장에 맞춰 다시 만든다. "
+            "NEO4J_URI가 있을 때만 뜻이 있다. 모델 호출 없음. 끄면 있던 층은 낡은 채 남는다 — "
+            "끄기 전에 scripts/style_layer.py --remove로 지운다"
+        ),
+    )
 
     # ---- 배포·운영 (2026-11-11). 기본값은 개발 동작을 바꾸지 않는다. 운영 값은 .env.production.example ----
     # production이면 시작 때 위험한 설정을 거부하고 /docs를 끈다 (core/guard).

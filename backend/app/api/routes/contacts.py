@@ -72,7 +72,7 @@ async def create_contact(body: ContactCreate, user_id: UserId, state: State) -> 
         )
     c = await state.contacts.create(user_id, alias, body.relationship_type)
     if body.use_default_persona:
-        pv = await state.contacts.save_persona(user_id, c.id, default_persona(c.relationship_type), 0)
+        pv = await state.contact_service.save_persona(user_id, c.id, default_persona(c.relationship_type), 0)
         return _out(c, pv.version)
     return _out(c, None)
 
@@ -98,7 +98,7 @@ async def update_contact(contact_id: UUID, body: ContactUpdate, user_id: UserId,
     alias = body.alias.strip() if body.alias is not None else None
     if alias is not None and not alias:
         raise InvalidInputError("상대 이름(별칭)이 비어 있습니다.")
-    c = await state.contacts.update(
+    c = await state.contact_service.update(
         user_id, contact_id, alias=alias, relationship_type=body.relationship_type
     )
     return await _to_out(state, user_id, c)
@@ -106,7 +106,7 @@ async def update_contact(contact_id: UUID, body: ContactUpdate, user_id: UserId,
 
 @router.put("/{contact_id}/persona", response_model=PersonaOut)
 async def put_persona(contact_id: UUID, body: PersonaPut, user_id: UserId, state: State) -> PersonaOut:
-    pv = await state.contacts.save_persona(user_id, contact_id, body.settings, body.expected_version)
+    pv = await state.contact_service.save_persona(user_id, contact_id, body.settings, body.expected_version)
     return _persona_out(pv)
 
 
