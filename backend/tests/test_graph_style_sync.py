@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import dataclass, fields
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -597,3 +598,97 @@ async def test_shutdown_waits_for_a_scheduled_rebuild_and_cuts_one_that_hangs() 
     assert await w.svc.shutdown(0.05) == 1  # 대기 시간을 넘기면 끊는다 — 서버 종료를 붙잡지 않는다
     await asyncio.sleep(0)
     assert w.sync.background_tasks == set()
+
+
+# ── scripts/style_layer.py (놓친 동기화 메우기) ────────────────────────────────────────────────
+def _script():  # noqa: ANN202
+    """`scripts/style_layer.py`를 모듈로 읽는다 (저장소 루트의 scripts는 패키지가 아니다)."""
+    import importlib.util
+    from pathlib import Path
+
+    path = Path(__file__).resolve().parents[2] / "scripts" / "style_layer.py"
+    if not path.is_file():
+        pytest.skip("scripts/style_layer.py가 없는 설치입니다 (backend만 복사한 이미지).")
+    spec = importlib.util.spec_from_file_location("pz_style_layer_script", path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _script_state(w: World, *, graph: bool = True) -> SimpleNamespace:
+    return SimpleNamespace(
+        graph_enabled=graph,
+        graph_store=w.store,
+        contacts=w.contacts,
+        conversations=w.conversations,
+        auth=w.auth,
+        style_sync=w.sync,
+        style_projector=w.sync.projector if w.sync is not None else None,
+    )
+
+
+async def test_script_rebuilds_what_a_crashed_server_missed() -> None:
+    script = _script()
+    w = await _world()
+    await w.room("c3", C3)
+    quiet = await w.contacts.create(w.user, "준호", "family")
+    # 서버가 죽어 놓친 동기화: 설정은 저장됐는데 층은 옛것이고, 한 상대는 층이 통째로 없다
+    await w.contacts.save_persona(w.user, w.contact.id, PersonaSettings(formality=4), 0)
+    await w.contacts.save_persona(w.user, quiet.id, default_persona("family"), 0)
+    assert w.layer().target is None and w.layer(quiet) is None
+    stale, writes = w.layer(), w.store.style_writes
+    lines: list[str] = []
+
+    dry = script.parse_args(["--user", w.user, "--dry-run"])
+    assert await script.process(_script_state(w), dry, lines.append) == 0
+    assert w.layer() is stale and w.store.style_writes == writes  # 계산만 했다
+    assert any("이서연: 목표 v1, 내 메시지 5건, 말투 구간 2, 호칭 구간 2" in line for line in lines)
+    assert not any("서연아" in line or "파트장" in line for line in lines)  # 요약은 건수만
+
+    assert await script.process(_script_state(w), script.parse_args(["--user", w.user]), lines.append) == 0
+    assert w.layer().target.formality == 4 and w.layer(quiet).target is not None
+    assert lines[-1] == "다시 쓴 층 2개, 실패 0건."
+
+    # 한 상대만 / 없는 상대 / 그래프가 꺼진 설정
+    one = script.parse_args(["--user", w.user, "--contact", "준호"])
+    assert await script.process(_script_state(w), one, lines.append) == 0
+    assert lines[-1] == "다시 쓴 층 1개, 실패 0건."
+    nobody = script.parse_args(["--user", w.user, "--contact", "없는 사람"])
+    assert await script.process(_script_state(w), nobody, lines.append) == 2
+    assert await script.process(_script_state(w, graph=False), dry, lines.append) == 2
+
+
+async def test_script_removes_a_layer_it_cannot_rebuild_and_can_clear_layers() -> None:
+    script = _script()
+    w = await _world()
+    await w.room("c3", C3)
+    lines: list[str] = []
+
+    w.store.fail_style = True
+    assert await script.process(_script_state(w), script.parse_args(["--user", w.user]), lines.append) == 1
+    assert w.layer() is None and "RuntimeError" in lines[-2] and "boom" not in "".join(lines)
+    w.store.fail_style = False
+
+    # 층 지우기가 실패한 채 지워진 상대: 상대 id로 남은 층을 지운다
+    w.store.fail_style_remove = True
+    assert (await w.deletion.delete_contact(w.user, w.contact.id)).graph_errors != []
+    w.store.fail_style_remove = False
+    w.store.styles[(w.user, str(w.contact.id))] = object()  # 남아 있던 층
+    orphan = script.parse_args(["--user", w.user, "--contact", str(w.contact.id), "--remove"])
+    assert await script.process(_script_state(w), orphan, lines.append) == 0
+    assert w.store.styles == {}
+
+    # 플래그가 꺼진 서버: 다시 만들기는 거절하고(낡은 채 남는다), 계산과 지우기는 된다
+    off = await _world(synced=False)
+    await off.room("c3", C3)
+    off.store.styles[(off.user, str(off.contact.id))] = object()  # 켜져 있던 때의 층
+    assert await script.process(_script_state(off), script.parse_args(["--user", "u"]), lines.append) == 2
+    assert "GRAPH_STYLE_LAYER=false" in lines[-1] and off.store.style_writes == 0
+    assert (
+        await script.process(_script_state(off), script.parse_args(["--user", "u", "--dry-run"]), print) == 0
+    )
+    assert (
+        await script.process(_script_state(off), script.parse_args(["--user", "u", "--remove"]), print) == 0
+    )
+    assert off.store.styles == {}
