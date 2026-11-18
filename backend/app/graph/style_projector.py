@@ -51,7 +51,8 @@ class StyleLayerProjector:
         """지금의 설정과 메시지로 층을 계산만 한다 (그래프에 쓰지 않는다). 상대가 없으면 NotFoundError."""
         contact = await self._contacts.get(user_id, contact_id)
         persona = await self._contacts.latest_persona(user_id, contact_id)
-        mine = recent_before(await own_messages(self._conversations, user_id, contact_id), None)
+        everything = await own_messages(self._conversations, user_id, contact_id)
+        mine = recent_before(everything, None)
 
         profile = voice = None
         if mine:
@@ -80,6 +81,8 @@ class StyleLayerProjector:
             entity_uuid=entity_uuid,
             trigger=trigger,
             changed=changed,
+            # 상한을 적용하기 전의 수다. 읽는 쪽(첨삭 경로)이 지금의 내 메시지 수와 견주어 낡음을 알아챈다
+            source_messages=len(everything),
         )
 
     async def rebuild(

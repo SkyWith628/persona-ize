@@ -271,6 +271,9 @@ def build_state(settings: Settings) -> AppState:
             register_state_block=settings.register_state_block,
             register_warnings=settings.register_warnings,
             voice_fingerprint=settings.voice_fingerprint,
+            # 위 셋을 메시지에서 다시 계산하지 않고 저장된 말투 층에서 읽는다 (STYLE_LAYER_READ, 기본 꺼짐).
+            # 층을 맞추는 동기화가 없는 구성(GRAPH_STYLE_LAYER 꺼짐)의 층은 낡은 것이라 읽지 않는다
+            style_layers=graph_store if (settings.style_layer_read and style_sync is not None) else None,
         ),
         import_service=import_service,
         deletion_service=deletion_service,

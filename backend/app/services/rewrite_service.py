@@ -15,6 +15,10 @@
   계산한다(모델 호출 없음). 저장된 설정이 **없는** 요청(auto가 C·D를 고른 경우)에는 [관계 상태] 블록을
   프롬프트에 붙이고, 저장된 설정이 **있는** 요청에는 문장을 건드리지 않고 경고만 덧붙인다 — 명시적
   설정이 이긴다. 프로필 계산이 실패하면 기록만 남기고 예전과 똑같이 첨삭한다.
+- 그래프의 말투 층 읽기(`STYLE_LAYER_READ`, 기본 꺼짐 — docs/knowledge-graph.md 11절의 4단계): 켜면 위
+  프로필과 말투 지문을 메시지에서 다시 계산하는 대신 **상대 id로 저장된 층을 한 번 읽어** 만든다. 층에서
+  되살린 프로필을 계산한 프로필과 같은 함수에 넘기므로 블록·경고·지문의 글자가 같다. 층을 믿지 못하면
+  (없음, 읽기 실패, 낡음, 요청에 `as_of`가 있음) 메시지에서 계산하는 예전 경로로 물러난다 — `_style_layer`.
 """
 
 from __future__ import annotations
@@ -44,8 +48,16 @@ from app.services.locks import KeyedLocks
 
 if TYPE_CHECKING:
     from app.ai.register import RegisterProfile
+    from app.graph.store import GraphStore
+    from app.graph.style_layer import StyleLayer
 
 log = logging.getLogger(__name__)
+
+# 말투 층을 읽어 만든 결과의 검색기 버전 문자열 끝에 붙인다 — 실행 기록(`rewrite_results.retrieval_version`)
+# 에서 계산 경로와 구분하려는 것이다. 결과 글자는 같아야 하므로 이 표시 말고는 다르지 않다.
+# 열은 200자다(0004). 가장 긴 조합(문체 버전 + `+gate` + 그래프 버전 + `+inv-artifacts`)에 붙여도 100자 안팎.
+STYLE_LAYER_MARK = "+style-layer"
+RETRIEVAL_VERSION_MAX = 200
 
 # 진행 중인 요청 하나가 쓸 토큰의 추정값. 끝난 요청의 실제 사용량으로 조금씩 맞춰 간다.
 DEFAULT_REQUEST_TOKENS = 2_000
@@ -136,6 +148,7 @@ class RewriteService:
         register_state_block: bool = False,
         register_warnings: bool = False,
         voice_fingerprint: bool = False,
+        style_layers: GraphStore | None = None,
     ) -> None:
         self._settings = settings
         self._contacts = contacts
@@ -153,6 +166,9 @@ class RewriteService:
         # 내 말투 지문: C·D 요청의 프롬프트에 이 상대에게 보낸 내 메시지의 말버릇을 붙인다
         # (rewrite-v5부터 자리가 있다). 꺼 두면 메시지를 읽지 않고 프롬프트가 예전과 글자까지 같다.
         self._voice_fingerprint = voice_fingerprint
+        # 말투 층을 읽을 저장소 (`STYLE_LAYER_READ`가 켜져 있고 층이 동기화되는 구성에서만 넣는다).
+        # None이면 위 셋은 늘 메시지에서 계산한다 — 예전과 글자까지 같다.
+        self._style_layers = style_layers
         # 진행 중(모델 호출이 끝나지 않은) 요청 — 프로세스 메모리. 한도 계산에만 쓴다.
         self._locks = KeyedLocks()
         self._in_flight: dict[str, int] = {}
@@ -250,6 +266,66 @@ class RewriteService:
             return await asyncio.to_thread(render_voice_block, [text for _, _, text in messages])
         except Exception as exc:  # noqa: BLE001 - 지문 계산의 어떤 장애든 지문 없이 계속한다
             log.warning("voice fingerprint failed, continuing without it: %s", exception_kind(exc))
+            return None
+
+    async def _style_layer(
+        self, inp: RewriteInput, contact: Contact, pv: PersonaVersion | None
+    ) -> StyleLayer | None:
+        """저장된 말투 층 — 이번 요청이 메시지에서 계산하는 대신 써도 될 때만. 아니면 None(계산 경로).
+
+        층을 쓰지 않는 경우 (어느 것이든 예전 경로로 물러날 뿐 첨삭은 그대로 된다)
+        - 읽을 저장소가 없다 (`STYLE_LAYER_READ` 꺼짐, 그래프 없음, `GRAPH_STYLE_LAYER` 꺼짐).
+        - 요청에 `as_of`가 있다 (평가). 층은 "지금"의 사본이라 그 시점 이전만 본 프로필을 줄 수 없다.
+        - 층이 없다 / 읽다가 실패했다 (종류만 남긴다).
+        - 층이 낡았다 (`graph.style_layer.stale_reason`): 상대 이름, 목표의 설정 버전이 이번 요청이 쓰는
+          설정 버전과 다름(설정 저장 뒤 다시 만들기 전 · 요청이 옛 버전을 지정), 내 메시지 수가 다름.
+          메시지 수는 집계 질의(`contact_stats`)로 읽는다 — 메시지 본문을 읽지 않는다.
+        """
+        if self._style_layers is None or inp.as_of is not None or self._conversations is None:
+            return None
+        try:
+            from app.graph.style_layer import stale_reason
+
+            layer = await self._style_layers.read_style_layer(inp.user_id, str(contact.id))
+            if layer is None:
+                return None
+            stats = (await self._conversations.contact_stats(inp.user_id, contact.id)).get(contact.id)
+            reason = stale_reason(
+                layer,
+                alias=contact.alias,
+                persona_version=pv.version if pv is not None else None,
+                my_messages=stats.my_messages if stats is not None else 0,
+            )
+            if reason is not None:
+                log.info("style layer is stale (%s), computing from messages instead", reason)
+                return None
+            return layer
+        except Exception as exc:  # noqa: BLE001 - 층 읽기의 어떤 장애든 메시지에서 계산하는 경로로 간다
+            log.warning("style layer read failed, computing from messages instead: %s", exception_kind(exc))
+            return None
+
+    @staticmethod
+    def _from_style_layer(
+        layer: StyleLayer, *, want_profile: bool, want_voice: bool
+    ) -> tuple[RegisterProfile | None, str | None] | None:
+        """층 → (말투 프로필, 말투 지문 블록). 필요한 것만 만든다. 못 만들면 None(계산 경로로 물러난다).
+
+        프로필은 계산한 프로필과 같은 함수(`_state_block`·`_persona_warnings`)로 넘어가고, 지문은 계산
+        경로와 같은 `voice_block_text`가 글자를 만든다 — 층이 최신이면 결과가 글자까지 같다.
+        """
+        try:
+            from app.ai.voice import voice_block_text
+            from app.graph.style_layer import profile_from_layer
+
+            profile = profile_from_layer(layer) if want_profile else None
+            voice = (
+                voice_block_text(layer.voice.based_on, layer.voice.traits)
+                if want_voice and layer.voice is not None
+                else None
+            )
+            return profile, voice
+        except Exception as exc:  # noqa: BLE001
+            log.warning("style layer unusable, computing from messages instead: %s", exception_kind(exc))
             return None
 
     @staticmethod
@@ -367,19 +443,32 @@ class RewriteService:
             # 있으면 경고 — 한 요청에 둘이 함께 나가지 않는다. A는 상대 정보를 쓰지 않는 기준선이라 뺀다.
             want_block = self._register_state_block and pv is None and condition in ("C", "D")
             want_warnings = self._register_warnings and pv is not None and condition != "A"
-            profile = await self._register_profile(inp, contact) if (want_block or want_warnings) else None
-            block = self._state_block(profile) if (want_block and profile is not None) else None
-            # register_block은 서버만 채운다 — 호출 쪽이 넣어 온 값은 쓰지 않는다.
             # 말투 지문은 내 과거 표현을 쓰는 조건(C·D)에만 붙인다 — A·B는 과거 대화를 쓰지 않는 조건이다.
-            voice = (
-                await self._voice_block(inp, contact)
-                if self._voice_fingerprint and condition in ("C", "D")
-                else None
-            )
+            want_profile = want_block or want_warnings
+            want_voice = self._voice_fingerprint and condition in ("C", "D")
+            # 말투 층(STYLE_LAYER_READ): 믿을 수 있는 층이 있으면 메시지를 읽지 않고 층에서 만든다.
+            # 꺼져 있으면 `_style_layer`를 부르지도 않는다 — 아래 else가 예전 경로 그대로다.
+            observed: tuple[RegisterProfile | None, str | None] | None = None
+            if self._style_layers is not None and (want_profile or want_voice):
+                layer = await self._style_layer(inp, contact, pv)
+                if layer is not None:
+                    observed = self._from_style_layer(layer, want_profile=want_profile, want_voice=want_voice)
+            if observed is not None:
+                profile, voice = observed
+            else:
+                profile = await self._register_profile(inp, contact) if want_profile else None
+                voice = await self._voice_block(inp, contact) if want_voice else None
+            # register_block은 서버만 채운다 — 호출 쪽이 넣어 온 값은 쓰지 않는다.
+            block = self._state_block(profile) if (want_block and profile is not None) else None
             run_input = inp.model_copy(
                 update={"condition": condition, "register_block": block, "voice_block": voice}
             )
             result = await self._workflow.run(run_input, contact, pv.settings if pv else None)
+            if observed is not None:
+                # 층을 읽어 만든 결과임을 실행 기록에 남긴다 (문장·경고·프롬프트는 계산 경로와 같다).
+                marked = result.retrieval_version + STYLE_LAYER_MARK
+                if len(marked) <= RETRIEVAL_VERSION_MAX:
+                    result = result.model_copy(update={"retrieval_version": marked})
             if want_warnings and profile is not None and pv is not None:
                 extra = [w for w in self._persona_warnings(profile, pv.settings) if w not in result.warnings]
                 if extra:

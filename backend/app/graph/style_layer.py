@@ -25,6 +25,14 @@
 - 설정의 자유 입력(`notes`, 선호·금지 표현). 축 값과 호칭만 싣는다 — 사용자가 쓴 문장을 두 곳에 두지
   않는다. 필요하면 읽는 쪽이 `version`으로 PostgreSQL에서 가져온다.
 - 계기 사건의 이름. `TRIGGERED_BY` 간선으로만 잇는다 — 그 사건이 그래프에서 지워지면 계기도 함께 사라진다.
+
+읽는 쪽 (4단계, 2026-11-18)
+- 첨삭 경로(`services/rewrite_service.py`, `STYLE_LAYER_READ`)가 첫 독자다. 층을 한 번 읽어
+  `profile_from_layer`로 프로필을 되살리고, 메시지에서 계산한 프로필에 쓰던 **같은 함수**(상태 블록·경고)에
+  넘긴다 — 그래서 층이 최신이면 글자까지 같다. 말투 지문은 `voice`의 줄을 그대로 쓴다.
+- 층은 사본이라 낡을 수 있다. 읽는 쪽은 `stale_reason`으로 싸게 견줄 수 있는 것(상대 이름, 목표의 설정
+  버전, 내 메시지 수)을 견주고, 하나라도 다르면 층을 버리고 메시지에서 계산한다. 메시지 수가 같은 채로
+  내용이 바뀐 경우(같은 수를 지우고 넣음)는 알아채지 못한다 — 그 틈은 동기화(`style_sync`)가 메운다.
 """
 
 from __future__ import annotations
@@ -100,6 +108,10 @@ class StyleLayer:
     built_at: datetime
     based_on_messages: int = 0  # 관찰에 쓴 내 메시지 수
     unknown_messages: int = 0  # 그중 말투를 알 수 없던 메시지 수
+    # 층을 만들 때 이 상대에게 보낸 내 메시지 전체 수 (관찰의 500건 상한을 적용하기 **전**). 읽는 쪽이
+    # 지금의 수와 견주어 낡음을 알아챈다(`stale_reason`). None이면 모른다 — 이 값을 싣기 전에 쓴 층,
+    # 또는 저장하지 않는 계산(조회 화면)이다. 모르는 층은 읽는 쪽이 믿지 않는다
+    source_messages: int | None = None
     senior_hint: bool = False  # 호칭의 직함으로 본 '상대가 윗사람'
     two_valued: tuple[tuple[str, int], ...] = ()  # 최근에 두 말투가 섞여 있으면 (단계, 건수)들 — 상황별 말투
     target: StyleTarget | None = None
@@ -163,13 +175,15 @@ def assemble_style_layer(
     entity_uuid: str | None = None,
     trigger: StyleTrigger | None = None,
     changed: Segment | None = None,
+    source_messages: int | None = None,
 ) -> StyleLayer:
     """설정(목표)과 프로필·말버릇(관찰)을 한 상대의 층으로 묶는다. 순수 함수.
 
     `profile`은 `ai.register.build_profile`의 결과(내 메시지가 없으면 None), `voice`는
     `ai.voice.voice_traits`의 결과다. `trigger`는 `changed` 구간(`ai.register.changed_segment` — 말투가
     바뀐 확정 구간)에만 붙는다. 제안 카드·그래프 화면과 같은 구간에 같은 계기가 붙게 하려는 것이다.
-    목표와 관찰이 둘 다 있을 때만 차이(`gaps`)를 계산한다.
+    목표와 관찰이 둘 다 있을 때만 차이(`gaps`)를 계산한다. `source_messages`는 저장하는 쪽(투영기)만
+    넘긴다 — 상한을 적용하기 전의 내 메시지 수다.
     """
     registers: list[StyleRegister] = []
     if profile is not None:
@@ -187,6 +201,7 @@ def assemble_style_layer(
         built_at=_utc(built_at),
         based_on_messages=profile.observations if profile is not None else 0,
         unknown_messages=profile.unknown if profile is not None else 0,
+        source_messages=source_messages,
         senior_hint=profile.senior_hint if profile is not None else False,
         two_valued=tuple(sorted((profile.two_valued or {}).items())) if profile is not None else (),
         target=_target(persona) if persona is not None else None,
@@ -197,3 +212,79 @@ def assemble_style_layer(
         else (),
         entity_uuid=entity_uuid,
     )
+
+
+# ── 읽는 쪽: 층 → 프로필, 낡음 판정 ────────────────────────────────────────────────────────────
+# `ai.register`가 두 값 상태(`two_valued`)를 채우는 단계 순서. 층은 단계 이름 순으로 저장하므로 되살릴 때
+# 이 순서로 돌려놓는다 (지금 쓰는 쪽은 비었는지만 보지만, 순서에 기대는 쓰임새가 생겨도 어긋나지 않게)
+_LEVEL_ORDER = ("hapsyo", "haeyo", "hae")
+
+
+def _segment(register: StyleRegister) -> Segment:
+    return Segment(
+        value=register.value,
+        start=register.start,
+        end=register.end,
+        count=register.count,
+        message_ids=register.message_ids,
+        status=register.status,  # type: ignore[arg-type]  # 층에는 Segment의 세 값만 들어간다
+    )
+
+
+def profile_from_layer(layer: StyleLayer) -> RegisterProfile | None:
+    """층의 관찰을 `ai.register.RegisterProfile`로 되살린다 (`assemble_style_layer`의 거꾸로). 순수 함수.
+
+    관찰이 없는 층(내 메시지 0건)은 None — 메시지에서 계산하는 쪽도 메시지가 없으면 프로필을 만들지 않는다.
+    되살린 프로필은 계산한 프로필과 아래 둘만 다르다. 둘 다 상태 블록·경고·차이 규칙이 읽지 않는 값이다.
+    - 구간의 `message_ids`는 층이 남긴 최근 `MAX_EVIDENCE_IDS`개뿐이다 (`count`는 전체 건수 그대로).
+      근거 id 전부가 필요한 쓰임새(제안 카드)는 층으로 옮기지 않는다.
+    - 시각은 UTC로 통일돼 있다 (같은 순간이다).
+
+    호칭 구간 끝의 후보: 층은 확정된 호칭 뒤에 한 번 나온 다른 호칭(`candidate_address`)을 호칭 구간의
+    맨 끝에 후보로 덧붙여 둔다. 확정(confirmed) 바로 뒤의 후보(candidate)가 그것이다 — 확정된 호칭이
+    하나도 없을 때는 앞 구간이 모두 previous라 이 모양이 나오지 않는다(`ai.register._address_segments`).
+    """
+    if layer.based_on_messages <= 0:
+        return None
+    speech = tuple(_segment(r) for r in layer.speech)
+    address = [_segment(r) for r in layer.address]
+    candidate: Segment | None = None
+    if len(address) >= 2 and address[-1].status == "candidate" and address[-2].status == "confirmed":
+        candidate = address.pop()
+    counts = dict(layer.two_valued)
+    two_valued = {level: counts.pop(level) for level in _LEVEL_ORDER if level in counts} | counts
+    return RegisterProfile(
+        speech=speech,
+        address=tuple(address),
+        current_speech=speech[-1] if speech else None,
+        previous_speech=speech[-2] if len(speech) >= 2 else None,
+        current_address=address[-1] if address else None,
+        previous_address=address[-2] if len(address) >= 2 else None,
+        two_valued=two_valued or None,
+        senior_hint=layer.senior_hint,
+        observations=layer.based_on_messages,
+        unknown=layer.unknown_messages,
+        candidate_address=candidate,
+    )
+
+
+def stale_reason(
+    layer: StyleLayer, *, alias: str, persona_version: int | None, my_messages: int
+) -> str | None:
+    """이 층을 지금의 원본 대신 써도 되는가. 되면 None, 아니면 어긋난 것의 이름 (로그용, 닫힌 값).
+
+    층을 읽는 쪽이 원본에서 **싸게** 알 수 있는 셋과 견준다. 하나라도 다르면 다시 만들기가 아직 안 돌았거나
+    놓친 것이다 — 읽는 쪽은 층을 버리고 원본에서 계산한다.
+    - `name`: 상대 별칭. 별칭의 이름이 호칭·호격 판정에 쓰이므로 이름이 바뀌면 구간이 달라질 수 있다.
+    - `target`: 목표의 설정 버전이 이번에 쓰는 설정 버전과 다르다 (설정 저장 뒤 다시 만들기 전, 또는
+      요청이 옛 버전을 지정함). 설정이 없으면 목표도 없어야 한다.
+    - `messages`: 내 메시지 수가 층을 만들 때와 다르다 (가져오기 저장 뒤 다시 만들기 전, 놓친 동기화).
+      수가 같은 채 내용이 바뀐 경우는 여기서 알 수 없다.
+    """
+    if layer.name != alias:
+        return "name"
+    if (layer.target.version if layer.target is not None else None) != persona_version:
+        return "target"
+    if layer.source_messages is None or layer.source_messages != my_messages:
+        return "messages"
+    return None

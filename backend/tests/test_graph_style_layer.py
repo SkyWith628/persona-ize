@@ -20,6 +20,7 @@ from app.core.errors import NotFoundError
 from app.domain.contact import Contact
 from app.domain.persona import PersonaSettings, PersonaVersion, default_persona
 from app.graph.store import (
+    _contact_props,
     _gap_props,
     _register_props,
     _style_layer_from_rows,
@@ -171,25 +172,36 @@ def test_stored_properties_read_back_as_the_same_layer() -> None:
         entity_uuid=PEER,
         trigger=StyleTrigger(event_uuid="ev-promo", event="파트장 발령", at=_t(17, 17, 40)),
         changed=None,
+        source_messages=9,
     )
     # changed를 주지 않으면 계기는 어느 구간에도 붙지 않는다
     assert all(r.trigger is None for r in layer.registers)
 
-    contact_props = {
-        "contact_id": layer.contact_id,
-        "name": layer.name,
-        "built_at": layer.built_at.isoformat(),  # Neo4j 시간 값·ISO 문자열 어느 쪽이든 읽는다
+    stored = _contact_props(layer)
+    # StyleContact 노드에 들어가는 것 — 이름과 건수·표시뿐이다 (본문·설정의 자유 입력 없음)
+    assert stored == {
+        "name": "이서연",
+        "built_at": NOW,
         "based_on_messages": layer.based_on_messages,
-        "unknown_messages": layer.unknown_messages,
-        "senior_hint": layer.senior_hint,
+        "unknown_messages": 0,
+        "source_messages": 9,  # 상한 적용 전의 내 메시지 수 (읽는 쪽의 낡음 판정용)
+        "senior_hint": True,
         "two_valued_levels": [],
         "two_valued_counts": [],
+    }
+    contact_props = {
+        "contact_id": layer.contact_id,
+        **stored,
+        "built_at": layer.built_at.isoformat(),  # Neo4j 시간 값·ISO 문자열 어느 쪽이든 읽는다
     }
     rows = _stored_rows(layer)
     assert _style_layer_from_rows(contact_props, PEER, rows) == layer
     # 순서가 섞여 오거나 같은 구간이 두 줄로 와도(계기 간선이 둘) 같은 층이다
     shuffled = [*reversed(rows), rows[1]]
     assert _style_layer_from_rows(contact_props, PEER, shuffled) == layer
+    # 메시지 수를 싣기 전에 쓴 층에는 그 속성이 없다 — 모름(None)으로 읽는다 (0으로 읽으면 안 된다)
+    before = {k: v for k, v in contact_props.items() if k != "source_messages"}
+    assert _style_layer_from_rows(before, PEER, rows).source_messages is None
 
 
 def test_trigger_is_read_from_the_event_node_not_from_the_segment() -> None:
@@ -231,6 +243,7 @@ async def test_rebuild_writes_the_whole_layer_with_the_trigger_event() -> None:
     assert await store.read_style_layer("u", str(contact.id)) == layer
 
     assert (layer.based_on_messages, layer.entity_uuid, layer.built_at) == (5, PEER, NOW)
+    assert layer.source_messages == 5  # 이 상대에게 보낸 내 메시지 전체 수 (상한 적용 전)
     assert layer.target is not None and (layer.target.version, layer.target.formality) == (1, 3)
     assert [(r.value, r.count, r.status) for r in layer.speech] == [
         ("hae", 3, "previous"),

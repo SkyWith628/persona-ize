@@ -119,6 +119,14 @@ def render_voice_block(texts: Sequence[str]) -> str | None:
     if traits is None:
         return None
     n, lines = traits
+    return voice_block_text(n, lines)
+
+
+def voice_block_text(n: int, lines: Sequence[str]) -> str:
+    """(센 메시지 수, 버릇 줄) → 블록 본문. 줄을 이미 가진 쪽(말투 층을 읽는 첨삭 경로)도 이것을 쓴다.
+
+    프롬프트 글자를 만드는 곳은 여기 하나다 — 메시지에서 센 경우와 층에서 읽은 경우가 글자까지 같아야 한다.
+    """
     return "\n".join([f"(이 상대에게 보낸 내 메시지 {n}건에서 센 것)", *(f"- {line}" for line in lines)])
 
 

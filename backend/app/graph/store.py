@@ -427,17 +427,7 @@ class GraphitiStore:
         owner: dict[str, Any] = {"group_id": group_id, "contact_id": layer.contact_id, "build_id": build}
         await run(
             "CREATE (c:Style:StyleContact) SET c = $props",
-            props={
-                **owner,
-                "ready": False,
-                "name": layer.name,
-                "built_at": layer.built_at,
-                "based_on_messages": layer.based_on_messages,
-                "unknown_messages": layer.unknown_messages,
-                "senior_hint": layer.senior_hint,
-                "two_valued_levels": [level for level, _ in layer.two_valued],
-                "two_valued_counts": [count for _, count in layer.two_valued],
-            },
+            props={**owner, "ready": False, **_contact_props(layer)},
         )
         children: list[tuple[str, str, list[dict[str, Any]]]] = [
             ("StyleTarget", "HAS_TARGET", [_target_props(layer.target)] if layer.target else []),
@@ -534,6 +524,23 @@ class GraphitiStore:
         await self._g.close()
 
 
+def _contact_props(layer: StyleLayer) -> dict[str, Any]:
+    """`StyleContact` 노드의 속성 (소유 표시 group_id·contact_id·build_id와 `ready`는 쓰는 쪽이 붙인다).
+
+    `source_messages`가 None이면 Neo4j는 그 속성을 저장하지 않는다 — 되읽으면 None이다.
+    """
+    return {
+        "name": layer.name,
+        "built_at": layer.built_at,
+        "based_on_messages": layer.based_on_messages,
+        "unknown_messages": layer.unknown_messages,
+        "source_messages": layer.source_messages,
+        "senior_hint": layer.senior_hint,
+        "two_valued_levels": [level for level, _ in layer.two_valued],
+        "two_valued_counts": [count for _, count in layer.two_valued],
+    }
+
+
 def _target_props(target: StyleTarget) -> dict[str, Any]:
     return {
         "version": target.version,
@@ -599,6 +606,8 @@ def _style_layer_from_rows(
         built_at=built_at or datetime.fromtimestamp(0, UTC),
         based_on_messages=int(contact.get("based_on_messages") or 0),
         unknown_messages=int(contact.get("unknown_messages") or 0),
+        # 이 속성을 싣기 전에 쓴 층에는 없다 — None(모름)으로 읽고, 읽는 쪽이 그 층을 믿지 않는다
+        source_messages=int(source) if (source := contact.get("source_messages")) is not None else None,
         senior_hint=bool(contact.get("senior_hint")),
         two_valued=tuple(
             (str(level), int(count))

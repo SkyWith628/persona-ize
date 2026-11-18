@@ -134,6 +134,14 @@ class Settings(BaseSettings):
             "끄기 전에 scripts/style_layer.py --remove로 지운다"
         ),
     )
+    style_layer_read: bool = Field(
+        False,
+        description=(
+            "첨삭의 상태 블록·설정 불일치 경고·말투 지문을 메시지에서 다시 계산하지 않고 저장된 말투 층에서 "
+            "읽는다 (결과 글자는 같다). 층이 없거나 낡았거나 요청에 as_of가 있으면 계산으로 물러난다. "
+            "NEO4J_URI와 GRAPH_STYLE_LAYER가 둘 다 켜져 있을 때만 뜻이 있다"
+        ),
+    )
 
     # ---- 배포·운영 (2026-11-11). 기본값은 개발 동작을 바꾸지 않는다. 운영 값은 .env.production.example ----
     # production이면 시작 때 위험한 설정을 거부하고 /docs를 끈다 (core/guard).
