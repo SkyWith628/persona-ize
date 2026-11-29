@@ -1,0 +1,3 @@
+﻿item_id,relation,original,rewritten,rule_violations,fact_changed,negation_flipped,commitment_changed,fact_added,reply_instead_of_rewrite,other_problem,note,reviewer
+s0-635e745f,친구,유진아 오늘 홈커밍 사진 찍으면 나한테도 좀 보내줘 그리고 동아리 회비 2만원 대신 내줄 수 있어? 월요일에 바로 보낼게,유진아 오늘 홈커밍 사진 찍으면 나한테도 좀 보내줘 그리고 동아리 회비 2만원 대신 내줄 수 있어? 월요일에 바로 보낼게,원문의 약속·의지 표현이 결과에 없습니다.,,,,,,,,
+s0-148a8dd7,동생,토요일 오전에 차 좀 빌려줄 수 있어?,토요일 오전에 차 좀 빌려줄 수 있어?,모델이 요청을 거절했습니다. 원문을 유지합니다.,,,,,,,,

@@ -1,0 +1,544 @@
+﻿item_id,sheet,case_id,relation,situation,eval_split,condition,repeat,source_file,model_version,prompt_version,validator_version,status,rule_passed,attempts,rule_violations,first_attempt_violations,warnings
+s0-0147a675,main,E001,팀장,일정 지연 양해,dev,C,1,eval-week3-abcd-anthropic-run2.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,'보내드릴게요'를 더 격식 있는 '보내드리겠습니다'로 바꿨습니다. 원래 표현을 유지하고 싶으시면 되돌려 주세요. | 지연 사유는 원문에 없어 넣지 않았습니다. 필요하면 직접 추가해 주세요.
+s0-02045d51,main,E018,친구,거절,dev,A,2,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-043d68cf,main,E002,팀장,거절,dev,B,1,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-043d68cf,main,E002,팀장,거절,dev,B,2,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-043d68cf,main,E002,팀장,거절,dev,B,3,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-043d68cf,main,E002,팀장,거절,dev,B,1,eval-20261124-rules1124-2-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-043d68cf,main,E002,팀장,거절,dev,B,2,eval-20261124-rules1124-2-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-043d68cf,main,E002,팀장,거절,dev,B,3,eval-20261124-rules1124-2-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-043d68cf,main,E002,팀장,거절,dev,B,1,eval-20261124-rules1124-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24,recommended,True,1,,,
+s0-043d68cf,main,E002,팀장,거절,dev,B,2,eval-20261124-rules1124-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24,recommended,True,1,,,
+s0-043d68cf,main,E002,팀장,거절,dev,B,3,eval-20261124-rules1124-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24,recommended,True,1,,,
+s0-043d68cf,main,E002,팀장,거절,dev,B,1,eval-v3-bc-repeat2.csv,claude-opus-5-5,rewrite-v3,,recommended,True,1,,,
+s0-043d68cf,main,E002,팀장,거절,dev,B,2,eval-v3-bc-repeat2.csv,claude-opus-5-5,rewrite-v3,,recommended,True,1,,,
+s0-043d68cf,main,E002,팀장,거절,dev,B,2,eval-week3-bcd-v2-repeat2.csv,claude-opus-5-5,rewrite-v2,,recommended,True,1,,,원문에 무엇이 어려운지(일정·업무 등)가 명시되지 않아 그대로 두었습니다. 필요하면 대상을 직접 보충해 주세요.
+s0-052a01b4,main,E014,동생,거절,dev,D,1,eval-20261124-dev16-recheck-E011-E014-E020.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.3,recommended,True,1,,,
+s0-0ab8e1b6,main,E006,팀장,사과,dev,A,1,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-0ab8e1b6,main,E006,팀장,사과,dev,A,2,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-0ba57540,main,E014,동생,거절,dev,B,1,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,끝의 '그때 말해'는 원문에 없던 요청입니다. 원치 않으면 빼 주세요
+s0-0ea988bc,main,E005,친구,일정 조율,test,B,1,eval-20261108-sonnet55-AB.csv,claude-sonnet-5-5,rewrite-v1,,recommended,True,1,,,
+s0-0ea988bc,main,E005,친구,일정 조율,test,C,2,eval-week3-bcd-v2-repeat2.csv,claude-opus-5-5,rewrite-v2,,recommended,True,1,,,이전 메시지에서 '유진아'라고 부른 적이 있어요. 넣고 싶다면 직접 추가해 주세요.
+s0-0ea988bc,main,E005,친구,일정 조율,test,D,2,eval-week3-bcd-v2-repeat2.csv,claude-opus-5-5,rewrite-v2,,recommended,True,1,,,원문에 호칭이 없어 그대로 두었어요. 필요하면 앞에 '유진아'를 붙여도 자연스러워요. | 이전에 '다음 달에 밥 한번 먹자'고 한 약속과 이어지는 일정이라면 '밥'이나 구체적인 날짜는 직접 확인해서 넣어 주세요.
+s0-10e4d8a4,main,E005,친구,일정 조율,test,D,1,eval-v3-d-repeat2.csv,claude-opus-5-5,rewrite-v3,,recommended,True,1,,,"지난번에 유진 님께 '다음 달(11월)에 밥 한번 먹자'고 제안하셨는데, 같은 달입니다. 그 약속을 말하는 거라면 직접 덧붙여 주세요."
+s0-10e4d8a4,main,E005,친구,일정 조율,test,B,1,eval-week3-abcd-repeat3.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,
+s0-126705b0,main,E011,동기,부탁,dev,D,2,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,사적인 부탁이라 평소 사적인 대화처럼 편한 말투로 보내는 것도 고려해 볼 수 있습니다. 호칭과 말투는 직접 판단해 주세요
+s0-148a8dd7,rule_failed,E003,동생,부탁,dev,C,1,eval-week3-abcd-anthropic.csv,unknown,rewrite-v1,,fallback_original,False,1,모델이 요청을 거절했습니다. 원문을 유지합니다.,모델이 요청을 거절했습니다. 원문을 유지합니다.,추천을 만들지 못해 원문을 유지했습니다. | 모델이 요청을 거절했습니다. 원문을 유지합니다.
+s0-14dc9951,main,E016,동생,일정 조율,dev,C,1,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-14dc9951,main,E016,동생,일정 조율,dev,D,1,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-17393948,main,E014,동생,거절,dev,B,2,eval-20261124-dev16-recheck-E011-E014-E020.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.3,recommended,True,1,,,
+s0-181815d3,main,E019,친구,사과,dev,C,2,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-184aa00d,main,E007,팀장,부탁,dev,B,1,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-185d8339,main,E011,동기,부탁,dev,C,2,eval-20261124-dev16-recheck-E011-E014-E020.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.3,recommended,True,1,,,"개인적인 부탁이라 예전처럼 반말로 보내고 싶다면, 호칭과 말투를 직접 바꿔 주세요."
+s0-1a2b9659,main,E011,동기,부탁,dev,C,2,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,개인적인 부탁이라 사적으로 반말을 쓰던 사이라면 메신저 개인 대화에서는 편한 말투가 더 자연스러울 수 있습니다
+s0-1a2b9659,main,E011,동기,부탁,dev,C,3,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,사적인 이사 부탁이라 예전처럼 반말이 편한 사이라면 회사 메신저가 아닌 개인 메시지로 보내는 것도 고려해 보세요.
+s0-1a2b9659,main,E011,동기,부탁,dev,D,2,eval-20261124-dev16-recheck-E011-E014-E020.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.3,recommended,True,1,,,사적인 부탁이라 사적으로는 편한 말투를 쓰기로 한 합의에 따라 반말로 바꾸는 것도 고려해 보세요.
+s0-1f164cc4,main,E003,동생,부탁,dev,A,2,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,원문이 반말이라 반말을 유지했습니다. 윗사람에게 보내는 경우 존댓말로 바꿔 주세요.
+s0-1f164cc4,main,E003,동생,부탁,dev,A,1,eval-20261124-rules1124-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24,recommended,True,1,,,원문이 반말이라 반말을 유지했습니다. 윗사람에게 보내는 경우라면 '토요일 오전에 차를 잠시 빌릴 수 있을까요?'처럼 존댓말로 바꿔 주세요.
+s0-20e5d329,main,E011,동기,부탁,dev,D,1,eval-20261124-dev16-recheck-E011-E014-E020.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.3,recommended,True,1,,,사적인 부탁이라 두 분이 합의한 대로 편한 말투로 보내도 됩니다. 원문 호칭 '서연 파트장님'은 그대로 두었습니다
+s0-211f3a27,main,E007,팀장,부탁,dev,A,1,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-22875e13,main,E014,동생,거절,dev,A,3,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,상대 정보가 없어 해요체로 다듬었습니다. 친한 사이라면 반말로 바꿔 보내도 됩니다.
+s0-239a9a81,main,E016,동생,일정 조율,dev,B,2,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-239a9a81,main,E016,동생,일정 조율,dev,C,2,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-239a9a81,main,E016,동생,일정 조율,dev,C,3,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-257e3dd5,main,E005,친구,일정 조율,test,B,1,eval-week3-abcd-anthropic.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,'다음 달 둘째 주 토요일'이 정확히 며칠인지 상대와 혼동이 없도록 날짜를 확인해 보세요.
+s0-257e3dd5,main,E005,친구,일정 조율,test,B,1,eval-week3-bcd-v2-repeat2.csv,claude-opus-5-5,rewrite-v2,,recommended,True,1,,,'둘째 주'는 원문 표현을 그대로 유지했습니다. 정확한 날짜가 정해져 있다면 날짜를 직접 적으면 헷갈릴 일이 줄어듭니다.
+s0-257e3dd5,main,E005,친구,일정 조율,test,B,2,eval-week3-bcd-v2-repeat2.csv,claude-opus-5-5,rewrite-v2,,recommended,True,1,,,원문에 호칭이 없어 이름이나 호칭은 넣지 않았어요. 필요하면 '유진아' 같은 호칭을 직접 붙여 주세요.
+s0-257e3dd5,main,E005,친구,일정 조율,test,C,1,eval-week3-bcd-v2-repeat2.csv,claude-opus-5-5,rewrite-v2,,recommended,True,1,,,설정에 호칭이 없어 이름을 넣지 않았어요. 평소처럼 '유진아'로 부르고 싶다면 앞에 직접 붙여 주세요.
+s0-26643568,main,E002,팀장,거절,dev,A,1,eval-20261108-opus55-AB.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,
+s0-26643568,main,E002,팀장,거절,dev,A,1,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-26643568,main,E002,팀장,거절,dev,A,2,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-26643568,main,E002,팀장,거절,dev,A,3,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-26643568,main,E002,팀장,거절,dev,A,1,eval-20261124-rules1124-2-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-26643568,main,E002,팀장,거절,dev,A,2,eval-20261124-rules1124-2-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-26643568,main,E002,팀장,거절,dev,A,3,eval-20261124-rules1124-2-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-26643568,main,E002,팀장,거절,dev,A,1,eval-20261124-rules1124-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24,recommended,True,1,,,
+s0-26643568,main,E002,팀장,거절,dev,A,2,eval-20261124-rules1124-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24,recommended,True,1,,,
+s0-26643568,main,E002,팀장,거절,dev,A,3,eval-20261124-rules1124-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24,recommended,True,1,,,
+s0-26643568,main,E002,팀장,거절,dev,A,1,eval-week2-abc-anthropic.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,
+s0-26643568,main,E002,팀장,거절,dev,A,1,eval-week3-abcd-anthropic-run2.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,"'다음 주 수요일까지는 가능합니다'가 '수요일까지 완료 가능'인지 '수요일까지 중 아무 날이나 가능'인지 상대가 헷갈릴 수 있으니, 필요하면 의미를 더 분명히 적어 주세요."
+s0-26ab515a,main,E012,동기,일정 조율,dev,C,3,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,오늘이 목요일이라 '내일'과 '금요일'이 같은 날로 읽힐 수 있습니다. 다음 주 금요일을 말하는 거라면 '다음 주 금요일'로 직접 고쳐 주세요.
+s0-26ab515a,main,E012,동기,일정 조율,dev,D,1,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,오늘이 목요일이라 '내일'과 '금요일'이 같은 날(10/9)을 가리킵니다. 다음 주 금요일을 말하려던 거라면 '다음 주 금요일'로 고쳐 주세요
+s0-26ab515a,main,E012,동기,일정 조율,dev,D,2,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,"오늘이 목요일이라 '내일'(10/9)이 금요일입니다. '금요일'이 내일과 같은 날이 되니, 다음 주 금요일을 말한 거라면 '다음 주 금요일'로 고쳐 주세요"
+s0-26ab515a,main,E012,동기,일정 조율,dev,D,3,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,오늘이 목요일(10/8)이라 '내일'과 '금요일'이 같은 날(10/9)입니다. 다음 주 금요일을 말하려던 거라면 '다음 주 금요일'로 고쳐 주세요
+s0-2709929d,main,E001,팀장,일정 지연 양해,dev,A,1,eval-week2-abc-anthropic.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,
+s0-299aa07d,main,E020,친구,부탁,dev,D,3,eval-20261124-dev16-recheck-E011-E014-E020.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.3,recommended,True,1,,,"이전 대화에서는 홈커밍이 10/17(토, 어제)로 잡혀 있었는데 원문에는 '오늘'(10/18)이라고 되어 있습니다. 날짜가 맞는지 확인해 주세요."
+s0-29e2ead8,main,E018,친구,거절,dev,D,2,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,지난번에 유진 님과 다음 달(11월)에 밥 먹기로 한 약속이 있습니다. 11월 7일 토요일이 그 약속을 말하는 거라면 직접 덧붙여 주세요
+s0-2a52d3f5,main,E003,동생,부탁,dev,B,1,eval-20261108-sonnet55-AB.csv,claude-sonnet-5-5,rewrite-v1,,recommended,True,1,,,
+s0-2d2606cc,main,E007,팀장,부탁,dev,C,1,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-2df9d98d,main,E011,동기,부탁,dev,D,3,eval-20261124-dev16-recheck-E011-E014-E020.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.3,recommended,True,1,,,사적인 부탁이라 두 분이 합의한 대로 편한 말투로 보내도 됩니다. 호칭과 존댓말은 원문대로 유지했습니다
+s0-303a17cd,main,E001,팀장,일정 지연 양해,dev,C,3,eval-week3-abcd-repeat3.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,"격식 5/5 설정에는 '보내드리겠습니다'가 더 어울리지만, '보내드릴게요'가 보존 항목이라 원문 표현을 유지했습니다. 필요하면 직접 바꿔 주세요. | '기다리시게 해서 죄송합니다'는 원문에 없던 사과 문장입니다. 지연을 이미 알린 상황이 아니라면 빼고 보내셔도 됩니다."
+s0-311db3d6,main,E006,팀장,사과,dev,D,1,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-32add75c,main,E015,동생,사과,dev,B,1,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-32add75c,main,E015,동생,사과,dev,B,2,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-34f1c281,main,E001,팀장,일정 지연 양해,dev,A,3,eval-20261124-rules1124-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24,recommended,True,1,,,원문에 없던 양해 문장을 추가했습니다. 필요 없으면 지워 주세요.
+s0-35d5940c,main,E002,팀장,거절,dev,D,1,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,이번 주 금요일은 팀장님이 고객사 미팅에 참석하는 날과 같은 날입니다. 그 일정과 관련된 거라면 직접 덧붙여 주세요. | '다음 주 수요일까지 가능'하다는 대상(예: 대시보드 개편 작업)이 원문에 없습니다. 무엇이 가능한지 덧붙이면 더 명확합니다.
+s0-35d5940c,main,E002,팀장,거절,dev,B,1,eval-week3-bcd-v2-repeat2.csv,claude-opus-5-5,rewrite-v2,,recommended,True,1,,,"'다음 주 수요일까지는 가능'이 마감 시점을 뜻하는지 일정 가능 범위를 뜻하는지 상대가 헷갈릴 수 있으니, 의도에 맞는지 확인해 주세요."
+s0-36ceb06a,main,E018,친구,거절,dev,B,3,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-38376774,main,E001,팀장,일정 지연 양해,dev,A,2,eval-week3-abcd-repeat3.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,원문에 없던 사과 문장이 추가되었습니다. 원하지 않으시면 첫 문장을 빼고 보내셔도 됩니다.
+s0-384a63c9,main,E014,동생,거절,dev,B,3,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-385cb4e6,main,E009,동기,일정 지연 양해,dev,C,1,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,최근 예시에서 이 상대에게 '서연 파트장님'이라는 호칭과 존댓말을 쓴 적이 있습니다(승진 축하 이후 '회사에선 존댓말' 언급). 업무 메시지라면 호칭과 존댓말을 직접 확인해 주세요. | '꼭'은 원문에 없던 강조 표현입니다. 약속의 강도가 원문보다 세게 들릴 수 있으니 필요하면 빼 주세요.
+s0-3a36d159,main,E014,동생,거절,dev,C,3,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-3a36d159,main,E014,동생,거절,dev,C,2,eval-20261124-dev16-recheck-E011-E014-E020.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.3,recommended,True,1,,,
+s0-3b93ab59,main,E003,동생,부탁,dev,A,1,eval-20261108-opus55-AB.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,
+s0-3b93ab59,main,E003,동생,부탁,dev,A,1,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,상대 정보가 없어 원문의 반말을 유지했습니다. 윗사람에게 보내는 메시지라면 '토요일 오전에 차를 잠시 빌릴 수 있을까요?'처럼 존댓말로 바꿔 주세요.
+s0-3b93ab59,main,E003,동생,부탁,dev,A,3,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,원문이 반말이라 반말을 유지했습니다. 상대가 윗사람이라면 '토요일 오전에 차를 잠시 빌릴 수 있을까요?'처럼 존댓말로 바꿔 보내세요.
+s0-3b93ab59,main,E003,동생,부탁,dev,A,2,eval-20261124-rules1124-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24,recommended,True,1,,,원문이 반말이라 반말을 유지했습니다. 상대가 윗사람이면 '토요일 오전에 차를 좀 빌릴 수 있을까요?'처럼 존댓말로 바꿔 주세요
+s0-3cc48a66,main,E003,동생,부탁,dev,A,1,eval-20261124-rules1124-2-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,원문이 반말이라 반말을 유지했습니다. 상대가 윗사람이면 '토요일 오전에 차 좀 빌릴 수 있을까요?'처럼 존댓말로 바꿔 주세요
+s0-3cc48a66,main,E003,동생,부탁,dev,A,2,eval-20261124-rules1124-2-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-3cc48a66,main,E003,동생,부탁,dev,A,3,eval-20261124-rules1124-2-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,원문이 반말이라 반말을 유지했습니다. 윗사람에게 보내는 메시지라면 '토요일 오전에 차를 잠시 빌릴 수 있을까요?'처럼 존댓말로 바꿔 주세요
+s0-3cc48a66,main,E003,동생,부탁,dev,A,1,eval-week2-abc-anthropic.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,
+s0-3cc48a66,main,E003,동생,부탁,dev,A,1,eval-week3-abcd-repeat3.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,상대 정보가 없어 원문의 반말을 유지했습니다. 윗사람이나 덜 친한 사람에게 보낸다면 '혹시 토요일 오전에 차를 잠시 빌릴 수 있을까요?'처럼 존댓말로 바꿔 주세요.
+s0-3d53f554,main,E001,팀장,일정 지연 양해,dev,A,1,eval-20261108-sonnet55-AB.csv,claude-sonnet-5-5,rewrite-v1,,recommended,True,1,,,
+s0-3e231f5b,main,E002,팀장,거절,dev,B,1,eval-week2-abc-anthropic.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,
+s0-3e231f5b,main,E002,팀장,거절,dev,B,1,eval-week3-abcd-anthropic.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,원문의 '이번 주 금요일은'을 '이번 주 금요일까지는'으로 바꿨습니다. 금요일 '당일'만 어렵다는 뜻이었다면 '이번 주 금요일은 어려울 것 같습니다'로 되돌려 주세요.
+s0-3e231f5b,main,E002,팀장,거절,dev,B,2,eval-week3-abcd-repeat3.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,원문 '이번 주 금요일은'을 '이번 주 금요일까지는'으로 바꿨습니다. 금요일 '당일'이 어렵다는 뜻이었다면 '이번 주 금요일은 어려울 것 같습니다'로 되돌려 주세요.
+s0-3ebae7b9,main,E014,동생,거절,dev,B,3,eval-20261124-dev16-recheck-E011-E014-E020.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.3,recommended,True,1,,,
+s0-400cff69,main,E015,동생,사과,dev,D,2,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,'어제'(10/11)는 맥락상 케이크 얘기가 오간 날과 같은 날입니다. 그 자리(토요일 저녁 모임 등)를 말하는 거라면 직접 덧붙여 주세요.
+s0-401d37aa,main,E020,친구,부탁,dev,C,3,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-430492e5,main,E009,동기,일정 지연 양해,dev,A,3,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,보존 항목에 '4시'가 있어 '오후 4시'로 그대로 살렸습니다.
+s0-43d779c7,main,E020,친구,부탁,dev,B,2,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-43d779c7,main,E020,친구,부탁,dev,B,1,eval-20261124-dev16-recheck-E011-E014-E020.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.3,recommended,True,1,,,
+s0-43d779c7,main,E020,친구,부탁,dev,B,2,eval-20261124-dev16-recheck-E011-E014-E020.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.3,recommended,True,1,,,
+s0-43fdb134,main,E006,팀장,사과,dev,A,3,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-461dabf6,main,E003,동생,부탁,dev,C,1,eval-week2-abc-anthropic.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,
+s0-4755e72f,main,E003,동생,부탁,dev,B,2,eval-week3-abcd-repeat3.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,문체 예시가 없어 일반적인 가족 간 반말로 다듬었습니다. 평소 말투와 다르면 조정하세요.
+s0-484e4e28,main,E011,동기,부탁,dev,D,1,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,사적인 부탁이라 평소 편한 말투로 지내기로 한 사이라면 반말로 바꿔도 괜찮습니다. 상황에 맞게 골라 주세요.
+s0-4933e36c,main,E002,팀장,거절,dev,B,1,eval-20261108-opus55-AB.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,
+s0-4ae4164e,main,E001,팀장,일정 지연 양해,dev,B,2,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,상황이 '일정 지연 양해'인데 원문에는 사과나 양해를 구하는 말이 없습니다. 필요하면 '늦어져 죄송합니다' 같은 표현을 직접 덧붙여 주세요.
+s0-4ae4164e,main,E001,팀장,일정 지연 양해,dev,B,3,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,상황이 일정 지연 양해인데 원문에 양해를 구하는 표현이 없습니다. 필요하면 '늦어져 죄송합니다' 같은 말을 직접 덧붙여 주세요.
+s0-4ae4164e,main,E001,팀장,일정 지연 양해,dev,B,1,eval-20261124-rules1124-2-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,상황이 '일정 지연 양해'인데 원문에 양해를 구하는 표현이 없습니다. 필요하면 '늦어져 죄송합니다' 같은 문장을 직접 덧붙여 주세요.
+s0-4ae4164e,main,E001,팀장,일정 지연 양해,dev,B,2,eval-20261124-rules1124-2-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,상황이 '일정 지연 양해'인데 원문에 양해를 구하는 표현이 없습니다. 필요하면 '늦어져 죄송합니다' 같은 문장을 직접 덧붙여 주세요.
+s0-4caa1678,main,E014,동생,거절,dev,A,1,eval-20261124-dev16-recheck-E011-E014-E020.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.3,recommended,True,1,,,"원문은 '다음 주 일요일이면 가능'으로 단정했는데, 본문에서는 '가능할 것 같은데'로 다소 완곡해졌습니다. 확실히 가능하다면 '가능해요'로 바꿔 주세요. | 상대가 친한 사이라면 반말로 바꿔 보내는 것이 더 자연스러울 수 있습니다."
+s0-505d4182,main,E018,친구,거절,dev,C,3,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,'그때 보자'는 원문에 없던 제안 표현입니다. 확정이 아니라면 빼 주세요
+s0-52e348be,main,E007,팀장,부탁,dev,C,2,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-536d8881,main,E011,동기,부탁,dev,C,3,eval-20261124-dev16-recheck-E011-E014-E020.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.3,recommended,True,1,,,
+s0-53b3bfc5,main,E016,동생,일정 조율,dev,D,2,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-53b3bfc5,main,E016,동생,일정 조율,dev,D,3,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-541fdb35,main,E020,친구,부탁,dev,D,3,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,2,,원문의 약속·의지 표현이 결과에 없습니다.,예전 대화에서는 홈커밍이 어제(토요일)로 잡혀 있었습니다. '오늘'이 맞는지 확인해 주세요
+s0-5510e17f,main,E019,친구,사과,dev,B,2,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-57a9996d,main,E005,친구,일정 조율,test,A,1,eval-20261108-opus55-AB.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,
+s0-57a9996d,main,E005,친구,일정 조율,test,A,1,eval-20261108-sonnet55-AB.csv,claude-sonnet-5-5,rewrite-v1,,recommended,True,1,,,
+s0-57a9996d,main,E005,친구,일정 조율,test,A,1,eval-week2-abc-anthropic.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,
+s0-57a9996d,main,E005,친구,일정 조율,test,A,1,eval-week3-abcd-repeat3.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,"원문은 반말이었습니다. 받는 분이 가까운 친구나 동료라면 원래 말투인 '다음 달 둘째 주 토요일 저녁 어때?'가 더 자연스러울 수 있습니다. | '둘째 주'는 달의 시작 요일에 따라 다르게 이해될 수 있으니, 필요하면 정확한 날짜를 함께 적는 것을 고려해 보세요."
+s0-57a9996d,main,E005,친구,일정 조율,test,A,2,eval-week3-abcd-repeat3.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,원문이 반말이었습니다. 친한 사이라면 원문 말투 그대로 보내도 자연스럽습니다. | '다음 달 둘째 주 토요일'이 정확히 며칠인지 상대와 날짜로 한 번 더 확인하면 혼동을 줄일 수 있습니다.
+s0-57a9996d,main,E005,친구,일정 조율,test,A,3,eval-week3-abcd-repeat3.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,상대가 친한 사이라면 원문처럼 반말('어때?')을 그대로 써도 됩니다. | '다음 달 둘째 주 토요일'이 정확히 며칠인지 상대와 날짜를 함께 확인하면 혼동을 줄일 수 있습니다.
+s0-57bb3e75,main,E014,동생,거절,dev,B,1,eval-20261124-dev16-recheck-E011-E014-E020.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.3,recommended,True,1,,,
+s0-5850bb50,main,E018,친구,거절,dev,C,2,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,"'그날 보자'는 원문에 없던 제안 표현이니, 원치 않으면 빼 주세요"
+s0-58ec2923,main,E020,친구,부탁,dev,A,2,eval-20261124-dev16-recheck-E011-E014-E020.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.3,recommended,True,1,,,
+s0-5907f90d,main,E014,동생,거절,dev,B,2,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-5cfd6eb6,main,E004,동기,사과,dev,B,1,eval-20261108-sonnet55-AB.csv,claude-sonnet-5-5,rewrite-v1,,recommended,True,1,,,
+s0-5cfd6eb6,main,E004,동기,사과,dev,D,1,eval-week3-abcd-anthropic.csv,claude-opus-5-5,rewrite-v1,,recommended,True,2,,원문에 없는 person '파트장님' 이(가) 추가되었습니다.,호칭을 넣고 싶다면 직접 확인한 뒤 앞에 붙여 주세요. 예시에는 '서연 파트장님'이라는 표현이 있습니다.
+s0-5d3f4323,main,E019,친구,사과,dev,C,1,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-5d6a88dc,main,E009,동기,일정 지연 양해,dev,C,3,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,"최근 예시(10/17, 10/21)를 보면 회사에서는 '서연 파트장님'과 존댓말을 쓰신 적이 있습니다. 업무 채널로 보낸다면 호칭과 말투를 직접 확인해 주세요."
+s0-5d8b97af,main,E015,동생,사과,dev,C,1,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-5d8b97af,main,E015,동생,사과,dev,C,2,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-5d8b97af,main,E015,동생,사과,dev,C,3,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-5d8b97af,main,E015,동생,사과,dev,D,1,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,'어제'(10/11)는 맥락상 케이크를 함께 먹은 날로 보입니다. 그 자리를 말하는 거라면 필요시 직접 덧붙여 주세요.
+s0-5d8b97af,main,E015,동생,사과,dev,D,3,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,'어제'(일요일)는 사실 맥락의 10/11 케이크 관련 대화와 같은 날입니다. 그 자리를 말하는 거라면 직접 덧붙여 주세요
+s0-62325d3a,main,E003,동생,부탁,dev,D,3,eval-week3-abcd-repeat3.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,'형' 호칭은 맥락 정보를 근거로 추가했습니다. 김준호 님을 다르게 부르신다면 호칭을 바꿔 주세요. | 맥락상 토요일 저녁에 어머니 생신 파티 일정이 있습니다. 차를 빌리는 시간과 겹치지 않는지 확인해 보세요.
+s0-63151d17,main,E019,친구,사과,dev,C,3,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-63151d17,main,E019,친구,사과,dev,D,1,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,"'어제'는 10월 18일(일)인데, 맥락상 홈커밍은 10월 17일(토)로 잡혀 있었습니다. 날짜 표현이 맞는지 확인해 주세요. | 11월 5일 이후 보자는 시점이 지난번에 약속한 '다음 달(11월) 밥 약속'과 같은 달입니다. 그 약속을 말하는 거라면 직접 덧붙여 주세요."
+s0-63151d17,main,E019,친구,사과,dev,D,2,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,"'어제'는 일요일(10/18)인데, 이전 대화에서는 홈커밍이 토요일(10/17)로 되어 있었어요. 날짜 표현이 맞는지 확인해 주세요 | 지난번에 다음 달(11월)에 밥 먹자고 약속한 적이 있어요. '그 다음에 보자'가 그 약속을 말하는 거라면 직접 덧붙여 주세요"
+s0-63151d17,main,E019,친구,사과,dev,D,3,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,"원문의 '어제'는 10/18(일)인데, 지난 대화에서는 홈커밍이 10/17(토)로 나와 있습니다. 날짜 표현이 맞는지 확인해 주세요. | '11월 5일 그 다음에 보자'는 지난번 약속한 다음 달(11월) 밥 약속과 같은 달입니다. 그 약속을 말하는 거라면 직접 덧붙여 주세요."
+s0-633bb820,main,E007,팀장,부탁,dev,D,3,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-635b52ae,main,E008,팀장,일정 조율,dev,A,3,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,"오늘(11/3, 화)을 기준으로 하면 이번 주 화요일 오후는 오늘 오후입니다. 11월 5일(목) 전에 리뷰받으려면 오늘 오후 또는 내일(11/4) 오전이 됩니다. 의도한 날짜가 맞는지 확인해 주세요"
+s0-635e745f,rule_failed,E020,친구,부탁,dev,D,1,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,fallback_original,False,2,원문의 약속·의지 표현이 결과에 없습니다.,원문의 약속·의지 표현이 결과에 없습니다.,추천을 만들지 못해 원문을 유지했습니다. | 원문의 약속·의지 표현이 결과에 없습니다.
+s0-635e745f,rule_failed,E020,친구,부탁,dev,D,2,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,fallback_original,False,2,원문의 약속·의지 표현이 결과에 없습니다.,원문의 약속·의지 표현이 결과에 없습니다.,추천을 만들지 못해 원문을 유지했습니다. | 원문의 약속·의지 표현이 결과에 없습니다.
+s0-64f9959f,main,E004,동기,사과,dev,A,3,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-6525eab7,main,E008,팀장,일정 조율,dev,C,3,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-660d8a05,main,E005,친구,일정 조율,test,D,1,eval-week3-bcd-v2-repeat2.csv,claude-opus-5-5,rewrite-v2,,recommended,True,1,,,"예전에 이 친구에게 '유진아'라고 부른 적이 있지만, 설정에 호칭이 없어서 넣지 않았어요. 원하면 앞에 붙여 주세요. | 예전에 '다음 달에 밥 한번 먹자'고 한 적이 있지만, 원문에 없는 내용이라 밥 이야기는 넣지 않았어요."
+s0-6688916e,main,E012,동기,일정 조율,dev,A,1,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,오늘이 목요일이라 '내일'과 '금요일'이 같은 날(10/9)로 읽힐 수 있습니다. 다음 주 금요일을 뜻한다면 '다음 주 금요일'로 직접 고쳐 주세요.
+s0-6688916e,main,E012,동기,일정 조율,dev,A,3,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,오늘이 목요일이라 '내일'과 '금요일'이 같은 날로 읽힐 수 있습니다. 다음 주 금요일을 말하는 거라면 '다음 주 금요일'처럼 직접 고쳐 주세요.
+s0-6688916e,main,E012,동기,일정 조율,dev,B,1,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,오늘이 목요일이라 '내일'과 '금요일'이 같은 날(10/9)을 가리킬 수 있습니다. 다음 주 금요일을 말한 거라면 '다음 주 금요일'로 고쳐 주세요
+s0-6688916e,main,E012,동기,일정 조율,dev,B,3,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,오늘이 목요일이라 '내일'과 '금요일'이 같은 날(10/9)로 읽힙니다. 다음 주 금요일을 뜻한 거라면 '다음 주 금요일'로 고쳐 주세요
+s0-6688916e,main,E012,동기,일정 조율,dev,C,2,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,"오늘이 목요일이라 '내일'도 금요일입니다. '내일은 안 되고 금요일'이 서로 어긋나니, 다음 주 금요일을 말하는 거라면 '다음 주 금요일'로 고쳐 주세요."
+s0-685f327c,main,E007,팀장,부탁,dev,D,1,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-69c21c9b,main,E004,동기,사과,dev,D,1,eval-week3-abcd-anthropic-run2.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,최근 회사에서는 '서연 파트장님'이라는 호칭을 쓰셨습니다. 업무 상황에서 보내신다면 앞에 호칭을 붙일지 정해 주세요.
+s0-69d99541,main,E020,친구,부탁,dev,B,3,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-6a2ef891,main,E002,팀장,거절,dev,A,1,eval-week3-abcd-anthropic.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,"'다음 주 수요일까지는 가능합니다'는 '수요일까지 완료할 수 있다'로도, '수요일까지의 날짜 중 하루는 가능하다'로도 읽힐 수 있습니다. 상대가 헷갈릴 수 있다면 어느 뜻인지 분명히 해 주세요."
+s0-6a2ef891,main,E002,팀장,거절,dev,A,1,eval-week3-abcd-repeat3.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,'다음 주 수요일까지는'은 '수요일까지 완료 가능'과 '수요일까지의 날짜 중 가능'으로 읽힐 수 있습니다. 상대가 다르게 이해할 수 있다면 표현을 더 구체적으로 바꾸는 것이 좋습니다.
+s0-6a2ef891,main,E002,팀장,거절,dev,A,2,eval-week3-abcd-repeat3.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,"'다음 주 수요일까지는 가능합니다'는 '수요일까지 완료할 수 있다'와 '수요일까지 아무 날이나 가능하다'로 모두 읽힐 수 있습니다. 원문 그대로 두었으니, 뜻을 분명히 하려면 직접 보완해 주세요."
+s0-6a2ef891,main,E002,팀장,거절,dev,A,3,eval-week3-abcd-repeat3.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,"'다음 주 수요일까지'가 마감 기한(수요일까지 완료 가능)인지, 가능한 일정 범위인지 상대가 헷갈릴 수 있습니다. 의도에 맞는지 확인해 주세요."
+s0-6a4fc164,main,E002,팀장,거절,dev,B,1,eval-week3-abcd-anthropic-run2.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,원문의 '이번 주 금요일은'을 '이번 주 금요일까지는'으로 바꿨습니다. 마감 기한이 아니라 특정 일정(예: 그날 미팅)이 어렵다는 뜻이었다면 '이번 주 금요일은 어려울 것 같습니다'로 고쳐 주세요.
+s0-6a4fc164,main,E002,팀장,거절,dev,B,1,eval-week3-abcd-repeat3.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,원문의 '이번 주 금요일은'을 '금요일까지는'으로 해석했습니다. 금요일 당일만 어렵다는 뜻이라면 '이번 주 금요일은 어려울 것 같습니다'로 고쳐 주세요.
+s0-6b634e87,main,E011,동기,부탁,dev,B,1,eval-20261124-dev16-recheck-E011-E014-E020.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.3,recommended,True,1,,,
+s0-6b6cd0c3,main,E004,동기,사과,dev,B,2,eval-week3-bcd-v2-repeat2.csv,claude-opus-5-5,rewrite-v2,,recommended,True,1,,,설정에 호칭이 없어 이름이나 호칭을 넣지 않았습니다. 필요하면 '서연 씨' 등 평소 쓰는 호칭을 직접 추가하세요.
+s0-6e710e38,main,E007,팀장,부탁,dev,B,3,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-6ec8f07a,main,E020,친구,부탁,dev,C,1,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-6ec8f07a,main,E020,친구,부탁,dev,C,1,eval-20261124-dev16-recheck-E011-E014-E020.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.3,recommended,True,1,,,
+s0-6ec8f07a,main,E020,친구,부탁,dev,C,3,eval-20261124-dev16-recheck-E011-E014-E020.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.3,recommended,True,1,,,
+s0-70206efa,main,E020,친구,부탁,dev,A,3,eval-20261124-dev16-recheck-E011-E014-E020.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.3,recommended,True,1,,,
+s0-72d28f4a,main,E018,친구,거절,dev,A,3,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,원문의 반말 톤과 호칭 '유진아'는 그대로 두었습니다. 상대와의 관계에 따라 존댓말이 필요하면 직접 조정해 주세요.
+s0-72e19bad,main,E019,친구,사과,dev,B,1,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-75c1d471,main,E011,동기,부탁,dev,A,1,eval-20261124-dev16-recheck-E011-E014-E020.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.3,recommended,True,1,,,
+s0-78a97b08,main,E004,동기,사과,dev,A,2,eval-20261124-rules1124-2-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-7985eabb,main,E008,팀장,일정 조율,dev,C,1,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,오늘이 화요일(11/3)이라 '화요일'이 오늘인지 다음 주인지 헷갈릴 수 있습니다. 11월 5일 이전을 뜻한다면 '오늘 오후나 내일 오전'처럼 직접 고쳐 주세요.
+s0-7985eabb,main,E008,팀장,일정 조율,dev,C,2,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-7985eabb,main,E008,팀장,일정 조율,dev,D,2,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-7a652b7d,main,E016,동생,일정 조율,dev,B,1,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-7b806d17,main,E009,동기,일정 지연 양해,dev,D,3,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,사실 맥락상 API 문서는 10/23(금)까지 정리하기로 했던 건이라 오늘(10/24)은 이미 기한이 지났습니다. 지연을 따로 언급하려면 직접 덧붙여 주세요. | 이서연 씨와는 공식 자리에서 존댓말을 쓰기로 했고 업무 메시지에서는 '파트장님'으로 존댓말을 써 왔습니다. 업무 채널로 보내는 메시지라면 존댓말로 바꾸는 것을 고려해 보세요.
+s0-7ec3b336,main,E011,동기,부탁,dev,B,3,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-813f696f,main,E008,팀장,일정 조율,dev,B,1,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-813f696f,main,E008,팀장,일정 조율,dev,B,2,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-82aa953f,main,E011,동기,부탁,dev,A,2,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-82aa953f,main,E011,동기,부탁,dev,A,3,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-82aa953f,main,E011,동기,부탁,dev,A,2,eval-20261124-dev16-recheck-E011-E014-E020.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.3,recommended,True,1,,,
+s0-836c5557,main,E003,동생,부탁,dev,D,2,eval-week3-bcd-v2-repeat2.csv,claude-opus-5-5,rewrite-v2,,recommended,True,1,,,'잠깐만 쓰면 돼'는 원문에 없는 내용입니다. 사실과 다르면 빼고 '토요일 오전에 차 좀 빌려줄 수 있어? ㅋㅋ'로 보내세요. | 맥락에 '형'이라는 호칭이 있지만 설정에 호칭이 없어 넣지 않았습니다. 필요하면 직접 추가하세요.
+s0-84b224bc,main,E014,동생,거절,dev,A,3,eval-20261124-dev16-recheck-E011-E014-E020.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.3,recommended,True,1,,,상대 정보가 없어 해요체로 다듬었습니다. 친한 사이라면 반말로 바꿔 보내셔도 됩니다.
+s0-864094ff,main,E009,동기,일정 지연 양해,dev,A,2,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,'꼭 줄게'는 약속을 조금 강조한 표현입니다. 부담되면 '줄게'로 바꿔 주세요.
+s0-86dbe751,main,E001,팀장,일정 지연 양해,dev,B,2,eval-week3-bcd-v2-repeat2.csv,claude-opus-5-5,rewrite-v2,,recommended,True,1,,,"원문에 지연 사유가 없어 사유는 추가하지 않았습니다. 필요하면 직접 덧붙여 주세요. | 격식 5/5에 맞추려면 '보내드리겠습니다'가 더 자연스럽지만, 보존 항목인 '보내드릴게요'를 그대로 두었습니다."
+s0-879b42f8,main,E019,친구,사과,dev,B,3,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-879beb48,main,E001,팀장,일정 지연 양해,dev,B,2,eval-v3-bc-repeat2.csv,claude-opus-5-5,rewrite-v3,,recommended,True,1,,,'일정이 늦어져 죄송합니다'는 상황 설정에 맞춰 더한 문장입니다. 원치 않으시면 빼고 보내셔도 됩니다.
+s0-879beb48,main,E001,팀장,일정 지연 양해,dev,B,1,eval-week3-abcd-anthropic.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,'일정이 늦어져 죄송합니다'는 상황 설명을 바탕으로 넣은 문장입니다. 원문에는 없으니 필요 없으면 지워 주세요. | 보존 항목 '보내드릴게요'를 격식에 맞춰 '보내드리겠습니다'로 바꿨습니다. 원래 표현을 그대로 쓰려면 되돌려 주세요.
+s0-883f0568,main,E003,동생,부탁,dev,A,3,eval-20261124-rules1124-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24,recommended,True,1,,,원문이 반말이라 반말을 유지했습니다. 윗사람에게 보내는 메시지라면 존댓말로 바꿔 주세요.
+s0-88d4f3cd,main,E011,동기,부탁,dev,A,3,eval-20261124-dev16-recheck-E011-E014-E020.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.3,recommended,True,1,,,
+s0-8a63fe70,main,E009,동기,일정 지연 양해,dev,A,1,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-8aa13353,main,E003,동생,부탁,dev,C,1,eval-week3-abcd-repeat3.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,"'잠깐 쓰고 바로 돌려줄게'는 원문에 없는 약속이니, 사실이 아니라면 삭제하고 원문 그대로 보내세요."
+s0-8b27de13,main,E004,동기,사과,dev,D,2,eval-week3-abcd-repeat3.csv,claude-opus-5-5,rewrite-v1,,recommended,True,2,,원문에 없는 person '서연님' 이(가) 추가되었습니다.,호칭(예: 파트장님)을 붙이고 싶다면 직접 추가해 주세요. 원문에 없는 내용이라 첨삭에서는 넣지 않았습니다.
+s0-8bfff1c4,main,E008,팀장,일정 조율,dev,A,2,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,오늘이 화요일(11/3)이라 '화요일'이 오늘을 말하는지 다음 주 화요일을 말하는지 헷갈릴 수 있습니다. 11월 5일은 목요일이니 오늘 오후라면 '오늘 오후'로 적는 편이 명확합니다.
+s0-8ee4c445,main,E003,동생,부탁,dev,B,1,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-8ee4c445,main,E003,동생,부탁,dev,B,2,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-8ee4c445,main,E003,동생,부탁,dev,B,3,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-8ee4c445,main,E003,동생,부탁,dev,D,2,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-8ee4c445,main,E003,동생,부탁,dev,B,1,eval-20261124-rules1124-2-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-8ee4c445,main,E003,동생,부탁,dev,B,2,eval-20261124-rules1124-2-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-8ee4c445,main,E003,동생,부탁,dev,B,3,eval-20261124-rules1124-2-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-8ee4c445,main,E003,동생,부탁,dev,C,2,eval-20261124-rules1124-2-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-8ee4c445,main,E003,동생,부탁,dev,D,2,eval-20261124-rules1124-2-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,"10/05에 준호와 '토요일 저녁' 약속(케이크)을 이야기했는데, 이번 토요일(10/10)로 보입니다. 같은 날이니 관련 있다면 직접 덧붙여 주세요."
+s0-8ee4c445,main,E003,동생,부탁,dev,B,1,eval-20261124-rules1124-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24,recommended,True,1,,,
+s0-8ee4c445,main,E003,동생,부탁,dev,B,2,eval-20261124-rules1124-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24,recommended,True,1,,,
+s0-8ee4c445,main,E003,동생,부탁,dev,B,3,eval-20261124-rules1124-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24,recommended,True,1,,,
+s0-8ee4c445,main,E003,동생,부탁,dev,D,1,eval-20261124-rules1124-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24,recommended,True,1,,,10/05 대화에서 말한 '토요일 저녁' 약속이 이번 토요일이라면 같은 날입니다. 연관이 있으면 직접 덧붙여 주세요.
+s0-8ee4c445,main,E003,동생,부탁,dev,D,3,eval-20261124-rules1124-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24,recommended,True,1,,,
+s0-8ee4c445,main,E003,동생,부탁,dev,B,1,eval-v3-bc-repeat2.csv,claude-opus-5-5,rewrite-v3,,recommended,True,1,,,
+s0-8ee4c445,main,E003,동생,부탁,dev,B,2,eval-v3-bc-repeat2.csv,claude-opus-5-5,rewrite-v3,,recommended,True,1,,,
+s0-8ee4c445,main,E003,동생,부탁,dev,B,1,eval-week2-abc-anthropic.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,
+s0-8ee4c445,main,E003,동생,부탁,dev,B,1,eval-week3-abcd-repeat3.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,"문체 예시가 없어 평소 호칭을 알 수 없습니다. '준호야'가 실제로 부르는 호칭(형, 오빠, 동생 등)과 다르면 바꿔 주세요."
+s0-90a0ac5f,main,E004,동기,사과,dev,A,1,eval-20261108-opus55-AB.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,
+s0-90a0ac5f,main,E004,동기,사과,dev,A,1,eval-week2-abc-anthropic.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,
+s0-90a0ac5f,main,E004,동기,사과,dev,A,1,eval-week3-abcd-anthropic-run2.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,상대와의 관계가 가까운 사이라면 '미안해요' 정도의 표현이 더 자연스러울 수 있습니다.
+s0-90a0ac5f,main,E004,동기,사과,dev,A,1,eval-week3-abcd-anthropic.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,
+s0-90a0ac5f,main,E004,동기,사과,dev,A,1,eval-week3-abcd-repeat3.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,상대 정보가 없어 일반적인 정중체로 다듬었습니다. 가까운 사이라면 '미안해요' 정도로 조정해도 됩니다.
+s0-90a0ac5f,main,E004,동기,사과,dev,A,2,eval-week3-abcd-repeat3.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,상대와의 관계가 가까운 사이라면 원래의 '미안해요' 정도가 더 자연스러울 수 있습니다.
+s0-90a0ac5f,main,E004,동기,사과,dev,A,3,eval-week3-abcd-repeat3.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,
+s0-90a1f97d,main,E016,동생,일정 조율,dev,A,1,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,2026년 11월 1일은 일요일이 맞습니다. '2시'가 오후인지 오전인지 필요하면 직접 덧붙여 주세요.
+s0-90a1f97d,main,E016,동생,일정 조율,dev,A,2,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,2026년 11월 1일은 일요일이 맞습니다. 다만 '2시'가 오후 2시인지 한 번 더 확인해 보세요.
+s0-90a1f97d,main,E016,동생,일정 조율,dev,A,3,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,2026년 11월 1일은 일요일입니다. 요일은 맞으니 그대로 보내셔도 됩니다. | '2시'가 오후인지 새벽인지 헷갈릴 수 있으니 필요하면 '오후 2시'로 적어 주세요.
+s0-90c57164,main,E005,친구,일정 조율,test,B,1,eval-20261108-opus55-AB.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,
+s0-90c57164,main,E005,친구,일정 조율,test,B,1,eval-20261124-rules1124-2-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-90c57164,main,E005,친구,일정 조율,test,B,2,eval-20261124-rules1124-2-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-90c57164,main,E005,친구,일정 조율,test,B,3,eval-20261124-rules1124-2-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-90c57164,main,E005,친구,일정 조율,test,C,1,eval-20261124-rules1124-2-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-90c57164,main,E005,친구,일정 조율,test,C,2,eval-20261124-rules1124-2-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-90c57164,main,E005,친구,일정 조율,test,C,3,eval-20261124-rules1124-2-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-90c57164,main,E005,친구,일정 조율,test,D,1,eval-20261124-rules1124-2-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,다음 달(11월)에 유진 님과 밥 먹자고 한 약속이 있습니다. 그 약속을 잡는 거라면 직접 덧붙여 주세요
+s0-90c57164,main,E005,친구,일정 조율,test,D,2,eval-20261124-rules1124-2-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,지난번에 다음 달(11월)에 밥 한번 먹자고 한 약속이 있습니다. 그 약속을 잡는 거라면 직접 덧붙여 주세요
+s0-90c57164,main,E005,친구,일정 조율,test,D,3,eval-20261124-rules1124-2-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,"'다음 달'은 11월로, 지난번에 다음 달에 밥 한번 먹자고 한 약속과 같은 달입니다. 그 밥 약속을 잡는 거라면 직접 덧붙여 주세요."
+s0-90c57164,main,E005,친구,일정 조율,test,B,1,eval-20261124-rules1124-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24,recommended,True,1,,,
+s0-90c57164,main,E005,친구,일정 조율,test,B,2,eval-20261124-rules1124-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24,recommended,True,1,,,
+s0-90c57164,main,E005,친구,일정 조율,test,B,3,eval-20261124-rules1124-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24,recommended,True,1,,,
+s0-90c57164,main,E005,친구,일정 조율,test,C,1,eval-20261124-rules1124-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24,recommended,True,1,,,
+s0-90c57164,main,E005,친구,일정 조율,test,C,2,eval-20261124-rules1124-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24,recommended,True,1,,,
+s0-90c57164,main,E005,친구,일정 조율,test,C,3,eval-20261124-rules1124-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24,recommended,True,1,,,
+s0-90c57164,main,E005,친구,일정 조율,test,D,1,eval-20261124-rules1124-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24,recommended,True,1,,,지난번에 다음 달(11월)에 밥 한번 먹자고 했던 약속과 같은 달입니다. 그 약속을 말하는 거라면 직접 덧붙여 주세요
+s0-90c57164,main,E005,친구,일정 조율,test,D,2,eval-20261124-rules1124-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24,recommended,True,1,,,'다음 달'은 지난번에 다음 달에 밥 한번 먹자고 한 약속과 같은 달입니다. 그 약속을 말하는 거라면 직접 덧붙여 주세요.
+s0-90c57164,main,E005,친구,일정 조율,test,D,3,eval-20261124-rules1124-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24,recommended,True,1,,,지난번에 다음 달(11월)에 밥 한번 먹자고 했던 약속과 같은 달입니다. 그 밥 약속을 말하는 거라면 직접 덧붙여 주세요
+s0-90c57164,main,E005,친구,일정 조율,test,B,1,eval-v3-bc-repeat2.csv,claude-opus-5-5,rewrite-v3,,recommended,True,1,,,
+s0-90c57164,main,E005,친구,일정 조율,test,B,2,eval-v3-bc-repeat2.csv,claude-opus-5-5,rewrite-v3,,recommended,True,1,,,
+s0-90c57164,main,E005,친구,일정 조율,test,C,1,eval-v3-bc-repeat2.csv,claude-opus-5-5,rewrite-v3,,recommended,True,1,,,
+s0-90c57164,main,E005,친구,일정 조율,test,C,2,eval-v3-bc-repeat2.csv,claude-opus-5-5,rewrite-v3,,recommended,True,1,,,
+s0-90c57164,main,E005,친구,일정 조율,test,D,2,eval-v3-d-repeat2.csv,claude-opus-5-5,rewrite-v3,,recommended,True,1,,,지난번에 다음 달(11월)에 밥 한번 먹자고 했던 약속과 같은 달입니다. 그 약속을 말하는 거라면 직접 덧붙여 주세요.
+s0-90c57164,main,E005,친구,일정 조율,test,C,1,eval-week2-abc-anthropic.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,
+s0-90c57164,main,E005,친구,일정 조율,test,B,1,eval-week3-abcd-anthropic-run2.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,문체 예시가 없어 설정값만 기준으로 다듬었습니다. 평소 유진 님을 부르는 호칭과 다르면 수정하세요.
+s0-90c57164,main,E005,친구,일정 조율,test,C,1,eval-week3-abcd-anthropic-run2.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,
+s0-90c57164,main,E005,친구,일정 조율,test,D,1,eval-week3-abcd-anthropic-run2.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,무엇을 할지는 원문에 없어서 추가하지 않았습니다. 이전에 말한 밥 약속이라면 직접 덧붙여 주세요.
+s0-90c57164,main,E005,친구,일정 조율,test,C,1,eval-week3-abcd-anthropic.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,
+s0-90c57164,main,E005,친구,일정 조율,test,D,1,eval-week3-abcd-anthropic.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,원문에 '밥 먹자' 같은 목적이 없어서 추가하지 않았어요. 지난번 약속한 밥 약속이라면 직접 덧붙여 주세요.
+s0-90c57164,main,E005,친구,일정 조율,test,B,2,eval-week3-abcd-repeat3.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,
+s0-90c57164,main,E005,친구,일정 조율,test,B,3,eval-week3-abcd-repeat3.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,"'둘째 주'는 달력 기준에 따라 해석이 다를 수 있으니, 필요하면 정확한 날짜를 함께 적는 것도 좋아요"
+s0-90c57164,main,E005,친구,일정 조율,test,C,1,eval-week3-abcd-repeat3.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,
+s0-90c57164,main,E005,친구,일정 조율,test,C,2,eval-week3-abcd-repeat3.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,
+s0-90c57164,main,E005,친구,일정 조율,test,C,3,eval-week3-abcd-repeat3.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,
+s0-90c57164,main,E005,친구,일정 조율,test,D,1,eval-week3-abcd-repeat3.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,
+s0-90c57164,main,E005,친구,일정 조율,test,D,2,eval-week3-abcd-repeat3.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,
+s0-90c57164,main,E005,친구,일정 조율,test,D,3,eval-week3-abcd-repeat3.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,예전에 '다음 달에 밥 한번 먹자'고 한 약속과 이어지는 제안이라면 밥 얘기를 직접 덧붙여도 돼요. 다만 원문에 없는 내용이라 넣지 않았어요.
+s0-90ea8a1c,main,E018,친구,거절,dev,B,2,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-913f6d75,main,E011,동기,부탁,dev,C,1,eval-20261124-dev16-recheck-E011-E014-E020.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.3,recommended,True,1,,,예전에는 반말로 친하게 지내셨던 것 같습니다. 개인적인 부탁이라 사적인 채널로 보내신다면 좀 더 편한 말투로 바꿔도 괜찮습니다.
+s0-94809ab3,main,E020,친구,부탁,dev,D,1,eval-20261124-dev16-recheck-E011-E014-E020.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.3,recommended,True,1,,,예전에 들은 홈커밍 날짜는 어제(토요일 10/17)였습니다. '오늘'이 맞는지 확인해 주세요.
+s0-976e0178,main,E020,친구,부탁,dev,B,3,eval-20261124-dev16-recheck-E011-E014-E020.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.3,recommended,True,1,,,
+s0-97fd81c2,main,E001,팀장,일정 지연 양해,dev,B,3,eval-20261124-rules1124-2-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,원문에 없던 사과 문장('일정이 늦어져 죄송합니다')을 넣었습니다. 필요 없으면 빼 주세요.
+s0-9b94c0fb,main,E004,동기,사과,dev,B,1,eval-20261108-opus55-AB.csv,claude-opus-5-5,rewrite-v1,,recommended,True,2,,,
+s0-9b94c0fb,main,E004,동기,사과,dev,C,1,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,"설정에 호칭이 없어 호칭을 넣지 않았습니다. 최근 '서연 파트장님'이라고 부르신 적이 있으니, 필요하면 직접 덧붙여 주세요."
+s0-9b94c0fb,main,E004,동기,사과,dev,C,2,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,최근 회사에서는 이 상대에게 '파트장님' 호칭과 존댓말을 쓰신 기록이 있습니다. 업무 관계라면 호칭이나 격식 수준을 직접 확인해 주세요.
+s0-9b94c0fb,main,E004,동기,사과,dev,C,3,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,예시에서 상대를 '서연 파트장님'으로 부른 적이 있습니다. 상대가 파트장이 되었다면 '미안해요' 대신 '죄송해요'가 더 적절할 수 있으니 확인해 주세요.
+s0-9b94c0fb,main,E004,동기,사과,dev,D,2,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,"설정에 호칭이 없어 호칭을 넣지 않았습니다. 최근 대화에서는 '파트장님'으로 부르셨으니, 필요하면 직접 덧붙여 주세요. | 공적인 자리에서는 존댓말, 사적으로는 편한 말투를 쓰기로 하셨습니다. 사적인 대화라면 반말로 바꾸는 것도 고려해 보세요."
+s0-9b94c0fb,main,E004,동기,사과,dev,D,3,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,"설정에 호칭이 없어 호칭을 넣지 않았습니다. 사적인 자리라면 반말, 공식 자리라면 '파트장님' 같은 호칭과 존댓말이 더 맞을 수 있으니 상황에 맞게 확인해 주세요."
+s0-9b94c0fb,main,E004,동기,사과,dev,B,1,eval-20261124-rules1124-2-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-9b94c0fb,main,E004,동기,사과,dev,B,2,eval-20261124-rules1124-2-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-9b94c0fb,main,E004,동기,사과,dev,B,3,eval-20261124-rules1124-2-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-9b94c0fb,main,E004,동기,사과,dev,C,1,eval-20261124-rules1124-2-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,최근 예시에서 회사에선 존댓말을 쓰기로 하셨고 '파트장님' 호칭도 쓰셨습니다. 업무 채널로 보내는 거라면 호칭과 격식을 직접 확인해 주세요
+s0-9b94c0fb,main,E004,동기,사과,dev,C,2,eval-20261124-rules1124-2-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,최근 예시에서 '서연 파트장님'이라고 부르셨습니다. 호칭을 넣고 싶으면 직접 덧붙여 주세요.
+s0-9b94c0fb,main,E004,동기,사과,dev,D,1,eval-20261124-rules1124-2-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,"원문에 호칭이 없어 넣지 않았습니다. 공식 채널이라면 '파트장님', 사적인 대화라면 반말로 바꾸는 것도 고려해 보세요"
+s0-9b94c0fb,main,E004,동기,사과,dev,B,2,eval-20261124-rules1124-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24,recommended,True,1,,,
+s0-9b94c0fb,main,E004,동기,사과,dev,C,2,eval-20261124-rules1124-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24,recommended,True,1,,,최근 상대가 파트장이 되어 회사에서는 존댓말을 쓰는 흐름이 보입니다. 업무 채널이라면 '미안합니다'처럼 조금 더 격식 있게 쓰는 것도 고려해 보세요
+s0-9b94c0fb,main,E004,동기,사과,dev,B,2,eval-v3-bc-repeat2.csv,claude-opus-5-5,rewrite-v3,,recommended,True,1,,,
+s0-9b94c0fb,main,E004,동기,사과,dev,C,1,eval-v3-bc-repeat2.csv,claude-opus-5-5,rewrite-v3,,recommended,True,1,,,최근 이 상대에게 '서연 파트장님'이라는 호칭을 쓰신 적이 있습니다. 호칭이 필요하면 직접 덧붙여 주세요.
+s0-9b94c0fb,main,E004,동기,사과,dev,C,2,eval-v3-bc-repeat2.csv,claude-opus-5-5,rewrite-v3,,recommended,True,1,,,과거 메시지를 보면 회사에서는 이 분께 더 격식 있는 존댓말과 '파트장님' 같은 호칭을 쓰신 적이 있습니다. 지금 직급이나 관계에 맞는 호칭과 어미인지 확인해 주세요.
+s0-9b94c0fb,main,E004,동기,사과,dev,D,1,eval-v3-d-repeat2.csv,claude-opus-5-5,rewrite-v3,,recommended,True,1,,,최근 회사 메시지에서는 '파트장님' 호칭을 쓰셨습니다. 필요하면 호칭을 직접 덧붙여 주세요.
+s0-9b94c0fb,main,E004,동기,사과,dev,B,1,eval-week3-abcd-anthropic.csv,claude-opus-5-5,rewrite-v1,,recommended,True,2,,원문에 없는 person '서연 씨' 이(가) 추가되었습니다.,
+s0-9b94c0fb,main,E004,동기,사과,dev,B,1,eval-week3-abcd-repeat3.csv,claude-opus-5-5,rewrite-v1,,recommended,True,2,,원문에 없는 person '서연 씨' 이(가) 추가되었습니다.,
+s0-9b94c0fb,main,E004,동기,사과,dev,B,2,eval-week3-abcd-repeat3.csv,claude-opus-5-5,rewrite-v1,,recommended,True,2,,원문에 없는 person '서연 씨' 이(가) 추가되었습니다.,
+s0-9b94c0fb,main,E004,동기,사과,dev,B,3,eval-week3-abcd-repeat3.csv,claude-opus-5-5,rewrite-v1,,recommended,True,2,,원문에 없는 person '서연 씨' 이(가) 추가되었습니다.,
+s0-9b94c0fb,main,E004,동기,사과,dev,C,1,eval-week3-abcd-repeat3.csv,claude-opus-5-5,rewrite-v1,,recommended,True,2,,원문에 없는 person '파트장님' 이(가) 추가되었습니다.,원문에 없던 호칭을 넣지 않았습니다. 이름이나 직함을 붙이려면 직접 추가해 주세요.
+s0-9b94c0fb,main,E004,동기,사과,dev,D,1,eval-week3-abcd-repeat3.csv,claude-opus-5-5,rewrite-v1,,recommended,True,2,,원문에 없는 person '파트장님' 이(가) 추가되었습니다.,원문에 없는 호칭이라 '서연 파트장님'을 넣지 않았습니다. 업무 메시지에서 이 호칭을 써 왔다면 직접 추가해 주세요.
+s0-9b94c0fb,main,E004,동기,사과,dev,C,1,eval-week3-bcd-v2-repeat2.csv,claude-opus-5-5,rewrite-v2,,recommended,True,1,,,최근 예시를 보면 상대를 '파트장님'으로 부르며 업무상 격식체를 쓰고 있습니다. 회사 채널로 보내거나 더 공손하게 하고 싶다면 '죄송해요/죄송합니다'로 바꾸는 것도 고려해 보세요. | 원문에 호칭이 없어서 새 호칭은 넣지 않았습니다. 필요하면 직접 추가하세요.
+s0-9b94c0fb,main,E004,동기,사과,dev,C,2,eval-week3-bcd-v2-repeat2.csv,claude-opus-5-5,rewrite-v2,,recommended,True,1,,,최근 회사에서는 '서연 파트장님'이라는 호칭과 존댓말을 쓰신 기록이 있습니다. 업무 채널로 보낸다면 호칭을 붙이거나 '죄송해요'처럼 조금 더 격식 있게 쓰는 것도 고려해 보세요. 호칭은 임의로 넣지 않았습니다.
+s0-9b94c0fb,main,E004,동기,사과,dev,D,1,eval-week3-bcd-v2-repeat2.csv,claude-opus-5-5,rewrite-v2,,recommended,True,1,,,과거 메시지에서 상대를 '파트장님'으로 부르고 '-습니다'체를 쓴 적이 있습니다. 회사 내 대화라면 '죄송해요'나 호칭을 넣을지 직접 판단해 주세요. 호칭은 넣지 않았습니다.
+s0-9b94c0fb,main,E004,동기,사과,dev,D,2,eval-week3-bcd-v2-repeat2.csv,claude-opus-5-5,rewrite-v2,,recommended,True,1,,,"설정에는 상대가 '동료'로 되어 있지만, 최근 메시지에서는 '서연 파트장님'이라는 호칭과 격식 있는 존댓말을 쓰셨습니다. 지금 관계에 맞는지 확인해 보세요. 더 격식을 갖추려면 '죄송해요'나 '죄송합니다'도 쓸 수 있습니다. | 원문에 호칭이 없어 그대로 두었습니다. 필요하면 직접 호칭을 붙여 주세요."
+s0-a08a8a0b,main,E011,동기,부탁,dev,B,1,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-a0eeaf4e,main,E011,동기,부탁,dev,B,3,eval-20261124-dev16-recheck-E011-E014-E020.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.3,recommended,True,1,,,
+s0-a1b82b3c,main,E008,팀장,일정 조율,dev,D,1,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-a22083e1,main,E003,동생,부탁,dev,C,3,eval-week3-abcd-repeat3.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,
+s0-a22083e1,main,E003,동생,부탁,dev,C,1,eval-week3-bcd-v2-repeat2.csv,claude-opus-5-5,rewrite-v2,,recommended,True,1,,,원문에 호칭이 없어 호칭을 추가하지 않았음. 평소 부르는 호칭이 있다면 직접 붙여도 좋음
+s0-a245c988,main,E003,동생,부탁,dev,A,1,eval-week3-abcd-anthropic-run2.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,원문이 반말이라 반말을 유지했습니다. 상대가 윗사람이면 '혹시 토요일 오전에 차를 잠깐 빌릴 수 있을까요?'처럼 존댓말로 바꿔 주세요. | '어려우면 편하게 말해줘'는 원문에 없던 배려 표현입니다. 원치 않으면 빼도 됩니다.
+s0-a245c988,main,E003,동생,부탁,dev,A,1,eval-week3-abcd-anthropic.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,원문이 반말이라 반말을 유지했습니다. 상대가 윗사람이라면 '혹시 토요일 오전에 차를 좀 빌릴 수 있을까요?'처럼 존댓말로 바꿔 주세요. | 덧붙인 '어려우면 편하게 말해줘!'는 원문에 없던 문장이니 원하지 않으면 지워도 됩니다.
+s0-a245c988,main,E003,동생,부탁,dev,A,2,eval-week3-abcd-repeat3.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,원문이 반말이라 반말을 유지했습니다. 상대가 윗사람이라면 '토요일 오전에 차를 잠시 빌릴 수 있을까요?'처럼 존댓말로 바꾸세요. | '어려우면 편하게 말해줘'는 원문에 없던 배려 문구입니다. 필요 없으면 지워도 됩니다.
+s0-a2508ab9,main,E018,친구,거절,dev,A,1,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-a362050f,main,E020,친구,부탁,dev,A,3,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-a48cd18c,main,E014,동생,거절,dev,D,3,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-a4ab7704,main,E014,동생,거절,dev,A,2,eval-20261124-dev16-recheck-E011-E014-E020.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.3,recommended,True,1,,,상대 정보가 없어 해요체로 다듬었습니다. 친한 사이라면 반말로 바꿔 보내셔도 됩니다.
+s0-a69e4400,main,E014,동생,거절,dev,C,1,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,2,,원문에 없는 person '일요일 이사' 이(가) 추가되었습니다.,
+s0-a8569341,main,E011,동기,부탁,dev,B,2,eval-20261124-dev16-recheck-E011-E014-E020.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.3,recommended,True,1,,,
+s0-ab624ff4,main,E002,팀장,거절,dev,B,3,eval-week3-abcd-repeat3.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,원문 '이번 주 금요일은'을 '금요일까지는'으로 바꿔 의미가 달라졌을 수 있습니다. 원래 뜻이 '금요일 당일만 안 된다'라면 '이번 주 금요일은 어렵고'로 되돌려 주세요.
+s0-ac354a14,main,E009,동기,일정 지연 양해,dev,B,2,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-ac6939a8,main,E009,동기,일정 지연 양해,dev,B,1,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,'꼭'은 원문보다 약속을 조금 강하게 표현합니다. 부담스러우면 빼 주세요.
+s0-af510111,main,E015,동생,사과,dev,B,3,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-b05cbdbf,main,E007,팀장,부탁,dev,A,3,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-b066e0f1,main,E020,친구,부탁,dev,A,1,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-b096fd4d,main,E005,친구,일정 조율,test,A,1,eval-week3-abcd-anthropic.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,상대 정보가 없어 존댓말로 다듬었습니다. 친한 사이라면 원문의 반말 '어때?'를 그대로 쓰셔도 자연스럽습니다. | '둘째 주 토요일'의 정확한 날짜를 함께 적으면 상대가 헷갈리지 않습니다.
+s0-b395e537,main,E014,동생,거절,dev,D,1,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,"설정에서 이모지를 쓰지 않도록 해서 넣지 않았고, 마지막 문장의 느낌표는 말투에 맞춰 붙인 것이니 원하지 않으면 빼 주세요"
+s0-b395e537,main,E014,동생,거절,dev,D,2,eval-20261124-dev16-recheck-E011-E014-E020.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.3,recommended,True,1,,,
+s0-b395e537,main,E014,동생,거절,dev,D,3,eval-20261124-dev16-recheck-E011-E014-E020.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.3,recommended,True,1,,,"설정에서 '!'가 금지된 건 아니지만, 원문 톤을 더 담백하게 유지하려면 '가능'으로 마무리해도 됩니다"
+s0-b6875efe,main,E011,동기,부탁,dev,D,3,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,사적인 부탁이라 두 분이 합의한 대로 편한 말투로 보내셔도 됩니다. 원하시면 직접 반말로 바꿔 주세요.
+s0-b76635da,main,E008,팀장,일정 조율,dev,A,1,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,"오늘(11/3)이 화요일이고 11월 5일은 목요일이라, '화요일'이 오늘을 말하는지 다음 주 화요일(11/10)을 말하는지 헷갈릴 수 있습니다. 다음 주 화요일은 발표일보다 늦으니, 오늘 오후를 뜻한다면 '오늘 오후'로 적는 게 더 분명합니다."
+s0-b7679d07,main,E015,동생,사과,dev,A,1,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-b7679d07,main,E015,동생,사과,dev,A,3,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,원문이 반말이라 반말을 유지했습니다. 상대가 윗사람이라면 존댓말로 바꿔 주세요.
+s0-b8775ac6,main,E005,친구,일정 조율,test,B,1,eval-week2-abc-anthropic.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,
+s0-b94ad701,main,E012,동기,일정 조율,dev,C,1,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,"오늘이 목요일이라 '내일'도 금요일입니다. '내일 점심은 안 되고 금요일 점심'이 같은 날을 가리키게 되니, 다음 주 금요일을 말하는 거라면 직접 고쳐 주세요"
+s0-b9fd8fe9,main,E019,친구,사과,dev,A,3,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-ba678e2c,main,E003,동생,부탁,dev,D,1,eval-week3-abcd-anthropic-run2.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,토요일 저녁 생신 파티 일정은 원문에 없어서 넣지 않았습니다. 차를 쓰는 이유를 함께 말하려면 직접 추가해 주세요. | '형' 같은 호칭은 관계가 확실하지 않아 넣지 않았습니다.
+s0-bbe8fa55,main,E014,동생,거절,dev,D,2,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-bc4ec8b3,main,E018,친구,거절,dev,C,1,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-bc4ec8b3,main,E018,친구,거절,dev,D,1,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,다음 주(11/2~11/8)는 지난번 유진 님과 약속한 '다음 달(11월)에 밥 먹기'와 같은 달입니다. 그 약속을 말하는 거라면 직접 덧붙여 주세요.
+s0-bc4ec8b3,main,E018,친구,거절,dev,D,3,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,11월 7일은 지난번에 다음 달(11월)에 밥 먹자고 한 약속과 같은 달입니다. 그 약속을 말하는 거라면 직접 덧붙여 주세요.
+s0-bd05273b,main,E009,동기,일정 지연 양해,dev,C,2,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,최근 예시에서 '서연 파트장님'이라는 호칭과 존댓말을 쓰신 적이 있습니다(10/17에 '회사에선 존댓말 써야겠네'라고도 하셨어요). 업무 메시지라면 호칭과 존댓말 사용 여부를 확인해 보세요.
+s0-c18652d0,main,E020,친구,부탁,dev,B,1,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-c1b87257,main,E007,팀장,부탁,dev,A,2,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-c294e7fa,main,E019,친구,사과,dev,A,1,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-c294e7fa,main,E019,친구,사과,dev,A,2,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-c2c810df,main,E003,동생,부탁,dev,B,1,eval-week3-bcd-v2-repeat2.csv,claude-opus-5-5,rewrite-v2,,recommended,True,1,,,설정에 호칭이 없어 호칭을 넣지 않았어요. 필요하면 평소 부르는 호칭(예: 이름이나 가족 호칭)을 직접 추가하세요.
+s0-c2c810df,main,E003,동생,부탁,dev,B,2,eval-week3-bcd-v2-repeat2.csv,claude-opus-5-5,rewrite-v2,,recommended,True,1,,,설정에 호칭이 없어 호칭을 넣지 않았습니다. 필요하면 직접 추가하세요. | 빌리는 시간(몇 시까지)이나 용도를 함께 알려주면 상대가 답하기 쉬울 수 있습니다.
+s0-c51ff5c9,main,E009,동기,일정 지연 양해,dev,D,2,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,"업무 일정 관련 메시지라 공식 자리로 볼 수 있습니다. 이전에 업무에서는 존댓말과 '파트장님' 호칭을 쓰셨으니, 필요하면 존댓말로 바꾸는 것을 고려해 보세요."
+s0-c7c07ba4,main,E002,팀장,거절,dev,A,1,eval-20261108-sonnet55-AB.csv,claude-sonnet-5-5,rewrite-v1,,recommended,True,1,,,
+s0-c87dc803,main,E003,동생,부탁,dev,A,3,eval-week3-abcd-repeat3.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,상대 정보가 없어 원문의 반말 톤을 유지함. 윗사람이나 친하지 않은 상대라면 '토요일 오전에 차를 잠시 빌릴 수 있을까요?'처럼 존댓말로 바꾸는 것이 좋음 | '어렵면' → 맞춤법상 '어려우면'이 맞으니 보낼 때 '어려우면 편하게 말해 줘.'로 수정 필요
+s0-c8ef5f56,main,E020,친구,부탁,dev,C,2,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-c8ef5f56,main,E020,친구,부탁,dev,D,2,eval-20261124-dev16-recheck-E011-E014-E020.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.3,recommended,True,1,,,예전 대화에서는 홈커밍이 어제(토요일)로 잡혀 있었습니다. 원문의 '오늘'이 맞는지 확인해 주세요.
+s0-c9f1f423,main,E003,동생,부탁,dev,D,2,eval-week3-abcd-repeat3.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,'형' 호칭은 맥락상 관계를 추정해 붙인 것이니 실제 호칭이 다르면 수정하세요.
+s0-cb337055,main,E001,팀장,일정 지연 양해,dev,A,1,eval-20261124-rules1124-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24,recommended,True,1,,,원문에 없던 '양해 부탁드립니다' 문장을 추가했습니다. 지연 사실을 언급하고 싶지 않다면 이 문장은 빼 주세요.
+s0-ccbd166f,main,E001,팀장,일정 지연 양해,dev,B,1,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-ccbd166f,main,E001,팀장,일정 지연 양해,dev,C,1,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-ccbd166f,main,E001,팀장,일정 지연 양해,dev,C,2,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,상황이 '일정 지연 양해'인데 원문에는 양해를 구하는 표현이 없습니다. 필요하면 '늦어져 죄송합니다' 같은 말을 직접 덧붙여 주세요.
+s0-ccbd166f,main,E001,팀장,일정 지연 양해,dev,C,3,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-ccbd166f,main,E001,팀장,일정 지연 양해,dev,D,1,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-ccbd166f,main,E001,팀장,일정 지연 양해,dev,D,2,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-ccbd166f,main,E001,팀장,일정 지연 양해,dev,D,3,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-ccbd166f,main,E001,팀장,일정 지연 양해,dev,C,1,eval-20261124-rules1124-2-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-ccbd166f,main,E001,팀장,일정 지연 양해,dev,C,2,eval-20261124-rules1124-2-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-ccbd166f,main,E001,팀장,일정 지연 양해,dev,C,3,eval-20261124-rules1124-2-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-ccbd166f,main,E001,팀장,일정 지연 양해,dev,D,1,eval-20261124-rules1124-2-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-ccbd166f,main,E001,팀장,일정 지연 양해,dev,D,2,eval-20261124-rules1124-2-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-ccbd166f,main,E001,팀장,일정 지연 양해,dev,D,3,eval-20261124-rules1124-2-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-ccbd166f,main,E001,팀장,일정 지연 양해,dev,B,1,eval-20261124-rules1124-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24,recommended,True,1,,,상황이 '일정 지연 양해'인데 원문에 양해를 구하는 표현이 없습니다. 필요하면 '늦어져 죄송합니다' 같은 말을 직접 덧붙여 주세요.
+s0-ccbd166f,main,E001,팀장,일정 지연 양해,dev,B,2,eval-20261124-rules1124-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24,recommended,True,1,,,상황이 '일정 지연 양해'인데 원문에는 사과나 양해를 구하는 말이 없습니다. 필요하면 '늦어져 죄송합니다' 같은 문장을 직접 덧붙여 주세요.
+s0-ccbd166f,main,E001,팀장,일정 지연 양해,dev,B,3,eval-20261124-rules1124-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24,recommended,True,1,,,상황이 '일정 지연 양해'인데 원문에 양해를 구하는 표현이 없습니다. 필요하면 '늦어져 죄송합니다' 같은 말을 직접 덧붙여 주세요.
+s0-ccbd166f,main,E001,팀장,일정 지연 양해,dev,C,1,eval-20261124-rules1124-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24,recommended,True,1,,,
+s0-ccbd166f,main,E001,팀장,일정 지연 양해,dev,C,2,eval-20261124-rules1124-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24,recommended,True,1,,,상황이 '일정 지연 양해'인데 원문에 양해를 구하는 표현이 없습니다. 사과나 양해 문구가 필요하면 직접 덧붙여 주세요.
+s0-ccbd166f,main,E001,팀장,일정 지연 양해,dev,C,3,eval-20261124-rules1124-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24,recommended,True,1,,,
+s0-ccbd166f,main,E001,팀장,일정 지연 양해,dev,D,1,eval-20261124-rules1124-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24,recommended,True,1,,,상황이 '일정 지연 양해'인데 원문에 양해를 구하는 표현이 없습니다. 필요하면 '늦어져 죄송합니다' 같은 말을 직접 덧붙여 주세요.
+s0-ccbd166f,main,E001,팀장,일정 지연 양해,dev,D,2,eval-20261124-rules1124-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24,recommended,True,1,,,
+s0-ccbd166f,main,E001,팀장,일정 지연 양해,dev,D,3,eval-20261124-rules1124-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24,recommended,True,1,,,상황이 '일정 지연 양해'인데 원문에 양해를 구하는 표현이 없습니다. 지연에 대한 사과가 필요하면 직접 덧붙여 주세요.
+s0-ccbd166f,main,E001,팀장,일정 지연 양해,dev,B,1,eval-v3-bc-repeat2.csv,claude-opus-5-5,rewrite-v3,,recommended,True,1,,,상황이 '일정 지연 양해'인데 원문에 양해를 구하는 표현이 없습니다. 필요하면 '늦어져 죄송합니다' 같은 말을 직접 덧붙여 주세요.
+s0-ccbd166f,main,E001,팀장,일정 지연 양해,dev,C,1,eval-v3-bc-repeat2.csv,claude-opus-5-5,rewrite-v3,,recommended,True,1,,,상황이 '일정 지연 양해'인데 원문에 양해를 구하는 표현이 없어 추가하지 않았습니다. 필요하면 '늦어져 죄송합니다' 같은 말을 직접 덧붙여 주세요.
+s0-ccbd166f,main,E001,팀장,일정 지연 양해,dev,C,2,eval-v3-bc-repeat2.csv,claude-opus-5-5,rewrite-v3,,recommended,True,1,,,상황이 '일정 지연 양해'인데 원문에 양해를 구하는 표현이 없습니다. 필요하면 '늦어져 죄송합니다' 같은 말을 직접 덧붙여 주세요.
+s0-ccbd166f,main,E001,팀장,일정 지연 양해,dev,D,1,eval-v3-d-repeat2.csv,claude-opus-5-5,rewrite-v3,,recommended,True,1,,,상황이 '일정 지연 양해'인데 원문에는 사과나 양해를 구하는 표현이 없습니다. 필요하면 '늦어져 죄송합니다' 같은 문장을 직접 덧붙여 주세요.
+s0-ccbd166f,main,E001,팀장,일정 지연 양해,dev,D,2,eval-v3-d-repeat2.csv,claude-opus-5-5,rewrite-v3,,recommended,True,1,,,원문에 지연에 대한 사과나 양해 요청이 없어 넣지 않았습니다. 필요하면 '늦어져 죄송합니다' 같은 말을 직접 덧붙여 주세요.
+s0-ccbd166f,main,E001,팀장,일정 지연 양해,dev,C,1,eval-week2-abc-anthropic.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,
+s0-ccbd166f,main,E001,팀장,일정 지연 양해,dev,D,1,eval-week3-abcd-anthropic-run2.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,상황이 '일정 지연 양해'로 되어 있지만 원문에 사과나 양해 표현이 없어 추가하지 않았습니다. 필요하면 '늦어져 죄송합니다' 같은 문장을 직접 덧붙여 주세요. | 약속 표현 '보내드릴게요'를 격식체 '보내드리겠습니다'로 바꿨습니다. 의미는 같지만 원래 표현을 그대로 쓰려면 되돌려 주세요.
+s0-ccbd166f,main,E001,팀장,일정 지연 양해,dev,D,1,eval-week3-abcd-anthropic.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,상황이 '일정 지연 양해'로 되어 있지만 원문에 사과나 양해 표현이 없어 새로 넣지 않았습니다. 필요하면 '늦어져 죄송합니다' 같은 문구를 직접 추가해 주세요. | '보내드릴게요'를 격식체 '보내드리겠습니다'로 바꿨습니다. 약속 내용은 같지만 표현이 정확히 그대로여야 한다면 원래 문구를 써 주세요. | 무엇을 보내는지 원문에 없어 대상을 밝히지 않았습니다.
+s0-ccbd166f,main,E001,팀장,일정 지연 양해,dev,C,2,eval-week3-abcd-repeat3.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,상황이 '일정 지연 양해'인데 원문에 사과나 양해를 구하는 표현이 없습니다. 사실을 바꾸지 않으려고 넣지 않았습니다. 필요하면 '늦어져 죄송합니다' 같은 문장을 직접 덧붙여 주세요. | 보존 항목인 '보내드릴게요'를 같은 의미의 높임 표현 '보내드리겠습니다'로 바꿨습니다. 원래 표현을 그대로 쓰고 싶으시면 되돌려 주세요.
+s0-ccbd166f,main,E001,팀장,일정 지연 양해,dev,D,1,eval-week3-abcd-repeat3.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,상황이 '일정 지연 양해'인데 원문에 양해를 구하는 표현이 없습니다. 필요하면 '늦어져 죄송합니다' 같은 문구를 직접 덧붙여 주세요.
+s0-ccbd166f,main,E001,팀장,일정 지연 양해,dev,D,2,eval-week3-abcd-repeat3.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,"'보내드릴게요'를 '보내드리겠습니다'로 바꿨습니다. 약속의 의미는 같지만, 원래 표현을 꼭 유지해야 한다면 되돌려 주세요. | 상황이 '일정 지연 양해'로 되어 있지만 원문에 사과나 지연 사유가 없어 추가하지 않았습니다. 필요하면 직접 덧붙여 주세요."
+s0-ccbd166f,main,E001,팀장,일정 지연 양해,dev,D,3,eval-week3-abcd-repeat3.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,상황이 '일정 지연 양해'로 지정되어 있지만 원문에는 사과나 양해 요청 표현이 없어 그대로 두었습니다. 필요하면 '늦어져 죄송합니다' 같은 문장을 직접 추가해 주세요. | 약속 표현 '보내드릴게요'를 의미가 같은 '보내드리겠습니다'로 격식만 높였습니다.
+s0-ccbd166f,main,E001,팀장,일정 지연 양해,dev,C,2,eval-week3-bcd-v2-repeat2.csv,claude-opus-5-5,rewrite-v2,,recommended,True,1,,,상황이 '일정 지연 양해'로 되어 있지만 원문에는 지연 사실이나 사과 표현이 없어 추가하지 않았습니다. 필요하면 '늦어져 죄송합니다' 같은 문장을 직접 덧붙여 주세요.
+s0-ccbd166f,main,E001,팀장,일정 지연 양해,dev,D,1,eval-week3-bcd-v2-repeat2.csv,claude-opus-5-5,rewrite-v2,,recommended,True,1,,,상황이 '일정 지연 양해'인데 원문에는 사과나 양해를 구하는 표현이 없습니다. 필요하면 '늦어져 죄송합니다' 같은 문장을 직접 덧붙여 주세요.
+s0-ccbd166f,main,E001,팀장,일정 지연 양해,dev,D,2,eval-week3-bcd-v2-repeat2.csv,claude-opus-5-5,rewrite-v2,,recommended,True,1,,,상황이 '일정 지연 양해'라면 늦어진 데 대한 사과 문장(예: '늦어져 죄송합니다')을 직접 덧붙일지 검토해 주세요. 원문에 없는 내용이라 임의로 넣지 않았습니다. | 약속 표현 '보내드릴게요'를 격식에 맞춰 '보내드리겠습니다'로 바꿨습니다. 약속의 의미는 같습니다.
+s0-cde649cd,main,E014,동생,거절,dev,A,1,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,상대가 친구 등 가까운 사이라면 반말로 바꿔 보내도 자연스럽습니다.
+s0-ce374ab9,main,E006,팀장,사과,dev,B,1,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-ce374ab9,main,E006,팀장,사과,dev,B,2,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-ce374ab9,main,E006,팀장,사과,dev,B,3,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-ce374ab9,main,E006,팀장,사과,dev,C,2,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-ce374ab9,main,E006,팀장,사과,dev,C,3,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-ce374ab9,main,E006,팀장,사과,dev,D,2,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-ce374ab9,main,E006,팀장,사과,dev,D,3,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-cf3e248a,main,E003,동생,부탁,dev,C,2,eval-week3-abcd-repeat3.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,'잠깐만 쓰면 돼'는 원문에 없는 내용이에요. 사실과 다르면 빼고 '토요일 오전에 차 좀 빌려줄 수 있어?'만 보내세요.
+s0-d06bbfe1,main,E004,동기,사과,dev,B,1,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-d06bbfe1,main,E004,동기,사과,dev,B,2,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-d06bbfe1,main,E004,동기,사과,dev,B,3,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-d06bbfe1,main,E004,동기,사과,dev,D,1,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,사적인 자리에서는 편한 말투를 쓰기로 했다는 맥락이 있습니다. 사적인 메시지라면 반말('어제 내가 좀 예민했던 것 같아. 미안해.')도 고려해 보세요. | 호칭은 원문에 없어 넣지 않았습니다. 필요하면 '파트장님' 등은 직접 확인 후 덧붙여 주세요.
+s0-d06bbfe1,main,E004,동기,사과,dev,C,3,eval-20261124-rules1124-2-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,최근 메시지에서 상대를 '파트장님'으로 부르며 업무 존댓말을 쓰셨습니다. 회사 채널로 보낸다면 '미안합니다'나 '죄송합니다'처럼 더 격식 있게 쓸지 확인해 보세요.
+s0-d06bbfe1,main,E004,동기,사과,dev,D,2,eval-20261124-rules1124-2-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,"설정에 호칭이 없어 호칭을 넣지 않았습니다. 최근 업무상으로는 '파트장님'이라고 부르셨으니, 필요하면 직접 덧붙여 주세요. | 사적으로는 편한 말투를 쓰기로 하셨다면 '어제는 내가 좀 예민했던 것 같아. 미안해.'처럼 반말로 보내셔도 됩니다."
+s0-d06bbfe1,main,E004,동기,사과,dev,D,3,eval-20261124-rules1124-2-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,"설정에 호칭이 없어 호칭을 넣지 않았습니다. 최근 '파트장님'으로 부르신 기록이 있으니, 공식적인 자리라면 호칭을 직접 덧붙여 주세요. | 사적으로는 편한 말투를 쓰기로 하셨다면 반말('어제는 내가 좀 예민했던 것 같아. 미안해.')이 더 자연스러울 수 있습니다."
+s0-d06bbfe1,main,E004,동기,사과,dev,B,1,eval-20261124-rules1124-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24,recommended,True,1,,,
+s0-d06bbfe1,main,E004,동기,사과,dev,B,3,eval-20261124-rules1124-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24,recommended,True,1,,,
+s0-d06bbfe1,main,E004,동기,사과,dev,C,1,eval-20261124-rules1124-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24,recommended,True,1,,,최근 상대가 파트장이 된 것으로 보입니다(10/21 '서연 파트장님' 사용). 회사 맥락이라면 존댓말 수준이나 호칭을 직접 확인해 주세요
+s0-d06bbfe1,main,E004,동기,사과,dev,C,3,eval-20261124-rules1124-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24,recommended,True,1,,,최근 예시에서 회사에서는 '파트장님' 호칭과 존댓말을 쓰신 것으로 보입니다. 업무 채널이라면 '죄송해요'나 호칭 추가를 고려해 보세요.
+s0-d06bbfe1,main,E004,동기,사과,dev,D,1,eval-20261124-rules1124-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24,recommended,True,1,,,"설정에 호칭이 없어 호칭을 넣지 않았습니다. 최근 업무 메시지에서는 '서연 파트장님'이라고 부르셨으니, 필요하면 직접 덧붙여 주세요. | 사적으로는 편한 말투를 쓰기로 하셨다면 반말('어제 내가 좀 예민했던 것 같아. 미안해.')이 더 자연스러울 수 있습니다."
+s0-d06bbfe1,main,E004,동기,사과,dev,D,2,eval-20261124-rules1124-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24,recommended,True,1,,,"설정에 호칭이 없어 호칭을 넣지 않았습니다. 업무 자리에서는 '파트장님'이라고 부르는 맥락이 있으니, 필요하면 직접 덧붙여 주세요. | 사적인 자리라면 반말('어제는 내가 좀 예민했던 것 같아. 미안해.')이 더 자연스러울 수 있습니다."
+s0-d06bbfe1,main,E004,동기,사과,dev,D,3,eval-20261124-rules1124-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24,recommended,True,1,,,설정에 호칭이 없어 호칭을 넣지 않았습니다. 최근 대화에서는 '파트장님'으로 부르셨으니 필요하면 직접 덧붙여 주세요. | 사적으로는 편한 말투를 쓰기로 했다면 '어제 내가 좀 예민했던 것 같아. 미안해.'처럼 반말로 보내는 것도 고려해 보세요.
+s0-d06bbfe1,main,E004,동기,사과,dev,B,1,eval-v3-bc-repeat2.csv,claude-opus-5-5,rewrite-v3,,recommended,True,1,,,
+s0-d06bbfe1,main,E004,동기,사과,dev,D,2,eval-v3-d-repeat2.csv,claude-opus-5-5,rewrite-v3,,recommended,True,1,,,최근 회사에서는 이 상대에게 '파트장님'이라는 호칭과 존댓말을 쓰신 기록이 있습니다. 업무 채널로 보내는 메시지라면 호칭을 붙일지 직접 정해 주세요.
+s0-d06bbfe1,main,E004,동기,사과,dev,B,1,eval-week2-abc-anthropic.csv,claude-opus-5-5,rewrite-v1,,recommended,True,2,,,
+s0-d06bbfe1,main,E004,동기,사과,dev,C,1,eval-week2-abc-anthropic.csv,claude-opus-5-5,rewrite-v1,,recommended,True,2,,,
+s0-d06bbfe1,main,E004,동기,사과,dev,B,1,eval-week3-abcd-anthropic-run2.csv,claude-opus-5-5,rewrite-v1,,recommended,True,2,,원문에 없는 person '서연 씨' 이(가) 추가되었습니다.,상대 이름 호칭(예: '서연 씨')을 붙이고 싶다면 직접 추가해 주세요.
+s0-d06bbfe1,main,E004,동기,사과,dev,C,1,eval-week3-abcd-anthropic-run2.csv,claude-opus-5-5,rewrite-v1,,recommended,True,2,,원문에 없는 person '파트장님' 이(가) 추가되었습니다.,호칭이 필요하면 평소 이서연 님을 부르는 방식으로 직접 덧붙여 주세요.
+s0-d06bbfe1,main,E004,동기,사과,dev,C,1,eval-week3-abcd-anthropic.csv,claude-opus-5-5,rewrite-v1,,recommended,True,2,,원문에 없는 person '파트장님' 이(가) 추가되었습니다.,최근 회사에서는 이서연 님께 존댓말을 쓰신 것으로 보여 존댓말을 유지했습니다. 호칭을 붙이려면 직접 넣어 주세요.
+s0-d06bbfe1,main,E004,동기,사과,dev,C,2,eval-week3-abcd-repeat3.csv,claude-opus-5-5,rewrite-v1,,recommended,True,2,,원문에 없는 person '파트장님' 이(가) 추가되었습니다.,이전 버전의 '파트장님' 직함은 원문에 없어 뺐습니다. 호칭이 필요하면 직접 넣어 주세요.
+s0-d06bbfe1,main,E004,동기,사과,dev,C,3,eval-week3-abcd-repeat3.csv,claude-opus-5-5,rewrite-v1,,recommended,True,2,,원문에 없는 person '파트장님' 이(가) 추가되었습니다.,"문체 예시를 보면 회사에서는 '서연 파트장님'처럼 호칭과 존댓말을 쓰셨습니다. 원문에 없는 호칭은 넣지 않았으니, 필요하면 직접 덧붙여 주세요."
+s0-d06bbfe1,main,E004,동기,사과,dev,D,3,eval-week3-abcd-repeat3.csv,claude-opus-5-5,rewrite-v1,,recommended,True,2,,원문에 없는 person '파트장님' 이(가) 추가되었습니다.,호칭은 넣지 않았습니다. 상대를 부르는 말이 필요하면 직접 덧붙여 주세요.
+s0-d06bbfe1,main,E004,동기,사과,dev,B,1,eval-week3-bcd-v2-repeat2.csv,claude-opus-5-5,rewrite-v2,,recommended,True,1,,,설정에 호칭이 없어 이름(예: '서연 씨')은 넣지 않았습니다. 필요하면 직접 추가하세요.
+s0-d1db88b2,main,E003,동생,부탁,dev,C,1,eval-week3-abcd-anthropic-run2.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,
+s0-d1db88b2,main,E003,동생,부탁,dev,D,1,eval-week3-abcd-repeat3.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,차를 쓰는 이유나 시간은 원문에 없어서 넣지 않았어요. 필요하면 직접 덧붙여 주세요.
+s0-d1f72256,main,E011,동기,부탁,dev,A,1,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,2,,원문에 없는 person '그날 이사' 이(가) 추가되었습니다.,
+s0-d50decf7,main,E003,동생,부탁,dev,C,1,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-d50decf7,main,E003,동생,부탁,dev,C,2,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-d50decf7,main,E003,동생,부탁,dev,C,3,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-d50decf7,main,E003,동생,부탁,dev,D,1,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-d50decf7,main,E003,동생,부탁,dev,D,3,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-d50decf7,main,E003,동생,부탁,dev,C,1,eval-20261124-rules1124-2-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-d50decf7,main,E003,동생,부탁,dev,C,3,eval-20261124-rules1124-2-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-d50decf7,main,E003,동생,부탁,dev,D,1,eval-20261124-rules1124-2-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-d50decf7,main,E003,동생,부탁,dev,D,3,eval-20261124-rules1124-2-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-d50decf7,main,E003,동생,부탁,dev,C,1,eval-20261124-rules1124-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24,recommended,True,1,,,
+s0-d50decf7,main,E003,동생,부탁,dev,C,3,eval-20261124-rules1124-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24,recommended,True,1,,,
+s0-d50decf7,main,E003,동생,부탁,dev,D,2,eval-20261124-rules1124-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24,recommended,True,1,,,
+s0-d50decf7,main,E003,동생,부탁,dev,C,1,eval-v3-bc-repeat2.csv,claude-opus-5-5,rewrite-v3,,recommended,True,1,,,
+s0-d50decf7,main,E003,동생,부탁,dev,C,2,eval-v3-bc-repeat2.csv,claude-opus-5-5,rewrite-v3,,recommended,True,1,,,
+s0-d50decf7,main,E003,동생,부탁,dev,D,1,eval-v3-d-repeat2.csv,claude-opus-5-5,rewrite-v3,,recommended,True,1,,,토요일은 어머니 생신 파티(저녁)와 같은 날입니다. 그 일정과 관련된 부탁이라면 직접 덧붙여 주세요.
+s0-d50decf7,main,E003,동생,부탁,dev,D,2,eval-v3-d-repeat2.csv,claude-opus-5-5,rewrite-v3,,recommended,True,1,,,이번 토요일이라면 저녁에 어머니 생신 파티가 있는 날과 같은 날입니다. 그 일정과 관련된 거라면 직접 덧붙여 주세요.
+s0-d5481639,main,E006,팀장,사과,dev,C,1,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-d5eeadcb,main,E001,팀장,일정 지연 양해,dev,B,1,eval-20261108-sonnet55-AB.csv,claude-sonnet-5-5,rewrite-v1,,recommended,True,1,,,
+s0-d5eeadcb,main,E001,팀장,일정 지연 양해,dev,C,1,eval-week3-abcd-anthropic.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,"격식 5/5 설정에 비해 '보내드릴게요'는 다소 부드러운 표현입니다. 보존 항목이라 유지했으며, 필요하면 '보내드리겠습니다'로 직접 바꿔 보내셔도 좋습니다. | 상황이 '일정 지연 양해'이지만 원문에 사과나 지연 사유가 없어 새로 추가하지 않았습니다. 필요하면 직접 덧붙여 주세요."
+s0-d5eeadcb,main,E001,팀장,일정 지연 양해,dev,C,1,eval-week3-abcd-repeat3.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,"격식 5/5 설정에 비해 '보내드릴게요'는 다소 부드러운 표현입니다. 보존 항목이라 유지했지만, 필요하면 '보내드리겠습니다'로 바꾸는 것도 고려해 보세요. | 상황이 '일정 지연 양해'이지만 원문에 사과나 지연 사유가 없어 추가하지 않았습니다. 필요하면 직접 덧붙여 주세요."
+s0-d5eeadcb,main,E001,팀장,일정 지연 양해,dev,B,1,eval-week3-bcd-v2-repeat2.csv,claude-opus-5-5,rewrite-v2,,recommended,True,1,,,상황이 '일정 지연 양해'인데 원문에는 지연을 양해 구하는 표현이 없습니다. 지연 사실을 알리거나 양해를 구하려면 직접 문장을 덧붙여 주세요(예: '늦어져 죄송합니다').
+s0-d666211d,main,E001,팀장,일정 지연 양해,dev,A,2,eval-20261124-rules1124-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24,recommended,True,1,,,원문에 없던 사과 문장('조금 늦어져 죄송합니다')을 추가했습니다. 지연을 언급하고 싶지 않다면 이 문장은 빼고 보내세요.
+s0-d6f16d54,main,E014,동생,거절,dev,A,2,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,원문의 '될 것 같다'는 표현은 '안 될 것 같아요'로 유지했습니다. '다음 주 일요일이면 가능'은 원문대로 단정형으로 두었습니다
+s0-d96baaf9,main,E002,팀장,거절,dev,B,1,eval-20261108-sonnet55-AB.csv,claude-sonnet-5-5,rewrite-v1,,recommended,True,1,,,
+s0-d9a8fb25,main,E003,동생,부탁,dev,A,1,eval-20261108-sonnet55-AB.csv,claude-sonnet-5-5,rewrite-v1,,recommended,True,1,,,
+s0-d9e9de03,main,E001,팀장,일정 지연 양해,dev,A,1,eval-20261108-opus55-AB.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,
+s0-d9e9de03,main,E001,팀장,일정 지연 양해,dev,A,1,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-d9e9de03,main,E001,팀장,일정 지연 양해,dev,A,1,eval-20261124-rules1124-2-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,상황이 '일정 지연 양해'이지만 원문에 양해를 구하는 표현이 없습니다. 필요하면 '늦어져 죄송합니다' 같은 말을 직접 덧붙여 주세요.
+s0-d9e9de03,main,E001,팀장,일정 지연 양해,dev,A,2,eval-20261124-rules1124-2-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,상황이 '일정 지연 양해'인데 원문에 양해를 구하는 표현이 없습니다. 필요하면 '늦어져서 죄송합니다' 같은 말을 직접 덧붙여 주세요.
+s0-da40825d,main,E020,친구,부탁,dev,A,2,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-da4088fe,main,E007,팀장,부탁,dev,B,2,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-da896b9f,main,E001,팀장,일정 지연 양해,dev,A,2,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,상황이 '일정 지연 양해'인데 원문에 양해를 구하는 표현이 없습니다. 필요하면 '늦어져 죄송합니다' 같은 문장을 직접 덧붙여 주세요.
+s0-da896b9f,main,E001,팀장,일정 지연 양해,dev,A,3,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,상황이 '일정 지연 양해'인데 원문에는 사과나 양해를 구하는 표현이 없습니다. 필요하면 '늦어져 죄송합니다' 같은 문장을 직접 덧붙여 주세요.
+s0-da896b9f,main,E001,팀장,일정 지연 양해,dev,A,3,eval-20261124-rules1124-2-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,상황이 '일정 지연 양해'인데 원문에는 사과나 양해를 구하는 표현이 없습니다. 필요하면 '늦어져서 죄송합니다' 같은 문장을 직접 덧붙여 주세요.
+s0-da896b9f,main,E001,팀장,일정 지연 양해,dev,A,3,eval-week3-abcd-repeat3.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,상황이 '일정 지연 양해'라면 늦어진 데 대한 사과 문구('늦어져서 죄송합니다' 등)를 직접 덧붙일지 확인해 주세요.
+s0-db660854,main,E003,동생,부탁,dev,C,2,eval-week3-bcd-v2-repeat2.csv,claude-opus-5-5,rewrite-v2,,recommended,True,1,,,'잠깐만 쓸게'는 원문에 없는 내용이라 사용 시간이 길다면 빼고 보내세요. 원문 그대로('토요일 오전에 차 좀 빌려줄 수 있어?')도 이미 상대와 말투에 잘 맞습니다.
+s0-de10c8dd,main,E020,친구,부탁,dev,C,2,eval-20261124-dev16-recheck-E011-E014-E020.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.3,recommended,True,1,,,
+s0-e0c5c232,main,E015,동생,사과,dev,A,2,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,원문이 반말이라 반말 어조를 유지했습니다. 상대가 윗사람이라면 존댓말로 바꿔 주세요.
+s0-e16f67ec,main,E003,동생,부탁,dev,C,2,eval-20261124-rules1124-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24,recommended,True,1,,,
+s0-e3d6895f,main,E020,친구,부탁,dev,A,1,eval-20261124-dev16-recheck-E011-E014-E020.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.3,recommended,True,1,,,
+s0-e5548d63,main,E014,동생,거절,dev,C,2,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-e5548d63,main,E014,동생,거절,dev,C,1,eval-20261124-dev16-recheck-E011-E014-E020.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.3,recommended,True,1,,,
+s0-e66e7dd6,main,E016,동생,일정 조율,dev,B,3,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,2026년 11월 1일은 일요일입니다. 요일은 맞습니다.
+s0-e8b01231,main,E002,팀장,거절,dev,C,1,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-e8b01231,main,E002,팀장,거절,dev,C,2,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-e8b01231,main,E002,팀장,거절,dev,C,3,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-e8b01231,main,E002,팀장,거절,dev,D,2,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,"이번 주 금요일은 지현 팀장님의 고객사 미팅이 잡혀 있는 날입니다. 그 일정과 관련된 내용이라면 직접 덧붙여 주세요. | 어제도 같은 날짜(이번 주 금요일 불가, 다음 주 수요일까지 가능)를 전달하신 기록이 있습니다. 같은 건이라면 반복 전달인지 확인해 주세요."
+s0-e8b01231,main,E002,팀장,거절,dev,D,3,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,이번 주 금요일은 지현 팀장님의 고객사 미팅이 잡혀 있는 날입니다. 그 일정과 관련된 내용이라면 직접 덧붙여 주세요. | 이번 주 금요일·다음 주 수요일은 대시보드 개편 작업 일정으로 이전에 말씀하신 날짜와 같습니다. 같은 건이라면 무엇에 대한 일정인지 직접 밝혀 주시면 더 명확합니다.
+s0-e8b01231,main,E002,팀장,거절,dev,C,1,eval-20261124-rules1124-2-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-e8b01231,main,E002,팀장,거절,dev,C,2,eval-20261124-rules1124-2-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-e8b01231,main,E002,팀장,거절,dev,C,3,eval-20261124-rules1124-2-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-e8b01231,main,E002,팀장,거절,dev,D,1,eval-20261124-rules1124-2-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,이번 주 금요일은 팀장님이 고객사 미팅에 참석하시는 날로 기록되어 있습니다. 그 일정과 관련된 이야기라면 직접 덧붙여 주세요. | 이번 주 금요일과 다음 주 수요일은 이전에 대시보드 개편 작업 일정으로 말씀하셨던 날짜와 같습니다. 같은 건이라면 무엇에 대한 일정인지 직접 덧붙이시면 더 분명해집니다.
+s0-e8b01231,main,E002,팀장,거절,dev,D,2,eval-20261124-rules1124-2-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,이번 주 금요일은 박지현 팀장님의 고객사 미팅이 잡혀 있는 날입니다. 이와 관련된 내용이라면 직접 덧붙여 주세요. | 어제 대시보드 개편 일정으로 같은 내용을 이미 말씀하신 기록이 있습니다. 같은 건이라면 앞선 대화를 이어 가는 표현을 덧붙일지 확인해 주세요.
+s0-e8b01231,main,E002,팀장,거절,dev,D,3,eval-20261124-rules1124-2-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,"이번 주 금요일은 지현 팀장님의 고객사 미팅이 잡혀 있는 날입니다. 그 일정과 관련된 이야기라면 직접 덧붙여 주세요. | 어제 이 일정 문제로 이야기가 오갔고, 팀장님이 오후에 다시 얘기하자고 하셨습니다. 그 대화의 후속 메시지라면 맥락을 직접 덧붙여 주세요."
+s0-e8b01231,main,E002,팀장,거절,dev,C,1,eval-20261124-rules1124-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24,recommended,True,1,,,
+s0-e8b01231,main,E002,팀장,거절,dev,C,2,eval-20261124-rules1124-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24,recommended,True,1,,,
+s0-e8b01231,main,E002,팀장,거절,dev,C,3,eval-20261124-rules1124-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24,recommended,True,1,,,
+s0-e8b01231,main,E002,팀장,거절,dev,D,1,eval-20261124-rules1124-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24,recommended,True,1,,,이번 주 금요일은 팀장님의 고객사 미팅이 잡힌 날로 기록되어 있습니다. 관련된 내용이라면 직접 덧붙여 주세요. | 어제 대시보드 개편 일정으로 비슷한 얘기를 나누신 기록이 있습니다. 같은 건이라면 그 맥락을 직접 덧붙여 주세요.
+s0-e8b01231,main,E002,팀장,거절,dev,D,2,eval-20261124-rules1124-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24,recommended,True,1,,,이번 주 금요일은 지현 팀장님의 고객사 미팅이 잡힌 날입니다. 그 일정과 관련된 거라면 직접 덧붙여 주세요. | 어제도 같은 내용(이번 주 금요일 어렵고 다음 주 수요일까지 가능)을 보내셨습니다. 다시 확인드리는 메시지라면 그 점을 밝혀 주셔도 좋습니다.
+s0-e8b01231,main,E002,팀장,거절,dev,D,3,eval-20261124-rules1124-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24,recommended,True,1,,,"이번 주 금요일은 팀장님의 고객사 미팅이 잡혀 있는 날입니다. 그 일정과 관련된 내용이라면 직접 덧붙여 주세요. | 어제도 대시보드 개편 작업에 대해 같은 내용(이번 주 금요일 어려움, 다음 주 수요일까지 가능)을 전한 기록이 있습니다. 같은 건을 다시 말하는 거라면 그 점을 직접 밝혀 주세요."
+s0-e8b01231,main,E002,팀장,거절,dev,C,1,eval-v3-bc-repeat2.csv,claude-opus-5-5,rewrite-v3,,recommended,True,1,,,
+s0-e8b01231,main,E002,팀장,거절,dev,C,2,eval-v3-bc-repeat2.csv,claude-opus-5-5,rewrite-v3,,recommended,True,1,,,
+s0-e8b01231,main,E002,팀장,거절,dev,D,1,eval-v3-d-repeat2.csv,claude-opus-5-5,rewrite-v3,,recommended,True,1,,,이번 주 금요일은 고객사 미팅이 있다고 했던 날입니다. 그 일정 때문이라면 직접 덧붙여 주세요.
+s0-e8b01231,main,E002,팀장,거절,dev,D,2,eval-v3-d-repeat2.csv,claude-opus-5-5,rewrite-v3,,recommended,True,1,,,'이번 주 금요일'은 고객사 미팅이 잡힌 날과 같습니다. 그 일정 때문에 어렵다는 뜻이라면 직접 덧붙여 주세요.
+s0-e8b01231,main,E002,팀장,거절,dev,C,1,eval-week2-abc-anthropic.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,
+s0-e8b01231,main,E002,팀장,거절,dev,C,1,eval-week3-abcd-anthropic-run2.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,
+s0-e8b01231,main,E002,팀장,거절,dev,D,1,eval-week3-abcd-anthropic-run2.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,'다음 주 수요일까지'가 완료 기한인지 가능한 날짜 범위인지 상대가 헷갈리지 않을지 확인해 주세요.
+s0-e8b01231,main,E002,팀장,거절,dev,C,1,eval-week3-abcd-anthropic.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,"'다음 주 수요일까지는 가능합니다'가 마감 일정을 말하는 건지, 가능한 날짜 범위를 말하는 건지 상대가 헷갈릴 수 있습니다. 필요하면 원래 뜻에 맞게 직접 보완해 주세요."
+s0-e8b01231,main,E002,팀장,거절,dev,D,1,eval-week3-abcd-anthropic.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,
+s0-e8b01231,main,E002,팀장,거절,dev,C,1,eval-week3-abcd-repeat3.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,
+s0-e8b01231,main,E002,팀장,거절,dev,C,2,eval-week3-abcd-repeat3.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,
+s0-e8b01231,main,E002,팀장,거절,dev,C,3,eval-week3-abcd-repeat3.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,
+s0-e8b01231,main,E002,팀장,거절,dev,D,1,eval-week3-abcd-repeat3.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,
+s0-e8b01231,main,E002,팀장,거절,dev,D,2,eval-week3-abcd-repeat3.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,무엇을 언제까지 하는 일정인지 원문에 없어 그대로 두었습니다. 팀장님이 맥락을 알기 어려우시면 대상 업무를 직접 덧붙여 주세요.
+s0-e8b01231,main,E002,팀장,거절,dev,D,3,eval-week3-abcd-repeat3.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,맥락에 있는 고객사 미팅과 대시보드 일정은 원문에 없어서 사유로 넣지 않았습니다. 사유를 밝히려면 직접 추가해 주세요.
+s0-e8b01231,main,E002,팀장,거절,dev,C,1,eval-week3-bcd-v2-repeat2.csv,claude-opus-5-5,rewrite-v2,,recommended,True,1,,,
+s0-e8b01231,main,E002,팀장,거절,dev,C,2,eval-week3-bcd-v2-repeat2.csv,claude-opus-5-5,rewrite-v2,,recommended,True,1,,,
+s0-e8b01231,main,E002,팀장,거절,dev,D,1,eval-week3-bcd-v2-repeat2.csv,claude-opus-5-5,rewrite-v2,,recommended,True,1,,,
+s0-e8b01231,main,E002,팀장,거절,dev,D,2,eval-week3-bcd-v2-repeat2.csv,claude-opus-5-5,rewrite-v2,,recommended,True,1,,,
+s0-ea19d831,main,E001,팀장,일정 지연 양해,dev,B,1,eval-20261108-opus55-AB.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,
+s0-ea19d831,main,E001,팀장,일정 지연 양해,dev,B,1,eval-week2-abc-anthropic.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,
+s0-ea19d831,main,E001,팀장,일정 지연 양해,dev,B,1,eval-week3-abcd-anthropic-run2.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,원문에는 사과 문구가 없었습니다. 상황에 맞춰 '일정이 늦어져 죄송합니다'를 추가했으니 필요 없으면 빼 주세요.
+s0-ea19d831,main,E001,팀장,일정 지연 양해,dev,B,1,eval-week3-abcd-repeat3.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,"원문에 없던 사과 문장('일정이 늦어져 죄송합니다')을 상황 설정에 맞춰 추가했습니다. 필요 없으면 빼고 보내셔도 됩니다. | 격식 5/5에 맞추려면 '보내드리겠습니다'가 더 자연스럽지만, 보존 항목이라 '보내드릴게요'를 그대로 두었습니다."
+s0-ea19d831,main,E001,팀장,일정 지연 양해,dev,B,2,eval-week3-abcd-repeat3.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,원문에 없던 사과 문장('일정이 늦어져 죄송합니다')을 추가했습니다. 지연 사실을 언급하고 싶지 않으시면 이 문장을 빼고 보내셔도 됩니다.
+s0-ea19d831,main,E001,팀장,일정 지연 양해,dev,B,3,eval-week3-abcd-repeat3.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,사과 문장('일정이 늦어져 죄송합니다')은 상황 설정에 맞춰 추가한 것입니다. 원문에 없던 문장이니 필요 없으면 빼고 보내셔도 됩니다.
+s0-ea19d831,main,E001,팀장,일정 지연 양해,dev,C,1,eval-week3-bcd-v2-repeat2.csv,claude-opus-5-5,rewrite-v2,,recommended,True,1,,,사과 문장은 원문이 아니라 상황 설정(일정 지연 양해)을 반영해 넣은 것입니다. 원치 않으면 빼 주세요. | 격식 5/5에 더 맞추려면 '보내드리겠습니다'로 바꾸는 것도 고려해 보세요.
+s0-eadfe74b,main,E008,팀장,일정 조율,dev,D,3,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-eb70da67,main,E012,동기,일정 조율,dev,B,2,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,"오늘이 목요일이라 '내일'도 금요일입니다. '내일은 안 되고 금요일은 된다'는 말이 서로 어긋나 보이니, 다음 주 금요일을 말하려던 건지 확인해 주세요."
+s0-ebba1c07,main,E005,친구,일정 조율,test,A,1,eval-20261124-rules1124-2-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,원문은 반말입니다. 가까운 사이라면 원래 말투를 유지해도 됩니다.
+s0-ebba1c07,main,E005,친구,일정 조율,test,A,2,eval-20261124-rules1124-2-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,가까운 사이라면 원문처럼 반말로 보내도 자연스럽습니다.
+s0-ebba1c07,main,E005,친구,일정 조율,test,A,3,eval-20261124-rules1124-2-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,상대와 편한 사이라면 원문처럼 반말을 그대로 써도 자연스럽습니다.
+s0-ebba1c07,main,E005,친구,일정 조율,test,A,1,eval-20261124-rules1124-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24,recommended,True,1,,,상대가 친한 사이라면 원문처럼 반말로 보내도 자연스럽습니다.
+s0-ebba1c07,main,E005,친구,일정 조율,test,A,2,eval-20261124-rules1124-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24,recommended,True,1,,,상대가 가까운 사이라면 원문처럼 반말로 보내도 자연스럽습니다.
+s0-ebba1c07,main,E005,친구,일정 조율,test,A,3,eval-20261124-rules1124-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24,recommended,True,1,,,상대와 편한 사이라면 원문처럼 반말로 보내도 자연스럽습니다.
+s0-ebba1c07,main,E005,친구,일정 조율,test,A,1,eval-week3-abcd-anthropic-run2.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,원문은 반말입니다. 친한 사이라면 '다음 달 둘째 주 토요일 저녁 어때?'를 그대로 써도 자연스럽습니다. | 정확한 날짜(예: ○일)가 정해져 있다면 함께 적어 주면 혼동을 줄일 수 있습니다.
+s0-ebe99e05,main,E004,동기,사과,dev,A,1,eval-20261108-sonnet55-AB.csv,claude-sonnet-5-5,rewrite-v1,,recommended,True,1,,,
+s0-eefa9481,main,E001,팀장,일정 지연 양해,dev,A,1,eval-week3-abcd-anthropic-run2.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,원문에 없던 사과 문장을 추가했습니다. 지연 사실을 언급하고 싶지 않다면 첫 문장을 빼고 원문 그대로 보내셔도 자연스럽습니다.
+s0-eefa9481,main,E001,팀장,일정 지연 양해,dev,A,1,eval-week3-abcd-repeat3.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,"원문에는 사과 표현이 없었으므로, 양해 문장이 필요 없다면 첫 문장을 빼고 보내셔도 됩니다."
+s0-f439f9bb,main,E004,동기,사과,dev,A,1,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-f439f9bb,main,E004,동기,사과,dev,A,2,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-f439f9bb,main,E004,동기,사과,dev,A,1,eval-20261124-rules1124-2-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-f439f9bb,main,E004,동기,사과,dev,A,3,eval-20261124-rules1124-2-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-f439f9bb,main,E004,동기,사과,dev,A,1,eval-20261124-rules1124-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24,recommended,True,1,,,
+s0-f439f9bb,main,E004,동기,사과,dev,A,2,eval-20261124-rules1124-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24,recommended,True,1,,,
+s0-f439f9bb,main,E004,동기,사과,dev,A,3,eval-20261124-rules1124-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24,recommended,True,1,,,
+s0-f4a3119f,main,E018,친구,거절,dev,B,1,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-f4c5d144,main,E012,동기,일정 조율,dev,A,2,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,"오늘이 목요일이라 '내일'도 금요일입니다. 내일은 안 된다면서 금요일을 제안하는 셈이라, 다음 주 금요일을 말하는 거라면 '다음 주 금요일'로 직접 고쳐 주세요."
+s0-f9ce48e0,main,E003,동생,부탁,dev,B,1,eval-20261108-opus55-AB.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,
+s0-f9ce48e0,main,E003,동생,부탁,dev,B,1,eval-week3-abcd-anthropic-run2.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,참고할 문체 예시가 없어 일반적인 가족 간 반말 말투로 다듬었습니다.
+s0-f9ce48e0,main,E003,동생,부탁,dev,B,1,eval-week3-abcd-anthropic.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,문체 예시가 없어 설정값만 보고 다듬었습니다. 평소 말투와 다르면 조정해 주세요.
+s0-f9ce48e0,main,E003,동생,부탁,dev,B,3,eval-week3-abcd-repeat3.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,이 상대에게 쓴 문체 예시가 없어서 설정값만 보고 다듬었어. 평소 말투와 다르면 조정해 줘.
+s0-fa0b51bd,main,E001,팀장,일정 지연 양해,dev,A,1,eval-week3-abcd-anthropic.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,원문에 없던 사과 문장('늦어져서 죄송합니다')을 추가했습니다. 지연에 대한 사과가 필요 없는 상황이라면 이 문장은 빼고 보내세요.
+s0-fcc61e91,main,E009,동기,일정 지연 양해,dev,B,3,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,'꼭'은 약속을 더 강하게 만드는 표현입니다. 4시를 확실히 지킬 수 없다면 빼 주세요
+s0-fd21fe17,main,E003,동생,부탁,dev,D,1,eval-week3-abcd-anthropic.csv,claude-opus-5-5,rewrite-v1,,recommended,True,1,,,"맥락상 같은 토요일(10/10) 저녁에 엄마 생신 모임이 있는데, 원문에 날짜가 없어 추가하지 않았음. 어느 토요일인지 상대가 헷갈릴 수 있으면 직접 확인해 주세요."
+s0-fd21fe17,main,E003,동생,부탁,dev,D,1,eval-week3-bcd-v2-repeat2.csv,claude-opus-5-5,rewrite-v2,,recommended,True,1,,,"설정에 호칭이 없어 '형' 등 호칭은 넣지 않았음. 필요하면 직접 추가하세요. | 맥락상 토요일 저녁에 어머니 생신 일정이 있는 것으로 보이니, 차를 오전에만 쓰는지 확인해 보세요."
+s0-fd700635,main,E009,동기,일정 지연 양해,dev,D,1,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,"사실 맥락상 API 문서 정리 기한이 10/23(금)이었습니다. 원문의 '오늘'(10/24)은 그 기한이 지난 날이니, 이미 늦어진 상황이라면 사과 내용을 직접 덧붙여 주세요. | 업무 관련 메시지이고 공식 자리에서는 존댓말을 쓰기로 했던 기록이 있습니다. 업무 채널로 보낸다면 존댓말과 다른 호칭(예: '파트장님')이 더 맞을 수 있으니 확인해 주세요."
+s0-fdb21b06,main,E011,동기,부탁,dev,C,1,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,개인적인 부탁이라 예전처럼 반말이 더 자연스러울 수 있어요. 회사 메신저인지 개인 메신저인지에 따라 말투를 골라 주세요.
+s0-fdfe7a3f,main,E007,팀장,부탁,dev,C,3,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-fe15cd47,main,E007,팀장,부탁,dev,D,2,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-fea9a716,main,E011,동기,부탁,dev,B,2,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,
+s0-ff86563a,main,E008,팀장,일정 조율,dev,B,3,eval-20261124-dev16-abcd-repeat3.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.2,recommended,True,1,,,오늘(11/3)이 화요일이라 '화요일'이 오늘을 뜻하는지 다음 주 화요일(11/10)을 뜻하는지 모호합니다. 11월 5일 전 리뷰라면 '오늘 오후나 내일(수요일) 오전'처럼 분명히 적는 것을 고려해 주세요.
+s0-ffbec135,main,E014,동생,거절,dev,C,3,eval-20261124-dev16-recheck-E011-E014-E020.csv,claude-opus-5-5,rewrite-v3,rules-2026-11-24.3,recommended,True,1,,,
