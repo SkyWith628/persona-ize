@@ -1,0 +1,21 @@
+{
+  "_comment": "중간 과제 학습 v1: KorNLI 1에폭 → KLUE-NLI 3에폭. 값은 bench/step5_klue_nli.py와 설계서의 학습 설정을 따른다. 명령줄 인자가 이 파일을 이긴다.",
+  "models": ["klue/roberta-base", "skt/A.X-Encoder-base", "beomi/KcELECTRA-base@v2022"],
+  "run_name": "intermediate-v1",
+  "stage1": true,
+  "stage2": true,
+  "stage1_epochs": 1,
+  "stage2_epochs": 3,
+  "batch": 32,
+  "eval_batch": 128,
+  "max_len": 128,
+  "lr": null,
+  "warmup": 0.06,
+  "weight_decay": 0.01,
+  "clip": 1.0,
+  "seed": 42,
+  "bucket_batches": 50,
+  "log_every": 100,
+  "eval_every": 2000,
+  "save_every": 5000
+}
