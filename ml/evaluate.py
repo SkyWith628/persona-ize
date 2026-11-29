@@ -9,7 +9,7 @@
 
 `--rule-passed`에 pair_id 목록(한 줄에 하나)을 주면 그 쌍들만으로 같은 숫자를 한 번 더 낸다.
 지금의 검증 규칙이 통과시킨 쌍을 넣어 "규칙이 놓친 위반을 모델이 잡는 비율"을 보는 자리다
-(목록을 만드는 스크립트는 아직 없다).
+(목록은 `rule_passed.py`가 만든다 — 호스트에서 돌리고, 결과가 데이터 파일 옆에 생긴다).
 
 실행 (저장소 맨 위에서):
     docker compose -f ml/docker-compose.yml run --rm train python evaluate.py --run judge-v1

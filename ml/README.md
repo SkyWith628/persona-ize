@@ -36,6 +36,7 @@ ml/
     finetuned.py                   학습한 모델로 판정 (`judge(원문, 고친 문장) → {라벨: 점수}`)
   train.py                         판정 모델 학습 (라벨 4개, 시드마다 한 번)
   evaluate.py                      판정 모델 평가 (검증 묶음에서 문턱을 맞추고 시험 묶음으로 잰다)
+  rule_passed.py                   서비스의 검증 규칙이 통과시킨 pair_id 목록 (호스트에서, 모델 호출 없음)
   configs/                         학습 설정
   artifacts/                       모델 파일, 학습 기록 (git이 무시)
 ```
@@ -48,7 +49,17 @@ ml/
 docker compose -f ml/docker-compose.yml run --rm train python train.py --config configs/judge-v1.json
 # 평가: 시드마다 문턱·위반 재현율·오탐률·라벨별·종류별 점수 → runs/judge-v1/eval.json
 docker compose -f ml/docker-compose.yml run --rm train python evaluate.py --run judge-v1
+
+# 규칙 통과 목록: 서비스의 검증 규칙(backend/app/ai/validation.py)을 쌍마다 돌린다. 호스트에서 돈다
+# (학습 컨테이너에는 backend/가 없다). 결과는 데이터 파일 옆 <이름>.rule-passed.txt / .json
+.venv/Scripts/python.exe ml/rule_passed.py --data artifacts/data/datagen-v1/synthetic-v1-seed42.jsonl
+# 그 목록의 쌍만으로 같은 숫자를 한 번 더 (eval.json의 test_rule_passed = 규칙이 놓친 위반을 잡는 비율)
+docker compose -f ml/docker-compose.yml run --rm train python evaluate.py --run judge-v1 \
+  --rule-passed artifacts/data/datagen-v1/synthetic-v1-seed42.rule-passed.txt
 ```
+
+규칙 통과 목록은 상대 설정 없이 만듭니다. 규칙이나 데이터 파일이 바뀌면 다시 만들고, 요약(`.json`)의
+규칙 버전과 데이터 해시로 어느 것에서 나온 목록인지 확인합니다.
 
 평가의 `warnings`를 먼저 봅니다. 정상 쌍이 적으면 오탐률 1%를 맞출 수 없어 문턱이 "검증 묶음에서
 오탐 0"인 값이 되고, 그때의 재현율은 설계서가 말한 숫자가 아닙니다(정상 쌍 100개에 오탐 1개가 1%입니다).
