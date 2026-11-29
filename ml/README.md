@@ -41,6 +41,29 @@ ml/
   artifacts/                       모델 파일, 학습 기록 (git이 무시)
 ```
 
+### 합성 쌍 만들기
+
+`python -m data.generate`가 묶음(초안) 하나에 호출 한 번으로 정상 쌍과 위반 쌍을 만듭니다. 설정은 둘입니다.
+
+| 설정 | 묶음 나누기 | 구성 | 쓰임 |
+|---|---|---|---|
+| `configs/datagen-v1.json` | 80 / 10 / 10 | 모든 묶음이 정상 1~2 + 위반 3~4 | 처음 500쌍(코드가 도는지 보는 용도) |
+| `configs/datagen-v2.json` | 62.5 / 12.5 / 25 | 학습 묶음은 v1과 같고, 검증·시험 묶음은 초안마다 정상 2 + 위반 1 | 본 데이터 |
+
+오탐률 1%를 재려면 정상 쌍이 많아야 해서 v2는 검증·시험 묶음을 정상 쌍 위주로 만듭니다(`group.by_split`).
+2,000묶음이면 시험 묶음이 정상 1,000 + 위반 500, 검증 묶음이 정상 500 + 위반 250입니다. 상황 틀을 나누는
+방식이 달라 **v1과 v2의 결과를 섞어 쓰지 않습니다**(v1의 학습 틀이 v2의 시험 틀일 수 있습니다).
+
+```bash
+# 계획만 보기 (모델 호출 없음). 컨테이너 안이든 호스트든 ml/ 에서
+python -m data.generate --provider anthropic --config configs/datagen-v2.json --groups 2000 --dry-run
+# 평가용 묶음만 먼저: 계획은 그대로 두고 검증·시험 묶음의 초안만 만든다. 옵션을 떼면 학습 묶음을 이어 만든다
+python -m data.generate --provider anthropic --config configs/datagen-v2.json --groups 2000 \
+  --only-splits validation,test --dry-run
+```
+
+실제 생성(`--dry-run` 없이)은 `--yes-spend`와 `--max-calls`가 있어야 돌고, 예산 승인 뒤에만 돌립니다.
+
 ### 판정 모델 학습과 평가
 
 ```bash

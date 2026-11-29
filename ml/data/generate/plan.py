@@ -6,6 +6,8 @@
   이미 만든 묶음을 다시 만들지 않는다.
 - 상황 틀은 묶음(train/validation/test)끼리 겹치지 않게 먼저 나눈다 (설계서 "묶음 나누기").
 - 종류별 건수는 묶음 안에서 맞춘다. 가장 적게 나온 종류부터 고른다.
+- 묶음마다 구성을 달리할 수 있다(`group.by_split`). 오탐률을 재는 검증·시험 묶음은 정상 쌍이 많아야
+  해서, 초안마다 정상 2 + 위반 1처럼 정상 쌍 위주로 만든다 (설계서 "시험 A").
 
 모델을 부르지 않는다. 난수는 `random.Random(문자열)`만 쓴다.
 """
@@ -24,6 +26,13 @@ from typing import Any
 from .taxonomy import FEATURES, LABELS, SUBTYPE_BY_KEY, SUBTYPES, VALUE_FEATURES, conflicts, labels_for
 
 SPLIT_NAMES: tuple[str, ...] = ("train", "validation", "test")
+# group.by_split.<묶음>에서 바꿀 수 있는 값. 나머지는 group의 값을 그대로 쓴다
+GROUP_OVERRIDE_KEYS: tuple[str, ...] = (
+    "corruptions_per_group",
+    "restyled_normal_rate",
+    "minimal_edit_rate",
+    "promise_deadline_rate",
+)
 
 
 class ConfigError(ValueError):
@@ -107,9 +116,33 @@ def check_config(config: dict[str, Any]) -> None:
             raise ConfigError(f"templates[{t['id']}]에 situation·relations·intents가 있어야 합니다")
         if set(t["relations"]) - set(relations):
             raise ConfigError(f"templates[{t['id']}]의 relations에 정의되지 않은 상대가 있습니다")
-    per_group = config.get("group", {}).get("corruptions_per_group") or []
+    group = config.get("group", {})
+    _check_per_group(group.get("corruptions_per_group"), "group")
+    for split, override in (group.get("by_split") or {}).items():
+        where = f"group.by_split.{split}"
+        if split not in SPLIT_NAMES:
+            raise ConfigError(f"{where}: 모르는 묶음 이름입니다 (쓸 수 있는 것: {', '.join(SPLIT_NAMES)})")
+        unknown = set(override) - set(GROUP_OVERRIDE_KEYS)
+        if unknown:
+            raise ConfigError(f"{where}: 바꿀 수 없는 값입니다: {sorted(unknown)}")
+        if "corruptions_per_group" in override:
+            _check_per_group(override["corruptions_per_group"], where)
+        for key in GROUP_OVERRIDE_KEYS[1:]:
+            if key in override and not 0 <= float(override[key]) <= 1:
+                raise ConfigError(f"{where}.{key}는 0~1 사이여야 합니다")
+
+
+def _check_per_group(per_group: Any, where: str) -> None:
+    # 0은 받지 않는다. 프롬프트(datagen-v1)가 [망가뜨릴 것]이 비는 경우를 다루지 않는다
     if not per_group or min(per_group) < 1 or max(per_group) > 6:
-        raise ConfigError("group.corruptions_per_group는 1~6 사이 정수 목록이어야 합니다")
+        raise ConfigError(f"{where}.corruptions_per_group는 1~6 사이 정수 목록이어야 합니다")
+
+
+def group_settings(config: dict[str, Any], split: str) -> dict[str, Any]:
+    """그 묶음의 구성 값: group의 값에 group.by_split.<묶음>을 덮어쓴 것."""
+    group = config["group"]
+    base = {key: group[key] for key in GROUP_OVERRIDE_KEYS}
+    return {**base, **(group.get("by_split") or {}).get(split, {})}
 
 
 def parse_ratios(text: str | None, config: dict[str, Any]) -> dict[str, float]:
@@ -190,8 +223,7 @@ def build_plan(
         raise ConfigError("--groups는 0 이상이어야 합니다")
     pools = partition_templates(config, ratios, seed)
     template_split = {t["id"]: name for name, pool in pools.items() for t in pool}
-    group_cfg = config["group"]
-    per_group: list[int] = list(group_cfg["corruptions_per_group"])
+    settings = {name: group_settings(config, name) for name in ratios}
     registers: list[str] = list(config["registers"])
     states = {name: _SplitState() for name in ratios}
     specs: list[GroupSpec] = []
@@ -202,6 +234,8 @@ def build_plan(
             ratios, key=lambda n: (ratios[n] * (index + 1) - states[n].groups, -list(ratios).index(n))
         )
         state = states[split]
+        group_cfg = settings[split]
+        per_group: list[int] = list(group_cfg["corruptions_per_group"])
         rng = random.Random(f"{seed}:group:{index}")
 
         template = pools[split][state.groups % len(pools[split])]
@@ -271,7 +305,25 @@ def build_plan(
 
 
 # ---------------------------------------------------------------- 요약 (dry-run이 찍는다)
-def summarize(plan: Plan, *, done: set[str] | None = None) -> dict[str, Any]:
+def select_groups(plan: Plan, only_splits: frozenset[str] | None) -> tuple[GroupSpec, ...]:
+    """이번 실행이 만들 묶음. `only_splits`가 있으면 그 묶음의 것만 (계획 자체는 그대로다)."""
+    if only_splits is None:
+        return plan.groups
+    return tuple(g for g in plan.groups if g.split in only_splits)
+
+
+def parse_only_splits(text: str | None, ratios: dict[str, float]) -> frozenset[str] | None:
+    if text is None:
+        return None
+    names = frozenset(p.strip() for p in text.split(",") if p.strip())
+    if not names or names - set(ratios):
+        raise ConfigError(f"--only-splits를 읽을 수 없습니다: {text!r} (쓸 수 있는 것: {', '.join(ratios)})")
+    return names
+
+
+def summarize(
+    plan: Plan, *, done: set[str] | None = None, only_splits: frozenset[str] | None = None
+) -> dict[str, Any]:
     done = done or set()
     per_split: dict[str, dict[str, int]] = {}
     for name in plan.ratios:
@@ -303,11 +355,12 @@ def summarize(plan: Plan, *, done: set[str] | None = None) -> dict[str, Any]:
             multi += int(len(on) > 1)
             labels.update(on)
     total_groups = len(plan.groups)
-    remaining = sum(1 for g in plan.groups if g.group_id not in done)
+    selected = select_groups(plan, only_splits)
     return {
         "groups": total_groups,
-        "groups_done": total_groups - remaining,
-        "calls": remaining,
+        "groups_done": sum(1 for g in plan.groups if g.group_id in done),
+        "groups_selected": len(selected),
+        "calls": sum(1 for g in selected if g.group_id not in done),
         "pairs": sum(g.pair_count for g in plan.groups),
         "normal_pairs": total_groups + restyled,
         "normal_faithful": total_groups,

@@ -9,6 +9,8 @@
 - `--provider anthropic`은 `--yes-spend`와 `--max-calls`가 둘 다 있어야 돈다. 예산 승인 없이 실수로
   돌지 않게 하는 문이다.
 - 같은 `--out`으로 다시 돌리면 이미 쓴 묶음은 건너뛴다. `--groups`를 늘려도 앞쪽 묶음은 그대로다.
+- `--only-splits validation,test`는 그 묶음의 초안만 만든다. 계획(어느 초안이 어느 묶음인가)은
+  그대로라서, 평가용 묶음을 먼저 만들고 같은 명령에서 이 옵션을 떼어 학습 묶음을 이어 만들 수 있다.
 - 결과는 기본으로 `ml/artifacts/data/<설정 버전>/`에 쓴다 (git이 무시).
 """
 
@@ -31,7 +33,9 @@ from .plan import (
     build_plan,
     config_digest,
     load_config,
+    parse_only_splits,
     parse_ratios,
+    select_groups,
     summarize,
 )
 from .prompt import PromptSet, load_prompts, render_user
@@ -68,6 +72,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--seed", type=int, default=42)
     p.add_argument("--out", type=Path, default=None, help="JSONL 경로 (기본: ml/artifacts/data/<버전>/…)")
     p.add_argument("--split-ratios", default=None, help="예: train=0.8,validation=0.1,test=0.1")
+    p.add_argument(
+        "--only-splits", default=None, help="이 묶음의 초안만 만든다. 예: validation,test (계획은 그대로)"
+    )
     p.add_argument("--config", type=Path, default=paths.DEFAULT_CONFIG)
     p.add_argument("--eval-cases", type=Path, default=None, help="평가 사례 CSV (기본: evals/eval_cases.csv)")
     p.add_argument("--dry-run", action="store_true", help="계획만 찍는다. 모델을 부르지 않는다")
@@ -192,7 +199,8 @@ def format_plan(
         f"prompt={prompts.version})",
         f"  결과 파일: {out}",
         f"  묶음(초안): {s['groups']}개 · 이미 만든 것 {s['groups_done']}개",
-        f"  호출: {s['calls']}회 (묶음 하나에 한 번)",
+        f"  호출: {s['calls']}회 (묶음 하나에 한 번)"
+        + (f" — {args.only_splits} 묶음의 초안 {s['groups_selected']}개만" if args.only_splits else ""),
         f"  쌍: {s['pairs']}개 = 정상 {s['normal_pairs']} + 위반 {s['violation_pairs']}",
         f"    정상: 충실히 고친 것 {s['normal_faithful']} + 많이 달라졌는데 정상 {s['normal_restyled']}",
         f"    위반: 거의 같은데 위반 {s['violation_minimal_edit']}, 라벨 둘 {s['violation_multi_label']}",
@@ -245,11 +253,12 @@ def generate(
     done: set[str],
     eval_key_set: frozenset[str],
     max_calls: int | None,
+    only_splits: frozenset[str] | None = None,
 ) -> tuple[RunTotals, Counter[str]]:
     totals = RunTotals()
     usage: Counter[str] = Counter()
     failures_in_a_row = 0
-    pending: list[GroupSpec] = [g for g in plan.groups if g.group_id not in done]
+    pending: list[GroupSpec] = [g for g in select_groups(plan, only_splits) if g.group_id not in done]
     out.parent.mkdir(parents=True, exist_ok=True)
 
     with (
@@ -302,6 +311,7 @@ def main(argv: list[str] | None = None) -> int:
             config, groups=args.groups, seed=args.seed, ratios=ratios, id_prefix=names["id_prefix"]
         )
         prompts = load_prompts(config["prompt_version"])
+        only_splits = parse_only_splits(args.only_splits, ratios)
     except (ConfigError, FileNotFoundError, KeyError, json.JSONDecodeError) as exc:
         print(f"설정 오류: {exc}", file=sys.stderr)
         return EXIT_USAGE
@@ -316,7 +326,11 @@ def main(argv: list[str] | None = None) -> int:
         user_chars = sum(len(render_user(g, prompts)) for g in sample) / len(sample) if sample else 0.0
         print(
             format_plan(
-                summarize(plan, done=set(done)), args=args, out=out, prompts=prompts, user_chars=user_chars
+                summarize(plan, done=set(done), only_splits=only_splits),
+                args=args,
+                out=out,
+                prompts=prompts,
+                user_chars=user_chars,
             )
         )
         return EXIT_OK
@@ -380,6 +394,7 @@ def main(argv: list[str] | None = None) -> int:
         done=set(done),
         eval_key_set=eval_key_set,
         max_calls=args.max_calls,
+        only_splits=only_splits,
     )
     write_meta(
         out,
@@ -387,6 +402,7 @@ def main(argv: list[str] | None = None) -> int:
         {
             "started": started,
             "groups_requested": args.groups,
+            "only_splits": sorted(only_splits) if only_splits else None,
             "calls": totals.calls,
             "groups_written": totals.groups_written,
             "pairs_written": totals.pairs_written,
@@ -401,6 +417,9 @@ def main(argv: list[str] | None = None) -> int:
     remaining = len(plan.groups) - skipped - totals.groups_written
     print(f"호출 {totals.calls}회 · 쓴 묶음 {totals.groups_written}개 · 쓴 쌍 {totals.pairs_written}개")
     print(f"건너뛴(이미 있던) 묶음 {skipped}개 · 아직 없는 묶음 {remaining}개")
+    if only_splits:
+        unselected = len(plan.groups) - len(select_groups(plan, only_splits))
+        print(f"  (--only-splits {args.only_splits}: 다른 묶음의 초안 {unselected}개는 만들지 않았습니다)")
     print(
         f"버린 쌍 {totals.pairs_rejected}개 · 실패한 묶음 {totals.groups_failed}개 → {rejects_path(out).name}"
     )

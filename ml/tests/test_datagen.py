@@ -19,7 +19,16 @@ if str(ML_ROOT) not in sys.path:
     sys.path.insert(0, str(ML_ROOT))
 
 from data.generate import cli, paths, validate  # noqa: E402
-from data.generate.plan import build_plan, load_config, parse_ratios, summarize  # noqa: E402
+from data.generate.plan import (  # noqa: E402
+    GROUP_OVERRIDE_KEYS,
+    ConfigError,
+    build_plan,
+    check_config,
+    group_settings,
+    load_config,
+    parse_ratios,
+    summarize,
+)
 from data.generate.prompt import load_prompts, render_user  # noqa: E402
 from data.generate.providers.anthropic_provider import AnthropicProvider, output_model  # noqa: E402
 from data.generate.providers.fake import FakeProvider  # noqa: E402
@@ -529,3 +538,110 @@ def test_validator_exit_codes_for_missing_and_broken_files(tmp_path, eval_csv):
     empty = tmp_path / "empty.jsonl"
     empty.write_text("", encoding="utf-8")
     assert validate.main([str(empty), "--eval-cases", str(eval_csv)]) == 1
+
+
+# ---------------------------------------------------------------- 묶음별 구성 (datagen-v2)
+V2_CONFIG = paths.CONFIGS_DIR / "datagen-v2.json"
+
+
+@pytest.fixture
+def config_v2():
+    return load_config(V2_CONFIG)
+
+
+def test_config_without_by_split_uses_group_values_for_every_split(config):
+    base = {key: config["group"][key] for key in GROUP_OVERRIDE_KEYS}
+    assert all(group_settings(config, name) == base for name in ("train", "validation", "test"))
+
+
+def test_v2_differs_from_v1_only_in_names_splits_and_by_split(config, config_v2):
+    changed = {k for k in config if config[k] != config_v2[k]}
+    assert changed == {"version", "sources", "splits", "group"}
+    assert config_v2["prompt_version"] == config["prompt_version"]  # 프롬프트는 그대로 쓴다
+    assert {k: v for k, v in config_v2["group"].items() if k != "by_split"} == config["group"]
+
+
+def test_v2_evaluation_splits_are_normal_heavy_and_train_is_unchanged(config_v2):
+    plan = make_plan(config_v2, groups=400, prefix="fake2")
+    for g in plan.groups:
+        if g.split == "train":
+            assert len(g.corruptions) in (3, 4)
+        else:
+            assert len(g.corruptions) == 1 and g.restyled_normal  # 초안마다 정상 2 + 위반 1
+    train = [g for g in plan.groups if g.split == "train"]
+    assert 0 < sum(g.restyled_normal for g in train) < len(train)
+
+
+def test_v2_two_thousand_groups_reach_the_design_test_set(config_v2):
+    # 설계서 "시험 A": 위반 300 + 정상 1,000 이상. 검증 묶음의 정상 500쌍이면 오탐 1%가 5건이다
+    splits = summarize(make_plan(config_v2, groups=2000, prefix="syn2"))["splits"]
+    assert (splits["test"]["normal"], splits["test"]["violation"]) == (1000, 500)
+    assert (splits["validation"]["normal"], splits["validation"]["violation"]) == (500, 250)
+    assert splits["train"]["groups"] == 1250
+
+
+def test_v2_evaluation_splits_still_cover_every_subtype(config_v2):
+    plan = make_plan(config_v2, groups=2000, prefix="syn2")
+    for name in ("validation", "test"):
+        counts = Counter(c.subtype for g in plan.groups if g.split == name for c in g.corruptions)
+        assert set(counts) == {s.key for s in SUBTYPES}
+        assert max(counts.values()) - min(counts.values()) <= 1
+
+
+@pytest.mark.parametrize(
+    "by_split",
+    [
+        {"dev": {"corruptions_per_group": [1]}},
+        {"test": {"corruptions_per_group": [0]}},
+        {"test": {"restyled_normal_rate": 1.5}},
+        {"test": {"normals_per_group": 3}},
+    ],
+)
+def test_bad_by_split_is_a_config_error(config, by_split):
+    config["group"]["by_split"] = by_split
+    with pytest.raises(ConfigError):
+        check_config(config)
+
+
+def test_fake_end_to_end_with_v2_config(tmp_path, eval_csv):
+    out = tmp_path / "data.jsonl"
+    assert (
+        run_cli("--provider", "fake", "--config", V2_CONFIG, "--groups", 160, "--out", out, eval_csv=eval_csv)
+        == 0
+    )
+    rows = read_rows(out)
+    assert all(r["source"] == "fake-v2" and r["pair_id"].startswith("fake2-") for r in rows)
+    report = validate.validate_file(out, eval_cases=eval_csv)
+    assert report.ok, report.errors
+    test_rows = [r for r in rows if r["split"] == "test"]
+    normal = sum(1 for r in test_rows if r["corruption"] is None)
+    assert normal == 2 * (len(test_rows) - normal)
+
+
+# ---------------------------------------------------------------- --only-splits
+def test_only_splits_generates_those_groups_then_the_rest_resumes(tmp_path, eval_csv, counting):
+    staged, whole = tmp_path / "staged.jsonl", tmp_path / "whole.jsonl"
+    common = ("--provider", "fake", "--config", V2_CONFIG, "--groups", 80)
+    assert run_cli(*common, "--out", staged, "--only-splits", "validation,test", eval_csv=eval_csv) == 0
+    first = read_rows(staged)
+    assert {r["split"] for r in first} == {"validation", "test"}
+
+    assert run_cli(*common, "--out", staged, eval_csv=eval_csv) == 0  # 옵션을 떼면 나머지를 이어 만든다
+    assert [p.calls for p in counting.instances] == [30, 50]  # 80묶음의 12.5% + 25%, 그리고 나머지
+    assert run_cli(*common, "--out", whole, eval_csv=eval_csv) == 0
+    by_id = {r["pair_id"]: r for r in read_rows(staged)}
+    assert by_id == {r["pair_id"]: r for r in read_rows(whole)}  # 나눠 만들어도 내용은 같다
+    assert validate.validate_file(staged, eval_cases=eval_csv).ok
+
+
+def test_only_splits_dry_run_counts_only_those_calls(tmp_path, no_provider, capsys):
+    out = tmp_path / "data.jsonl"
+    args = ("--provider", "anthropic", "--config", V2_CONFIG, "--groups", 2000, "--out", out, "--dry-run")
+    assert run_cli(*args, "--only-splits", "validation,test") == 0
+    printed = capsys.readouterr().out
+    assert "묶음(초안): 2000개" in printed and "호출: 750회" in printed
+
+
+def test_only_splits_rejects_unknown_names(tmp_path, no_provider, capsys):
+    assert run_cli("--groups", 10, "--out", tmp_path / "d.jsonl", "--only-splits", "dev", "--dry-run") == 2
+    assert "--only-splits" in capsys.readouterr().err
