@@ -40,6 +40,7 @@ ml/
   train_embedding.py               기준선 2의 분류기 학습 (몇 초)
   evaluate.py                      판정 모델 평가 (검증 묶음에서 문턱을 맞추고 시험 묶음으로 잰다)
   rule_passed.py                   서비스의 검증 규칙이 통과시킨 pair_id 목록 (호스트에서, 모델 호출 없음)
+  data_report.py                   생성 결과 점검: 서로 닮은 초안, 토큰 길이 분포 (모델 호출 없음)
   configs/                         학습 설정
   artifacts/                       모델 파일, 학습 기록 (git이 무시)
 ```
@@ -66,6 +67,16 @@ python -m data.generate --provider anthropic --config configs/datagen-v2.json --
 ```
 
 실제 생성(`--dry-run` 없이)은 `--yes-spend`와 `--max-calls`가 있어야 돌고, 예산 승인 뒤에만 돌립니다.
+
+만든 뒤에는 검사기와 점검을 돌립니다. 둘 다 모델을 부르지 않습니다.
+
+```bash
+python -m data.generate.validate artifacts/data/datagen-v2/synthetic-v2-seed42.jsonl   # 형식·라벨·묶음 겹침
+# 같은 상황 틀에서 서로 닮은 초안(글자 3-gram 유사도)과, --tokenizer를 주면 토큰 길이(256 초과 쌍)
+docker compose -f ml/docker-compose.yml run --rm train python data_report.py \
+  --data artifacts/data/datagen-v2/synthetic-v2-seed42.jsonl \
+  --tokenizer artifacts/runs/intermediate-v1/skt__A.X-Encoder-base/model
+```
 
 ### 판정 모델 학습과 평가
 
