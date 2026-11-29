@@ -203,13 +203,19 @@ def test_current_cases_by_kind(cov) -> None:
     assert cov.KIND_UNSET not in by_kind
 
 
-def test_draft_file_continues_ids_in_distinct_cells(cov) -> None:
+def test_draft_file_continues_ids_within_the_cell_target(cov) -> None:
+    # 초안 파일은 본보기 4개에서 칸을 채우는 초안으로 늘었다(2026-11-30). 개수는 못 박지 않고
+    # 번호가 확정본에 이어지는지, 축 밖 값이 없는지, 어느 칸도 설계 목표(칸당 6)를 넘지 않는지만 본다.
     cases, _ = cov.load_rows(CASES)
     drafts, columns = cov.load_rows(DRAFTS)
     assert columns == cov.COLUMNS
-    assert 1 <= len(drafts) <= 4
+    assert len(drafts) >= 1
     assert [d["case_id"] for d in drafts] == cov.next_case_ids(cases, len(drafts))
-    assert len({(d["relation"], d["situation"]) for d in drafts}) == len(drafts)
+    per_cell: dict[tuple[str, str], int] = {}
+    for row in [*cases, *drafts]:
+        cell = (row["relation"], row["situation"])
+        per_cell[cell] = per_cell.get(cell, 0) + 1
+    assert max(per_cell.values()) <= 6
     assert cov.tally(cases, RELATIONS, cov.SITUATIONS, 6, drafts).off_axis == []
 
 
@@ -221,9 +227,10 @@ def test_validator_default_run_is_unchanged(validator, capsys) -> None:
     assert capsys.readouterr().out.startswith("접점 파일 OK (등장인물 4, 사례 20, ")
 
 
-def test_validator_checks_the_draft_file_with_the_same_rules(validator, capsys) -> None:
+def test_validator_checks_the_draft_file_with_the_same_rules(cov, validator, capsys) -> None:
+    drafts, _ = cov.load_rows(DRAFTS)
     assert validator.main(["--cases", str(DRAFTS)]) == 0
-    assert "사례 4," in capsys.readouterr().out
+    assert f"사례 {len(drafts)}," in capsys.readouterr().out
 
 
 def test_validator_reports_reused_ids_and_blank_template_rows(cov, validator, tmp_path: Path, capsys) -> None:
