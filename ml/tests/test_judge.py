@@ -343,3 +343,26 @@ def test_rule_judge_needs_data(tmp_path, monkeypatch):
     monkeypatch.setattr(ev, "ARTIFACTS_DIR", tmp_path)
     with pytest.raises(SystemExit, match="--data"):
         ev.main(["--judge", "rule", "--run", "rule-test"])
+
+
+# ---------------------------------------------------------------- 규칙 통과 목록의 출처 확인
+def test_rule_passed_list_from_other_data_is_refused(tmp_path):
+    listing = tmp_path / "pairs.rule-passed.txt"
+    listing.write_text("t1-c1\n\nt1-n0\n", encoding="utf-8")
+    ids, info = ev.load_rule_passed(listing, "abc")
+    assert ids == {"t1-c1", "t1-n0"} and info["checked"] is False  # 요약이 없으면 확인하지 못했다고 적는다
+    assert any("확인하지 못했습니다" in w for w in ev.list_warnings({**info, "in_test": 2}))
+
+    summary = {"data": {"sha256": "abc"}, "validator_version": "rules-x"}
+    listing.with_suffix(".json").write_text(json.dumps(summary), encoding="utf-8")
+    _, info = ev.load_rule_passed(listing, "abc")
+    assert info["checked"] is True and info["validator_version"] == "rules-x"
+    assert ev.list_warnings({**info, "in_test": 2}) == []
+    with pytest.raises(SystemExit, match="다른 데이터"):
+        ev.load_rule_passed(listing, "zzz")
+
+
+def test_rule_passed_list_matching_nothing_in_test_is_a_warning():
+    info = {"file": "x", "ids": 3, "checked": True, "validator_version": "v", "in_test": 0}
+    assert any("시험 묶음에 있는 것이 없습니다" in w for w in ev.list_warnings(info))
+    assert ev.list_warnings(None) == []

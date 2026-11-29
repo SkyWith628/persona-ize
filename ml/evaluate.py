@@ -190,6 +190,37 @@ def warnings_for(report: dict[str, Any], target_fpr: float) -> list[str]:
     return notes
 
 
+def load_rule_passed(path: Path, data_sha256: str) -> tuple[set[str], dict[str, Any]]:
+    """규칙 통과 목록과 그 출처. 옆의 요약(`.json`)이 다른 데이터 파일에서 나온 것이면 멈춘다.
+
+    다른 데이터의 목록을 넣으면 pair_id가 맞지 않아 "규칙 통과 쌍 0개"로 조용히 끝나거나, 이름만 같은
+    다른 쌍을 고르게 된다.
+    """
+    lines = path.read_text(encoding="utf-8").splitlines()
+    ids = {line.strip() for line in lines if line.strip()}
+    info: dict[str, Any] = {"file": path.name, "ids": len(ids), "checked": False, "validator_version": None}
+    summary = path.with_suffix(".json")
+    if summary.is_file():
+        meta = json.loads(summary.read_text(encoding="utf-8"))
+        if meta.get("data", {}).get("sha256") != data_sha256:
+            raise SystemExit(
+                f"규칙 통과 목록({path.name})이 다른 데이터 파일에서 나온 것입니다. 다시 만듭니다"
+            )
+        info.update(checked=True, validator_version=meta.get("validator_version"))
+    return ids, info
+
+
+def list_warnings(info: dict[str, Any] | None) -> list[str]:
+    if info is None:
+        return []
+    notes = []
+    if not info["checked"]:
+        notes.append("규칙 통과 목록의 요약(.json)이 없어 같은 데이터에서 나온 것인지 확인하지 못했습니다.")
+    if not info.get("in_test"):
+        notes.append("규칙 통과 목록의 pair_id 가운데 시험 묶음에 있는 것이 없습니다.")
+    return notes
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description="의미 보존 판정 모델 평가")
     p.add_argument("--run", required=True, help="train.py의 run-name (artifacts/runs/<run>)")
@@ -201,7 +232,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p.add_argument("--data", help="판정 데이터 JSONL (ml/ 기준). 비우면 학습 때 쓴 파일")
     p.add_argument("--fpr", type=float, default=0.01, help="맞출 오탐률 (기본 0.01)")
-    p.add_argument("--rule-passed", help="규칙을 통과한 pair_id 목록 파일 (한 줄에 하나)")
+    p.add_argument("--rule-passed", help="규칙을 통과한 pair_id 목록 파일 (ml/ 기준, 한 줄에 하나)")
     p.add_argument("--batch", type=int, default=64)
     return p
 
@@ -239,10 +270,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     data_path = ML_ROOT / data_rel
     sha = file_sha256(data_path)
     by_split = split_rows(load_pairs(data_path))
-    subset = None
+    subset, list_info = None, None
     if args.rule_passed:
-        lines = Path(args.rule_passed).read_text(encoding="utf-8").splitlines()
-        subset = {line.strip() for line in lines if line.strip()}
+        subset, list_info = load_rule_passed(ML_ROOT / args.rule_passed, sha)
+        list_info["in_test"] = sum(1 for r in by_split["test"] if r["pair_id"] in subset)
 
     seeds: dict[str, Any] = {}
     for name, make in makers:
@@ -271,8 +302,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         "judge": args.judge,
         "target_fpr": args.fpr,
         "data": {"file": data_rel, "sha256": sha, "rows": {k: len(v) for k, v in by_split.items()}},
+        "rule_passed": list_info,
         "summary": aggregate(list(seeds.values())),
-        "warnings": sorted({w for r in seeds.values() for w in r["warnings"]}),
+        "warnings": sorted(
+            {w for r in seeds.values() for w in r["warnings"]} | set(list_warnings(list_info))
+        ),
         "seeds": seeds,
         "updated_iso": utc_now(),
     }
