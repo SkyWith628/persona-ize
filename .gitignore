@@ -42,3 +42,6 @@ xcuserdata/
 # ML 학습 (ml/): 모델 파일·학습 기록, 내려받은 공개 데이터셋
 ml/artifacts/
 ml/data/raw/
+
+# Claude Code가 에이전트용으로 만드는 작업 사본
+.claude/worktrees/
