@@ -38,3 +38,7 @@ evals/blind/*-key.csv
 
 # Xcode 사용자별 상태
 xcuserdata/
+
+# ML 학습 (ml/): 모델 파일·학습 기록, 내려받은 공개 데이터셋
+ml/artifacts/
+ml/data/raw/
