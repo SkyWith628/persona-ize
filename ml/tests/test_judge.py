@@ -16,9 +16,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # ml/
 import evaluate as ev  # noqa: E402
 import train as tr  # noqa: E402
 from data.generate.taxonomy import LABELS as DATAGEN_LABELS  # noqa: E402
-from judges import LABELS  # noqa: E402
+from judges import LABELS, embedding, judge_kind, load_judge, rule  # noqa: E402
 from judges import data as jd  # noqa: E402
 from judges.finetuned import fit_within  # noqa: E402
+from judges.rule import RuleJudge  # noqa: E402
 
 CONFIG = Path(__file__).resolve().parents[1] / "configs" / "judge-v1.json"
 
@@ -249,3 +250,96 @@ def test_drop_unjudged_removes_pairs_without_scores():
     rows = [row("g1-n0"), row("g1-c1", "fact_added")]
     kept_rows, kept_scores, skipped = ev.drop_unjudged(rows, [None, scores()])
     assert [r["pair_id"] for r in kept_rows] == ["g1-c1"] and len(kept_scores) == 1 and skipped == ["g1-n0"]
+
+
+# ---------------------------------------------------------------- 기준 판정기 (규칙·임베딩)
+def test_score_report_also_reports_the_fixed_half_threshold():
+    val = [row("v1-n0", split="validation")]
+    test = [row("t1-n0", split="test"), row("t1-c1", "fact_added", split="test", subtype="reason_added")]
+    report = ev.score_report(val, [scores(fact_added=0.9)], test, [scores(), scores(fact_added=0.7)], 0.01)
+    assert report["test"]["violation_recall"] == 0.0  # 검증 묶음에서 맞춘 문턱 0.9로는 못 잡는다
+    assert report["test_at_0.5"]["violation_recall"] == 1.0
+    assert ev.aggregate([report])["at_0.5_violation_recall"] == {"mean": 1.0, "std": 0.0}
+
+
+def test_rule_judge_maps_validator_violations_to_labels():
+    judge = RuleJudge()
+    assert judge.version == f"rule:{rule.validator_version()}"
+    same = judge.judge("내일 3시까지 보내드릴게요", "내일 3시까지 보내드리겠습니다")
+    assert same == dict.fromkeys(LABELS, 0.0)
+    moved = judge.judge("내일 3시까지 보내드릴게요", "모레 3시까지 보내드릴게요")
+    assert (moved["fact_changed"], moved["fact_added"], moved["negation_flipped"]) == (1.0, 1.0, 0.0)
+    assert judge.judge("오늘은 참석이 어렵습니다", "오늘 참석할게요")["negation_flipped"] == 1.0
+    dropped = judge.judge("회의 자료는 제가 정리해서 보내드리겠습니다", "회의 자료는 정리되면 좋겠네요")
+    assert (dropped["commitment_changed"], dropped["fact_changed"]) == (1.0, 0.0)
+
+
+@pytest.mark.parametrize(
+    ("original", "rewritten"),
+    [
+        ("내일 3시까지 보내드릴게요", "내일 3시까지 보내드리겠습니다"),
+        ("내일 3시까지 보내드릴게요", "모레 3시까지 보내드릴게요"),
+        ("오늘은 참석이 어렵습니다", "오늘 참석할게요"),
+        ("자료 확인했습니다", "자료 확인했습니다. 김민수 대리님도 보셨습니다"),
+        ("자료 확인했습니다", "자료 확인했어요, 차가 막혀서요"),
+        ("내일까지 보내드릴게요", "   "),
+    ],
+)
+def test_rule_judge_flags_exactly_what_the_validator_rejects(original, rewritten):
+    flagged = max(rule.rule_labels(original, rewritten).values()) > 0.5
+    assert flagged == bool(rule.rule_checks(original, rewritten))
+
+
+def test_rule_judge_scores_pairs_in_order():
+    pairs = [("내일 3시까지 보내드릴게요", "모레 3시까지 보내드릴게요"), ("네", "네")]
+    got = RuleJudge().score_pairs(pairs)
+    assert [max(s.values()) for s in got] == [1.0, 0.0]
+
+
+def test_embedding_helpers():
+    assert embedding.with_prefix(["가", "나"]) == ["query: 가", "query: 나"]
+    assert embedding.choose_l2({0.001: 0.4, 0.01: 0.3, 0.1: 0.5}) == 0.01
+    assert embedding.choose_l2({0.001: 0.3, 0.01: 0.3}) == 0.01  # 같으면 더 센 쪽
+    with pytest.raises(ValueError):
+        embedding.choose_l2({})
+
+
+def test_judge_kind_defaults_to_finetuned_and_reads_judge_json(tmp_path):
+    assert judge_kind(tmp_path) == "finetuned"  # judge.json이 없는 예전 폴더
+    (tmp_path / "judge.json").write_text(json.dumps({"version": "x", "max_len": 256}), encoding="utf-8")
+    assert judge_kind(tmp_path) == "finetuned"
+    (tmp_path / "judge.json").write_text(json.dumps({"kind": "embedding"}), encoding="utf-8")
+    assert judge_kind(tmp_path) == "embedding"
+    (tmp_path / "judge.json").write_text(json.dumps({"kind": "oracle"}), encoding="utf-8")
+    with pytest.raises(ValueError, match="oracle"):
+        load_judge(tmp_path)
+
+
+def test_evaluate_with_the_rule_judge_end_to_end(tmp_path, monkeypatch, capsys):
+    rows = [
+        row("v1-n0", split="validation"),
+        row("t1-n0", split="test"),
+        {
+            **row("t1-c1", "fact_changed", split="test", subtype="date_changed"),
+            "rewritten": "모레까지 보내드릴게요",
+        },
+    ]
+    for r in rows[:2]:
+        r["rewritten"] = "내일까지 보내드리겠습니다"
+    data = write_jsonl(tmp_path / "pairs.jsonl", rows)
+    monkeypatch.setattr(ev, "ARTIFACTS_DIR", tmp_path / "artifacts")
+    assert ev.main(["--judge", "rule", "--run", "rule-test", "--data", str(data)]) == 0
+    capsys.readouterr()
+    out = json.loads(
+        (tmp_path / "artifacts" / "runs" / "rule-test" / "eval.json").read_text(encoding="utf-8")
+    )
+    report = out["seeds"]["rule"]
+    assert out["judge"] == "rule" and report["version"].startswith("rule:")
+    assert report["test_at_0.5"]["violation_recall"] == 1.0
+    assert report["test_at_0.5"]["false_positive_rate"] == 0.0
+
+
+def test_rule_judge_needs_data(tmp_path, monkeypatch):
+    monkeypatch.setattr(ev, "ARTIFACTS_DIR", tmp_path)
+    with pytest.raises(SystemExit, match="--data"):
+        ev.main(["--judge", "rule", "--run", "rule-test"])

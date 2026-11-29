@@ -32,39 +32,11 @@ from typing import Any
 
 from common import ML_ROOT
 from judges.data import file_sha256, is_normal, load_pairs
+from judges.rule import rule_checks, validator_version
 from train_intermediate import utc_now, write_json_atomic
 
-BACKEND_DIR = ML_ROOT.parent / "backend"
 RuleCheck = Callable[[str, str], list[str]]
-
-
-def _load_backend() -> None:
-    if not (BACKEND_DIR / "app" / "ai" / "validation.py").is_file():
-        raise SystemExit(
-            f"{BACKEND_DIR}에 서비스 코드가 없습니다. 저장소 전체가 보이는 곳(호스트)에서 돌립니다"
-        )
-    if str(BACKEND_DIR) not in sys.path:
-        sys.path.insert(0, str(BACKEND_DIR))
-
-
-def validator_version() -> str:
-    _load_backend()
-    from app.domain.titles import VALIDATOR_VERSION
-
-    return str(VALIDATOR_VERSION)
-
-
-def rule_check(original: str, rewritten: str) -> list[str]:
-    """서비스의 검증 규칙이 낸 위반 종류들. 비어 있으면 통과."""
-    _load_backend()
-    from app.ai.preserve import extract_preserved_items
-    from app.ai.validation import validate_output
-    from app.domain.rewrite import ModelOutput
-
-    report = validate_output(
-        original, ModelOutput(rewritten_text=rewritten), extract_preserved_items(original), None, []
-    )
-    return [v.check for v in report.violations]
+rule_check: RuleCheck = rule_checks  # 서비스의 검증 규칙이 낸 위반 종류들. 비어 있으면 통과
 
 
 def check_rows(rows: Sequence[dict[str, Any]], check: RuleCheck = rule_check) -> dict[str, list[str]]:

@@ -5,7 +5,9 @@
     문턱값    검증 묶음의 정상 쌍에서, 네 점수 중 가장 큰 값이 문턱을 넘는 비율이 목표 이하가 되는 지점.
               시험 묶음으로 맞추지 않는다.
     위반 판정  네 점수 중 하나라도 문턱을 넘으면 "위반"
-    함께 적는 것 라벨별 정밀도·재현율·F1, 망가뜨린 종류별 재현율, 시험 묶음 정상 쌍의 실제 오탐률
+    함께 적는 것 라벨별 정밀도·재현율·F1, 망가뜨린 종류별 재현율, 시험 묶음 정상 쌍의 실제 오탐률,
+              그리고 문턱을 0.5로 둔 같은 숫자(`test_at_0.5`). 규칙처럼 점수가 0 아니면 1인 판정기는
+              문턱을 맞출 수 없어 이쪽이 실제 동작이다.
 
 `--rule-passed`에 pair_id 목록(한 줄에 하나)을 주면 그 쌍들만으로 같은 숫자를 한 번 더 낸다.
 지금의 검증 규칙이 통과시킨 쌍을 넣어 "규칙이 놓친 위반을 모델이 잡는 비율"을 보는 자리다
@@ -13,6 +15,8 @@
 
 실행 (저장소 맨 위에서):
     docker compose -f ml/docker-compose.yml run --rm train python evaluate.py --run judge-v1
+    # 규칙 판정기(기준선): 학습한 것이 없으므로 데이터를 직접 준다. backend/가 보이는 호스트에서 돈다
+    .venv/Scripts/python.exe ml/evaluate.py --judge rule --run rule-v1 --data <데이터.jsonl>
 
 결과는 `ml/artifacts/runs/<run>/eval.json`. 순수 로직(tests/test_evaluate.py)은 호스트에서도 돈다.
 """
@@ -29,12 +33,13 @@ from pathlib import Path
 from typing import Any
 
 from common import ARTIFACTS_DIR, ML_ROOT
-from judges import LABELS
+from judges import LABELS, Judge, load_judge
 from judges.data import file_sha256, is_normal, load_pairs, split_rows
 from train import mean_std
 from train_intermediate import utc_now, write_json_atomic
 
 Scores = dict[str, float]
+FIXED_THRESHOLD = 0.5
 
 
 def max_score(scores: Scores) -> float:
@@ -138,6 +143,10 @@ def score_report(
             **detection(test_rows, test_scores, threshold),
             "labels": label_metrics(test_rows, test_scores, threshold),
         },
+        "test_at_0.5": {
+            **detection(test_rows, test_scores, FIXED_THRESHOLD),
+            "labels": label_metrics(test_rows, test_scores, FIXED_THRESHOLD),
+        },
     }
     if subset is not None:
         picked = [(r, s) for r, s in zip(test_rows, test_scores, strict=True) if r["pair_id"] in subset]
@@ -159,10 +168,11 @@ def drop_unjudged(rows: Sequence[dict[str, Any]], scores: Sequence[Scores | None
 def aggregate(reports: Sequence[dict[str, Any]]) -> dict[str, Any]:
     """시드별 보고서에서 머리 숫자의 평균과 표준편차."""
     out: dict[str, Any] = {}
-    for key in ("violation_recall", "false_positive_rate"):
-        values = [r["test"][key] for r in reports if r["test"][key] is not None]
-        if values:
-            out[key] = mean_std(values)
+    for part, prefix in (("test", ""), ("test_at_0.5", "at_0.5_")):
+        for key in ("violation_recall", "false_positive_rate"):
+            values = [r[part][key] for r in reports if part in r and r[part][key] is not None]
+            if values:
+                out[prefix + key] = mean_std(values)
     return out
 
 
@@ -183,6 +193,12 @@ def warnings_for(report: dict[str, Any], target_fpr: float) -> list[str]:
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description="의미 보존 판정 모델 평가")
     p.add_argument("--run", required=True, help="train.py의 run-name (artifacts/runs/<run>)")
+    p.add_argument(
+        "--judge",
+        choices=("saved", "rule"),
+        default="saved",
+        help="saved: run 폴더에 저장된 모델(기본) · rule: 서비스의 검증 규칙(학습 없음, --data 필요)",
+    )
     p.add_argument("--data", help="판정 데이터 JSONL (ml/ 기준). 비우면 학습 때 쓴 파일")
     p.add_argument("--fpr", type=float, default=0.01, help="맞출 오탐률 (기본 0.01)")
     p.add_argument("--rule-passed", help="규칙을 통과한 pair_id 목록 파일 (한 줄에 하나)")
@@ -190,9 +206,14 @@ def build_parser() -> argparse.ArgumentParser:
     return p
 
 
-def main(argv: Sequence[str] | None = None) -> int:
-    args = build_parser().parse_args(sys.argv[1:] if argv is None else argv)
-    run_dir = ARTIFACTS_DIR / "runs" / args.run
+def judges_to_score(args: argparse.Namespace, run_dir: Path) -> tuple[str, list[tuple[str, Any]]]:
+    """(데이터 파일, [(이름, 판정기를 만드는 함수)]). 저장된 모델이면 시드마다 하나, 규칙이면 하나."""
+    if args.judge == "rule":
+        if not args.data:
+            raise SystemExit("--judge rule은 학습 기록이 없으므로 --data가 있어야 합니다")
+        from judges.rule import RuleJudge
+
+        return args.data, [("rule", RuleJudge)]
     results = sorted(run_dir.glob("seed*/result.json"))
     done = [
         r for r in (json.loads(p.read_text(encoding="utf-8")) for p in results) if r.get("status") == "done"
@@ -200,6 +221,21 @@ def main(argv: Sequence[str] | None = None) -> int:
     if not done:
         raise SystemExit(f"{run_dir}에 끝난 학습이 없습니다")
     data_rel = args.data or done[0]["data"]["file"]
+    if not args.data:
+        sha = file_sha256(ML_ROOT / data_rel)
+        if any(r["data"]["sha256"] != sha for r in done):
+            raise SystemExit("학습 때 쓴 데이터 파일이 그 뒤로 바뀌었습니다. --data로 파일을 지정합니다")
+
+    def loader(result: dict[str, Any]) -> Any:
+        return lambda: load_judge(ML_ROOT / result["model_dir"], batch=args.batch)
+
+    return data_rel, [(str(r["seed"]), loader(r)) for r in done]
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    args = build_parser().parse_args(sys.argv[1:] if argv is None else argv)
+    run_dir = ARTIFACTS_DIR / "runs" / args.run
+    data_rel, makers = judges_to_score(args, run_dir)
     data_path = ML_ROOT / data_rel
     sha = file_sha256(data_path)
     by_split = split_rows(load_pairs(data_path))
@@ -208,33 +244,31 @@ def main(argv: Sequence[str] | None = None) -> int:
         lines = Path(args.rule_passed).read_text(encoding="utf-8").splitlines()
         subset = {line.strip() for line in lines if line.strip()}
 
-    from judges.finetuned import FinetunedJudge
-
     seeds: dict[str, Any] = {}
-    for result in done:
-        if result["data"]["sha256"] != sha and not args.data:
-            raise SystemExit("학습 때 쓴 데이터 파일이 그 뒤로 바뀌었습니다. --data로 파일을 지정합니다")
-        judge = FinetunedJudge(ML_ROOT / result["model_dir"], batch=args.batch)
+    for name, make in makers:
+        judge: Judge = make()
         scored = {}
-        for name in ("validation", "test"):
-            rows = by_split[name]
-            scored[name] = drop_unjudged(
+        for split in ("validation", "test"):
+            rows = by_split[split]
+            scored[split] = drop_unjudged(
                 rows, judge.score_pairs([(r["original"], r["rewritten"]) for r in rows])
             )
         report = score_report(*scored["validation"][:2], *scored["test"][:2], args.fpr, subset)
         report["version"] = judge.version
-        report["skipped_too_long"] = {name: scored[name][2] for name in scored}
+        report["skipped_too_long"] = {split: scored[split][2] for split in scored}
         report["warnings"] = warnings_for(report, args.fpr)
-        seeds[str(result["seed"])] = report
-        test = report["test"]
+        seeds[name] = report
+        test, fixed = report["test"], report["test_at_0.5"]
         print(
-            f"[seed {result['seed']}] 문턱 {report['threshold']:.4f} · "
+            f"[{name}] 문턱 {report['threshold']:.4f} · "
             f"위반 재현율 {test['violation_recall']} ({test['violations']}쌍) · "
-            f"오탐률 {test['false_positive_rate']} ({test['normals']}쌍)",
+            f"오탐률 {test['false_positive_rate']} ({test['normals']}쌍) · "
+            f"문턱 0.5에서는 재현율 {fixed['violation_recall']}, 오탐률 {fixed['false_positive_rate']}",
             flush=True,
         )
     out = {
         "run_name": args.run,
+        "judge": args.judge,
         "target_fpr": args.fpr,
         "data": {"file": data_rel, "sha256": sha, "rows": {k: len(v) for k, v in by_split.items()}},
         "summary": aggregate(list(seeds.values())),
@@ -242,6 +276,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "seeds": seeds,
         "updated_iso": utc_now(),
     }
+    run_dir.mkdir(parents=True, exist_ok=True)
     write_json_atomic(run_dir / "eval.json", out)
     print(json.dumps({k: out[k] for k in ("summary", "warnings")}, ensure_ascii=False, indent=1), flush=True)
     return 0

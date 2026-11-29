@@ -34,7 +34,10 @@ ml/
   judges/                          판정기들 (규칙·임베딩·미세조정 모델·Claude를 같은 모양으로)
     data.py                        판정 데이터(JSONL) 읽기, 라벨 가중치, 묶음 겹침 검사
     finetuned.py                   학습한 모델로 판정 (`judge(원문, 고친 문장) → {라벨: 점수}`)
+    rule.py                        기준선 1: 서비스의 검증 규칙을 라벨 넷으로 옮긴 것 (호스트에서만)
+    embedding.py                   기준선 2: e5-small 임베딩 + 선형 분류기
   train.py                         판정 모델 학습 (라벨 4개, 시드마다 한 번)
+  train_embedding.py               기준선 2의 분류기 학습 (몇 초)
   evaluate.py                      판정 모델 평가 (검증 묶음에서 문턱을 맞추고 시험 묶음으로 잰다)
   rule_passed.py                   서비스의 검증 규칙이 통과시킨 pair_id 목록 (호스트에서, 모델 호출 없음)
   configs/                         학습 설정
@@ -80,6 +83,21 @@ docker compose -f ml/docker-compose.yml run --rm train python evaluate.py --run 
 docker compose -f ml/docker-compose.yml run --rm train python evaluate.py --run judge-v1 \
   --rule-passed artifacts/data/datagen-v1/synthetic-v1-seed42.rule-passed.txt
 ```
+
+견줄 기준선 둘도 같은 평가로 잽니다. 결과는 각자의 `runs/<run>/eval.json`에 같은 모양으로 남습니다.
+
+```bash
+# 기준선 1 — 규칙: 학습이 없어 데이터를 직접 준다. backend/가 보이는 호스트에서 돈다
+.venv/Scripts/python.exe ml/evaluate.py --judge rule --run rule-v1 \
+  --data artifacts/data/datagen-v1/synthetic-v1-seed42.jsonl
+# 기준선 2 — 임베딩 + 선형 분류기: 학습 → 평가 (컨테이너)
+docker compose -f ml/docker-compose.yml run --rm train python train_embedding.py \
+  --data artifacts/data/datagen-v1/synthetic-v1-seed42.jsonl --run-name embedding-v1
+docker compose -f ml/docker-compose.yml run --rm train python evaluate.py --run embedding-v1
+```
+
+규칙은 점수가 0 아니면 1이라 문턱을 오탐률에 맞출 수 없습니다. 규칙의 실제 동작은 `test_at_0.5`(문턱 0.5)의
+숫자이고, 다른 판정기도 같은 칸을 함께 적습니다.
 
 규칙 통과 목록은 상대 설정 없이 만듭니다. 규칙이나 데이터 파일이 바뀌면 다시 만들고, 요약(`.json`)의
 규칙 버전과 데이터 해시로 어느 것에서 나온 목록인지 확인합니다.
