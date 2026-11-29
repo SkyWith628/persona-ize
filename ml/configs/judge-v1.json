@@ -1,0 +1,17 @@
+{
+  "_comment": "판정 모델 학습 v1. 값은 설계서(ml-judge-design-2026-11-25.md)의 학습 설정이다. 시작 모델은 중간 과제 학습에서 KLUE-NLI 검증이 가장 높았던 A.X Encoder. 명령줄 인자가 이 파일을 이긴다.",
+  "base": "artifacts/runs/intermediate-v1/skt__A.X-Encoder-base/model",
+  "data": "artifacts/data/datagen-v1/synthetic-v1-seed42.jsonl",
+  "run_name": "judge-v1",
+  "seeds": [42, 43, 44, 45, 46],
+  "epochs": 5,
+  "patience": 1,
+  "batch": 32,
+  "eval_batch": 128,
+  "max_len": 256,
+  "lr": 2e-5,
+  "warmup": 0.06,
+  "weight_decay": 0.01,
+  "clip": 1.0,
+  "pos_weight_cap": 10.0
+}

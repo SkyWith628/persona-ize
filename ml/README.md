@@ -32,11 +32,26 @@ ml/
     README.md                      데이터를 두는 규칙
     raw/<데이터셋 이름>/            내려받은 공개 데이터셋 (git이 무시)
   judges/                          판정기들 (규칙·임베딩·미세조정 모델·Claude를 같은 모양으로)
+    data.py                        판정 데이터(JSONL) 읽기, 라벨 가중치, 묶음 겹침 검사
+    finetuned.py                   학습한 모델로 판정 (`judge(원문, 고친 문장) → {라벨: 점수}`)
+  train.py                         판정 모델 학습 (라벨 4개, 시드마다 한 번)
+  evaluate.py                      판정 모델 평가 (검증 묶음에서 문턱을 맞추고 시험 묶음으로 잰다)
   configs/                         학습 설정
   artifacts/                       모델 파일, 학습 기록 (git이 무시)
 ```
 
-`train.py`, `evaluate.py`는 아직 없습니다. 설계서대로 `ml/` 바로 아래에 둘 자리입니다.
+### 판정 모델 학습과 평가
+
+```bash
+# 합성 쌍 만들기 (실제 모델 호출은 예산 승인 뒤에만 — data/generate/cli.py 머리말)
+# 학습: 시드 5개. 결과는 ml/artifacts/runs/judge-v1/
+docker compose -f ml/docker-compose.yml run --rm train python train.py --config configs/judge-v1.json
+# 평가: 시드마다 문턱·위반 재현율·오탐률·라벨별·종류별 점수 → runs/judge-v1/eval.json
+docker compose -f ml/docker-compose.yml run --rm train python evaluate.py --run judge-v1
+```
+
+평가의 `warnings`를 먼저 봅니다. 정상 쌍이 적으면 오탐률 1%를 맞출 수 없어 문턱이 "검증 묶음에서
+오탐 0"인 값이 되고, 그때의 재현율은 설계서가 말한 숫자가 아닙니다(정상 쌍 100개에 오탐 1개가 1%입니다).
 
 ## 실행
 

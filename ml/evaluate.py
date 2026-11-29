@@ -1,0 +1,251 @@
+"""판정 모델 평가: `train.py`가 저장한 모델로 시험 묶음의 점수를 낸다.
+
+가장 먼저 보는 숫자는 "오탐률을 정해 둔 값(기본 1%)에 맞췄을 때 위반을 잡는 비율"이다.
+
+    문턱값    검증 묶음의 정상 쌍에서, 네 점수 중 가장 큰 값이 문턱을 넘는 비율이 목표 이하가 되는 지점.
+              시험 묶음으로 맞추지 않는다.
+    위반 판정  네 점수 중 하나라도 문턱을 넘으면 "위반"
+    함께 적는 것 라벨별 정밀도·재현율·F1, 망가뜨린 종류별 재현율, 시험 묶음 정상 쌍의 실제 오탐률
+
+`--rule-passed`에 pair_id 목록(한 줄에 하나)을 주면 그 쌍들만으로 같은 숫자를 한 번 더 낸다.
+지금의 검증 규칙이 통과시킨 쌍을 넣어 "규칙이 놓친 위반을 모델이 잡는 비율"을 보는 자리다
+(목록을 만드는 스크립트는 아직 없다).
+
+실행 (저장소 맨 위에서):
+    docker compose -f ml/docker-compose.yml run --rm train python evaluate.py --run judge-v1
+
+결과는 `ml/artifacts/runs/<run>/eval.json`. 순수 로직(tests/test_evaluate.py)은 호스트에서도 돈다.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import sys
+from collections import Counter
+from collections.abc import Sequence
+from pathlib import Path
+from typing import Any
+
+from common import ARTIFACTS_DIR, ML_ROOT
+from judges import LABELS
+from judges.data import file_sha256, is_normal, load_pairs, split_rows
+from train import mean_std
+from train_intermediate import utc_now, write_json_atomic
+
+Scores = dict[str, float]
+
+
+def max_score(scores: Scores) -> float:
+    return max(scores[name] for name in LABELS)
+
+
+def threshold_at_fpr(normal_max: Sequence[float], target_fpr: float) -> float:
+    """정상 쌍들의 (네 점수 중 최댓값)에서, `점수 > 문턱`인 비율이 target_fpr 이하가 되는 가장 낮은 문턱.
+
+    허용되는 오탐 수는 floor(n × target_fpr)이다. 정상 쌍이 적어 그 값이 0이면 문턱은 가장 큰 점수가
+    되고(검증 묶음에서 오탐 0), 그 문턱은 믿을 만한 값이 아니다 — `allowed_false_positives`로 함께 알린다.
+    """
+    if not normal_max:
+        raise ValueError("문턱을 맞출 정상 쌍이 없습니다")
+    if not 0 <= target_fpr < 1:
+        raise ValueError("target_fpr는 0 이상 1 미만입니다")
+    ordered = sorted(normal_max, reverse=True)
+    allowed = allowed_false_positives(len(ordered), target_fpr)
+    return ordered[allowed] if allowed < len(ordered) else 0.0
+
+
+def allowed_false_positives(n: int, target_fpr: float) -> int:
+    return math.floor(n * target_fpr + 1e-9)
+
+
+def ratio(hit: int, total: int) -> float | None:
+    """비율. 분모가 0이면 None(0으로 적으면 '하나도 못 잡았다'로 읽힌다)."""
+    return round(hit / total, 4) if total else None
+
+
+def label_metrics(rows: Sequence[dict[str, Any]], scores: Sequence[Scores], threshold: float) -> dict:
+    """라벨마다 정밀도·재현율·F1. 그 라벨의 점수가 문턱을 넘으면 붙인 것으로 본다."""
+    out: dict[str, Any] = {}
+    for name in LABELS:
+        tp = sum(1 for r, s in zip(rows, scores, strict=True) if s[name] > threshold and r["labels"][name])
+        fp = sum(
+            1 for r, s in zip(rows, scores, strict=True) if s[name] > threshold and not r["labels"][name]
+        )
+        fn = sum(1 for r, s in zip(rows, scores, strict=True) if s[name] <= threshold and r["labels"][name])
+        out[name] = {
+            "precision": ratio(tp, tp + fp),
+            "recall": ratio(tp, tp + fn),
+            "f1": ratio(2 * tp, 2 * tp + fp + fn),
+            "support": tp + fn,
+        }
+    return out
+
+
+def detection(rows: Sequence[dict[str, Any]], scores: Sequence[Scores], threshold: float) -> dict[str, Any]:
+    """위반으로 잡았는가(네 점수 중 하나라도 문턱을 넘는가)를 기준으로 한 숫자들."""
+    flagged = [max_score(s) > threshold for s in scores]
+    normal = [f for r, f in zip(rows, flagged, strict=True) if is_normal(r)]
+    violation = [(r, f) for r, f in zip(rows, flagged, strict=True) if not is_normal(r)]
+    by_subtype_total: Counter[str] = Counter()
+    by_subtype_hit: Counter[str] = Counter()
+    by_hard_total: Counter[str] = Counter()
+    by_hard_hit: Counter[str] = Counter()
+    for row, hit in zip(rows, flagged, strict=True):
+        subtype = (row.get("corruption") or {}).get("subtype")
+        if subtype:
+            by_subtype_total[subtype] += 1
+            by_subtype_hit[subtype] += hit
+        hard = (row.get("meta") or {}).get("hard")
+        if hard:
+            by_hard_total[hard] += 1
+            by_hard_hit[hard] += hit
+    return {
+        "violations": len(violation),
+        "violation_recall": ratio(sum(f for _, f in violation), len(violation)),
+        "normals": len(normal),
+        "false_positive_rate": ratio(sum(normal), len(normal)),
+        "recall_by_subtype": {
+            k: {"recall": ratio(by_subtype_hit[k], n), "support": n}
+            for k, n in sorted(by_subtype_total.items())
+        },
+        # 어려운 예: 정상인데 많이 달라진 쌍은 "잡힌 비율"이 낮을수록, 거의 같은데 위반인 쌍은 높을수록 좋다
+        "flagged_rate_by_hard": {
+            k: {"flagged": ratio(by_hard_hit[k], n), "support": n} for k, n in sorted(by_hard_total.items())
+        },
+    }
+
+
+def score_report(
+    val_rows: Sequence[dict[str, Any]],
+    val_scores: Sequence[Scores],
+    test_rows: Sequence[dict[str, Any]],
+    test_scores: Sequence[Scores],
+    target_fpr: float,
+    subset: set[str] | None = None,
+) -> dict[str, Any]:
+    """모델 하나의 보고서. 점수가 None인 쌍(너무 길어 판정하지 않은 것)은 이미 뺀 것을 받는다."""
+    normal_max = [max_score(s) for r, s in zip(val_rows, val_scores, strict=True) if is_normal(r)]
+    threshold = threshold_at_fpr(normal_max, target_fpr)
+    report: dict[str, Any] = {
+        "threshold": round(threshold, 6),
+        "threshold_from": {
+            "validation_normals": len(normal_max),
+            "allowed_false_positives": allowed_false_positives(len(normal_max), target_fpr),
+        },
+        "test": {
+            **detection(test_rows, test_scores, threshold),
+            "labels": label_metrics(test_rows, test_scores, threshold),
+        },
+    }
+    if subset is not None:
+        picked = [(r, s) for r, s in zip(test_rows, test_scores, strict=True) if r["pair_id"] in subset]
+        sub_rows, sub_scores = [r for r, _ in picked], [s for _, s in picked]
+        report["test_rule_passed"] = {
+            **detection(sub_rows, sub_scores, threshold),
+            "labels": label_metrics(sub_rows, sub_scores, threshold),
+        }
+    return report
+
+
+def drop_unjudged(rows: Sequence[dict[str, Any]], scores: Sequence[Scores | None]) -> tuple[list, list, list]:
+    """판정하지 않은 쌍을 빼고 (남은 쌍, 그 점수, 뺀 pair_id)를 돌려준다."""
+    kept = [(r, s) for r, s in zip(rows, scores, strict=True) if s is not None]
+    skipped = [r["pair_id"] for r, s in zip(rows, scores, strict=True) if s is None]
+    return [r for r, _ in kept], [s for _, s in kept], skipped
+
+
+def aggregate(reports: Sequence[dict[str, Any]]) -> dict[str, Any]:
+    """시드별 보고서에서 머리 숫자의 평균과 표준편차."""
+    out: dict[str, Any] = {}
+    for key in ("violation_recall", "false_positive_rate"):
+        values = [r["test"][key] for r in reports if r["test"][key] is not None]
+        if values:
+            out[key] = mean_std(values)
+    return out
+
+
+def warnings_for(report: dict[str, Any], target_fpr: float) -> list[str]:
+    """숫자를 그대로 믿으면 안 되는 사정."""
+    notes = []
+    source = report["threshold_from"]
+    if source["allowed_false_positives"] == 0:
+        notes.append(
+            f"검증 묶음의 정상 쌍이 {source['validation_normals']}개뿐이라 "
+            f"오탐률 {target_fpr:.0%}를 맞출 수 없습니다. 문턱은 '검증 묶음에서 오탐 0'인 값입니다."
+        )
+    if report["test"]["normals"] < 100:
+        notes.append(f"시험 묶음의 정상 쌍이 {report['test']['normals']}개라 오탐률의 눈금이 거칩니다.")
+    return notes
+
+
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(description="의미 보존 판정 모델 평가")
+    p.add_argument("--run", required=True, help="train.py의 run-name (artifacts/runs/<run>)")
+    p.add_argument("--data", help="판정 데이터 JSONL (ml/ 기준). 비우면 학습 때 쓴 파일")
+    p.add_argument("--fpr", type=float, default=0.01, help="맞출 오탐률 (기본 0.01)")
+    p.add_argument("--rule-passed", help="규칙을 통과한 pair_id 목록 파일 (한 줄에 하나)")
+    p.add_argument("--batch", type=int, default=64)
+    return p
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    args = build_parser().parse_args(sys.argv[1:] if argv is None else argv)
+    run_dir = ARTIFACTS_DIR / "runs" / args.run
+    results = sorted(run_dir.glob("seed*/result.json"))
+    done = [
+        r for r in (json.loads(p.read_text(encoding="utf-8")) for p in results) if r.get("status") == "done"
+    ]
+    if not done:
+        raise SystemExit(f"{run_dir}에 끝난 학습이 없습니다")
+    data_rel = args.data or done[0]["data"]["file"]
+    data_path = ML_ROOT / data_rel
+    sha = file_sha256(data_path)
+    by_split = split_rows(load_pairs(data_path))
+    subset = None
+    if args.rule_passed:
+        lines = Path(args.rule_passed).read_text(encoding="utf-8").splitlines()
+        subset = {line.strip() for line in lines if line.strip()}
+
+    from judges.finetuned import FinetunedJudge
+
+    seeds: dict[str, Any] = {}
+    for result in done:
+        if result["data"]["sha256"] != sha and not args.data:
+            raise SystemExit("학습 때 쓴 데이터 파일이 그 뒤로 바뀌었습니다. --data로 파일을 지정합니다")
+        judge = FinetunedJudge(ML_ROOT / result["model_dir"], batch=args.batch)
+        scored = {}
+        for name in ("validation", "test"):
+            rows = by_split[name]
+            scored[name] = drop_unjudged(
+                rows, judge.score_pairs([(r["original"], r["rewritten"]) for r in rows])
+            )
+        report = score_report(*scored["validation"][:2], *scored["test"][:2], args.fpr, subset)
+        report["version"] = judge.version
+        report["skipped_too_long"] = {name: scored[name][2] for name in scored}
+        report["warnings"] = warnings_for(report, args.fpr)
+        seeds[str(result["seed"])] = report
+        test = report["test"]
+        print(
+            f"[seed {result['seed']}] 문턱 {report['threshold']:.4f} · "
+            f"위반 재현율 {test['violation_recall']} ({test['violations']}쌍) · "
+            f"오탐률 {test['false_positive_rate']} ({test['normals']}쌍)",
+            flush=True,
+        )
+    out = {
+        "run_name": args.run,
+        "target_fpr": args.fpr,
+        "data": {"file": data_rel, "sha256": sha, "rows": {k: len(v) for k, v in by_split.items()}},
+        "summary": aggregate(list(seeds.values())),
+        "warnings": sorted({w for r in seeds.values() for w in r["warnings"]}),
+        "seeds": seeds,
+        "updated_iso": utc_now(),
+    }
+    write_json_atomic(run_dir / "eval.json", out)
+    print(json.dumps({k: out[k] for k in ("summary", "warnings")}, ensure_ascii=False, indent=1), flush=True)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
