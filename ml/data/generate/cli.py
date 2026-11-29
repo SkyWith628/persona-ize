@@ -19,6 +19,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import time
 from collections import Counter
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -168,6 +169,21 @@ def rejects_path(out: Path) -> Path:
     return out.with_name(out.name + ".rejects.jsonl")
 
 
+def progress_path(out: Path) -> Path:
+    return out.with_name(out.name + ".progress.json")
+
+
+def write_progress(out: Path, data: dict[str, Any]) -> None:
+    """진행 상황 한 장(덮어쓰기). 로컬 모니터(monitor/datagen.html)가 읽는다. 못 써도 생성은 계속한다."""
+    path = progress_path(out)
+    tmp = path.with_name(path.name + ".tmp")
+    try:
+        tmp.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+        tmp.replace(path)
+    except OSError:
+        pass
+
+
 def check_meta(out: Path, fingerprint: dict[str, Any]) -> list[str]:
     path = meta_path(out)
     if not path.is_file():
@@ -258,8 +274,33 @@ def generate(
     totals = RunTotals()
     usage: Counter[str] = Counter()
     failures_in_a_row = 0
-    pending: list[GroupSpec] = [g for g in select_groups(plan, only_splits) if g.group_id not in done]
+    selected = select_groups(plan, only_splits)
+    pending: list[GroupSpec] = [g for g in selected if g.group_id not in done]
     out.parent.mkdir(parents=True, exist_ok=True)
+    started = time.time()
+
+    def report(status: str) -> None:
+        write_progress(
+            out,
+            {
+                "status": status,
+                "file": out.name,
+                "only_splits": sorted(only_splits) if only_splits else None,
+                "groups_total": len(selected),
+                "groups_done": len(selected) - len(pending) + totals.groups_written,
+                "run_calls": totals.calls,
+                "run_calls_max": max_calls,
+                "run_groups_written": totals.groups_written,
+                "run_pairs_written": totals.pairs_written,
+                "run_pairs_rejected": totals.pairs_rejected,
+                "run_groups_failed": totals.groups_failed,
+                "usage": dict(usage),
+                "started": started,
+                "updated": time.time(),
+            },
+        )
+
+    report("running")
 
     with (
         out.open("a", encoding="utf-8", newline="\n") as f,
@@ -281,6 +322,7 @@ def generate(
                     json.dumps({"group_id": spec.group_id, "reason": str(exc)}, ensure_ascii=False) + "\n"
                 )
                 rej.flush()
+                report("running")
                 if failures_in_a_row >= MAX_FAILURES_IN_A_ROW:
                     totals.aborted = True
                     break
@@ -295,8 +337,10 @@ def generate(
             totals.groups_written += 1
             totals.pairs_written += len(rows)
             totals.pairs_rejected += len(rejects)
+            report("running")
             if position % 100 == 0:
                 print(f"  … {position}/{len(pending)} 묶음")
+    report("aborted" if totals.aborted else "stopped_by_cap" if totals.stopped_by_cap else "done")
     return totals, usage
 
 

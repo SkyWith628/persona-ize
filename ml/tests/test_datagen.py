@@ -645,3 +645,27 @@ def test_only_splits_dry_run_counts_only_those_calls(tmp_path, no_provider, caps
 def test_only_splits_rejects_unknown_names(tmp_path, no_provider, capsys):
     assert run_cli("--groups", 10, "--out", tmp_path / "d.jsonl", "--only-splits", "dev", "--dry-run") == 2
     assert "--only-splits" in capsys.readouterr().err
+
+
+# ---------------------------------------------------------------- 진행 파일 (monitor/datagen.html이 읽는다)
+def test_progress_file_follows_the_run(tmp_path, eval_csv):
+    out = tmp_path / "data.jsonl"
+    base = ("--provider", "fake", "--groups", 40, "--out", out)
+    assert run_cli(*base, "--max-calls", 15, eval_csv=eval_csv) == 0
+    first = json.loads(cli.progress_path(out).read_text(encoding="utf-8"))
+    assert (first["status"], first["groups_done"], first["groups_total"]) == ("stopped_by_cap", 15, 40)
+    assert first["run_calls"] == 15 and first["run_calls_max"] == 15 and first["usage"]
+
+    assert run_cli(*base, eval_csv=eval_csv) == 0
+    second = json.loads(cli.progress_path(out).read_text(encoding="utf-8"))
+    assert (second["status"], second["groups_done"], second["run_calls"]) == ("done", 40, 25)
+    assert second["updated"] >= second["started"]
+
+
+def test_progress_file_counts_only_the_selected_splits(tmp_path, eval_csv):
+    out = tmp_path / "data.jsonl"
+    args = ("--provider", "fake", "--config", V2_CONFIG, "--groups", 80, "--out", out)
+    assert run_cli(*args, "--only-splits", "validation,test", eval_csv=eval_csv) == 0
+    progress = json.loads(cli.progress_path(out).read_text(encoding="utf-8"))
+    assert progress["only_splits"] == ["test", "validation"]
+    assert (progress["groups_done"], progress["groups_total"]) == (30, 30)

@@ -68,6 +68,14 @@ python -m data.generate --provider anthropic --config configs/datagen-v2.json --
 
 실제 생성(`--dry-run` 없이)은 `--yes-spend`와 `--max-calls`가 있어야 돌고, 예산 승인 뒤에만 돌립니다.
 
+도는 동안 진행은 로컬 모니터로 봅니다. 생성기가 결과 파일 옆에 `.progress.json`을 묶음마다 덮어쓰고,
+`monitor/datagen.html`이 2초마다 읽어 묶음 수·호출당 시간·남은 시간·토큰 사용량을 보여 줍니다(모델 호출 없음).
+
+```bash
+.venv/Scripts/python.exe -m http.server 8765 --bind 127.0.0.1 --directory ml   # 또는 미리보기 설정 ml-monitor
+# http://localhost:8765/monitor/datagen.html?file=artifacts/data/datagen-v2/synthetic-v2-seed42.jsonl
+```
+
 만든 뒤에는 검사기와 점검을 돌립니다. 둘 다 모델을 부르지 않습니다.
 
 ```bash
