@@ -105,7 +105,7 @@ class Settings(BaseSettings):
         "off",
         description=(
             "규칙 검증을 통과한 결과를 판정 모델이 한 번 더 본다. warn: 경고만 붙인다 · "
-            "enforce: 위반으로 보고 다시 만들고, 또 걸리면 원문을 유지한다"
+            "enforce: 위반으로 보고 다시 만들고, 다시 쓴 결과를 쓸 수 없으면 첫 결과를 경고와 함께 추천한다"
         ),
     )
     judge_model_dir: str = Field("", description="판정 모델 폴더 (ml/export_judge.py가 만든다). 켜면 필수")
