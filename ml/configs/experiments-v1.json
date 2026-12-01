@@ -1,0 +1,71 @@
+{
+  "_comment": "발표용 비교 실험 v1. 기준(ref) 하나를 두고 축마다 한 가지만 바꾼다. run_experiments.py가 차례로 학습·평가하고 collect_results.py·plot_results.py가 표와 그림을 만든다. kind: train(기본, 학습) · existing(이미 학습한 run을 다시 평가만) · rule · embedding(기준선).",
+  "name": "experiments-v1",
+  "base_config": "configs/judge-v3.json",
+  "reference": "judge-v3",
+  "real": {
+    "csv": "step0/sheets/step0_sheet_main.csv",
+    "labels": "artifacts/data/step0_claude/step0_observed_test_b.jsonl",
+    "labels_note": "안내문(2026-12-01) 기준 Claude 판정. 사람 정답이 아니다"
+  },
+  "experiments": [
+    {"name": "rule-v3", "kind": "rule", "axes": ["baseline"], "label": "규칙 검증 (문턱 없음)",
+     "data": "artifacts/data/judge-v3/judge-v3-seed42.jsonl"},
+    {"name": "embedding-v3", "kind": "embedding", "axes": ["baseline"], "label": "임베딩+선형",
+     "data": "artifacts/data/judge-v3/judge-v3-seed42.jsonl"},
+    {"name": "judge-v3", "kind": "existing",
+     "axes": ["baseline", "data", "base", "intermediate", "method", "loss", "fraction", "v4"],
+     "label": "미세조정 (기준)"},
+
+    {"name": "judge-v2", "kind": "existing", "axes": ["data"], "label": "호칭 보강 전 (v2)"},
+
+    {"name": "exp-base-klue-roberta", "axes": ["base"], "label": "klue/roberta-base",
+     "overrides": {"base": "artifacts/runs/intermediate-v1/klue__roberta-base/model"}},
+    {"name": "exp-base-kcelectra", "axes": ["base"], "label": "KcELECTRA-base",
+     "overrides": {"base": "artifacts/runs/intermediate-v1/beomi__KcELECTRA-base--v2022/model"}},
+
+    {"name": "exp-no-intermediate", "axes": ["intermediate"], "label": "사전 적응 없음",
+     "overrides": {"base": "skt/A.X-Encoder-base"}},
+
+    {"name": "exp-head-only", "axes": ["method"], "label": "머리만 (본체 고정)",
+     "overrides": {"method": "head", "lr": 1e-3, "epochs": 10}},
+    {"name": "exp-lora-r8", "axes": ["method", "v4"], "label": "LoRA r=8",
+     "overrides": {"method": "lora", "lora_r": 8, "lora_alpha": 16, "lr": 2e-4, "epochs": 10}},
+    {"name": "exp-lora-r32", "axes": ["method"], "label": "LoRA r=32",
+     "overrides": {"method": "lora", "lora_r": 32, "lora_alpha": 64, "lr": 2e-4, "epochs": 10}},
+    {"name": "exp-llrd-08", "axes": ["method"], "label": "층별 학습률 0.8",
+     "overrides": {"layer_decay": 0.8, "lr": 5e-5}},
+
+    {"name": "exp-focal", "axes": ["loss", "v4"], "label": "focal (γ=2)",
+     "overrides": {"loss": "focal", "focal_gamma": 2.0}},
+
+    {"name": "exp-frac-10", "axes": ["fraction"], "label": "학습 10%",
+     "overrides": {"train_fraction": 0.1}},
+    {"name": "exp-frac-25", "axes": ["fraction"], "label": "학습 25%",
+     "overrides": {"train_fraction": 0.25}},
+    {"name": "exp-frac-50", "axes": ["fraction"], "label": "학습 50%",
+     "overrides": {"train_fraction": 0.5}},
+
+    {"name": "judge-v4", "axes": ["data", "v4"], "label": "맺음 인사·강조 보강 (v4)",
+     "overrides": {"data": "artifacts/data/judge-v4/judge-v4-seed42.jsonl"}},
+    {"name": "exp-v4-focal", "axes": ["v4"], "label": "v4 + focal",
+     "overrides": {"data": "artifacts/data/judge-v4/judge-v4-seed42.jsonl", "loss": "focal", "focal_gamma": 2.0}},
+    {"name": "exp-v4-lora-r8", "axes": ["v4"], "label": "v4 + LoRA r=8",
+     "overrides": {"data": "artifacts/data/judge-v4/judge-v4-seed42.jsonl",
+                   "method": "lora", "lora_r": 8, "lora_alpha": 16, "lr": 2e-4, "epochs": 10}},
+
+    {"name": "judge-v5", "axes": ["data", "v4", "regularize"], "label": "조건부 맺음말·덧붙은 사정 보강 (v5)",
+     "overrides": {"data": "artifacts/data/judge-v5/judge-v5-seed42.jsonl"}},
+    {"name": "exp-v5-focal", "axes": ["v4"], "label": "v5 + focal",
+     "overrides": {"data": "artifacts/data/judge-v5/judge-v5-seed42.jsonl", "loss": "focal", "focal_gamma": 2.0}},
+
+    {"name": "exp-v5-ls05", "axes": ["regularize"], "label": "v5 + 라벨 스무딩 0.05",
+     "overrides": {"data": "artifacts/data/judge-v5/judge-v5-seed42.jsonl", "label_smoothing": 0.05}},
+    {"name": "exp-v5-ls10", "axes": ["regularize"], "label": "v5 + 라벨 스무딩 0.1",
+     "overrides": {"data": "artifacts/data/judge-v5/judge-v5-seed42.jsonl", "label_smoothing": 0.1}},
+    {"name": "exp-v5-soup", "kind": "soup", "from": "judge-v5", "axes": ["regularize"],
+     "label": "v5 시드 5개 가중치 평균"},
+    {"name": "exp-v5-ls10-soup", "kind": "soup", "from": "exp-v5-ls10", "axes": ["regularize"],
+     "label": "v5 + 스무딩 0.1, 가중치 평균"}
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "_comment": "판정 모델 학습 v5. 설정은 judge-v1과 같고 데이터만 다르다: judge-v4 데이터에 augment_politeness.py --kinds request,added로 부탁의 조건부 맺음말을 붙이고, 정상 쌍에 사정·약속을 덧붙인 위반 쌍을 새로 만든 파일(학습·검증 묶음만). 명령줄 인자가 이 파일을 이긴다.",
+  "base": "artifacts/runs/intermediate-v1/skt__A.X-Encoder-base/model",
+  "data": "artifacts/data/judge-v5/judge-v5-seed42.jsonl",
+  "run_name": "judge-v5",
+  "seeds": [
+    42,
+    43,
+    44,
+    45,
+    46
+  ],
+  "epochs": 5,
+  "patience": 1,
+  "batch": 32,
+  "eval_batch": 128,
+  "max_len": 256,
+  "lr": 2e-05,
+  "warmup": 0.06,
+  "weight_decay": 0.01,
+  "clip": 1.0,
+  "pos_weight_cap": 10.0
+}

@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>생성 모니터</title>
+<style>
+  :root {
+    color-scheme: light;
+    --page: #f9f9f7; --surface: #fcfcfb; --ink: #0b0b0b; --ink2: #52514e; --muted: #898781;
+    --border: rgba(11,11,11,0.10); --good: #0ca30c; --critical: #d03b3b; --track: #ebeae4;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --page: #0d0d0d; --surface: #1a1a19; --ink: #f0efec; --ink2: #c3c2b7; --muted: #898781;
+      --border: rgba(255,255,255,0.10); --good: #0ca30c; --critical: #d03b3b; --track: #2c2c2a;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--ink);
+    font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 20px 16px 48px; }
+  header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; margin-bottom: 14px; }
+  h1 { font-size: 18px; margin: 0; }
+  .sub { color: var(--ink2); font-size: 13px; overflow-wrap: anywhere; }
+  .muted { color: var(--muted); font-size: 12px; }
+  .live { margin-left: auto; font-size: 12px; color: var(--ink2); }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--muted);
+    margin-right: 6px; vertical-align: 1px; }
+  .dot.on { background: var(--good); }
+  .dot.off { background: var(--critical); }
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+    padding: 14px 16px; margin-bottom: 12px; }
+  .big { font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .bar { height: 10px; border-radius: 5px; background: var(--track); overflow: hidden; margin: 8px 0 6px; }
+  .bar > i { display: block; height: 100%; border-radius: 5px; background: var(--ink2); width: 0;
+    transition: width .6s; }
+  .kv { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 0; font-size: 13px; }
+  .kv dt { color: var(--muted); }
+  .kv dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>생성 모니터</h1>
+    <span class="sub" id="file"></span>
+    <span class="live"><span class="dot" id="dot"></span><span id="live">읽는 중</span></span>
+  </header>
+
+  <section class="panel">
+    <div class="big" id="count">–</div>
+    <div class="bar"><i id="bar"></i></div>
+    <div class="muted" id="eta"></div>
+  </section>
+
+  <section class="panel">
+    <dl class="kv" id="facts"></dl>
+  </section>
+
+  <p class="muted">
+    생성기(<code>python -m data.generate</code>)가 결과 파일 옆에 쓰는 <code>.progress.json</code>을 2초마다 읽습니다.
+    주소의 <code>?file=</code>에 결과 파일을 <code>ml/</code> 기준 경로로 줍니다. 모델을 부르지 않습니다.
+  </p>
+</main>
+
+<script>
+(() => {
+  const qs = new URLSearchParams(location.search);
+  const FILE = qs.get('file') || 'artifacts/data/datagen-v2/synthetic-v2-seed42.jsonl';
+  const URL_ = '../' + FILE + '.progress.json';
+  const STATUS = { running: '만드는 중', done: '끝남', stopped_by_cap: '호출 상한에서 멈춤', aborted: '거듭 실패해 멈춤' };
+  const $ = (id) => document.getElementById(id);
+  const num = (n) => (n == null ? '–' : Number(n).toLocaleString('ko-KR'));
+  $('file').textContent = FILE;
+
+  function duration(seconds) {
+    if (!isFinite(seconds) || seconds < 0) return '–';
+    const m = Math.round(seconds / 60);
+    return m >= 60 ? Math.floor(m / 60) + '시간 ' + (m % 60) + '분' : m + '분';
+  }
+
+  function fact(dl, label, value) {
+    const dt = document.createElement('dt');
+    const dd = document.createElement('dd');
+    dt.textContent = label;
+    dd.textContent = value;
+    dl.append(dt, dd);
+  }
+
+  function render(p) {
+    const now = Date.now() / 1000;
+    const stale = p.status === 'running' && now - p.updated > 120;
+    $('dot').className = 'dot ' + (p.status === 'running' ? (stale ? 'off' : 'on') : '');
+    $('live').textContent = stale
+      ? '2분 넘게 소식 없음 (멈췄을 수 있습니다)'
+      : (STATUS[p.status] || p.status);
+    $('count').textContent = num(p.groups_done) + ' / ' + num(p.groups_total) + ' 묶음';
+    $('bar').style.width = (p.groups_total ? Math.min(100, (100 * p.groups_done) / p.groups_total) : 0) + '%';
+
+    const elapsed = p.updated - p.started;
+    const perCall = p.run_calls ? elapsed / p.run_calls : NaN;
+    let left = p.groups_total - p.groups_done;
+    if (p.run_calls_max != null) left = Math.min(left, p.run_calls_max - p.run_calls);
+    $('eta').textContent = p.status === 'running' && isFinite(perCall)
+      ? '호출 하나에 ' + perCall.toFixed(1) + '초 · 이번 실행에서 남은 시간 약 ' + duration(left * perCall)
+      : '걸린 시간 ' + duration(elapsed);
+
+    const dl = $('facts');
+    dl.replaceChildren();
+    if (p.only_splits) fact(dl, '만드는 묶음', p.only_splits.join(', '));
+    fact(dl, '이번 실행의 호출', num(p.run_calls) + (p.run_calls_max != null ? ' / 상한 ' + num(p.run_calls_max) : ''));
+    fact(dl, '쓴 쌍', num(p.run_pairs_written));
+    fact(dl, '버린 쌍', num(p.run_pairs_rejected));
+    fact(dl, '실패한 묶음', num(p.run_groups_failed));
+    const u = p.usage || {};
+    fact(dl, '출력 토큰', num(u.output_tokens));
+    fact(dl, '입력 토큰 (캐시 밖)', num(u.input_tokens));
+    fact(dl, '캐시 읽기 / 쓰기', num(u.cache_read_input_tokens) + ' / ' + num(u.cache_creation_input_tokens));
+    fact(dl, '마지막 갱신', new Date(p.updated * 1000).toLocaleTimeString('ko-KR'));
+  }
+
+  async function poll() {
+    try {
+      const r = await fetch(URL_ + '?t=' + Date.now(), { cache: 'no-store' });
+      if (!r.ok) throw new Error(String(r.status));
+      render(await r.json());
+    } catch (e) {
+      $('dot').className = 'dot off';
+      $('live').textContent = '진행 파일을 읽지 못했습니다 (아직 시작 전이거나 경로가 다릅니다)';
+    }
+  }
+
+  poll();
+  setInterval(poll, 2000);
+})();
+</script>
+</body>
+</html>

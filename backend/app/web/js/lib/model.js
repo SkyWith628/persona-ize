@@ -162,7 +162,7 @@ export function humanizeViolation(detail) {
     .trim();
 }
 
-const FACT_CHECKS = new Set(["preserve_missing", "fact_added", "negation_changed"]);
+const FACT_CHECKS = new Set(["preserve_missing", "fact_added", "negation_changed", "meaning_changed"]);
 
 /**
  * 원문 유지 상태의 제목·설명·지키지 못한 항목.

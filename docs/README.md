@@ -36,6 +36,7 @@
 | [api.md](guides/api.md) | API 명세 |
 | [dataset-guide.md](guides/dataset-guide.md) | 평가셋과 합성 데이터 형식 |
 | [demo-script.md](guides/demo-script.md) | 시연 순서 |
+| [reviewer-guide.md](guides/reviewer-guide.md) | 심사위원용 실행 안내: 받아서 띄우고 확인하는 순서 (초안) |
 
 ## project — 진행과 팀
 

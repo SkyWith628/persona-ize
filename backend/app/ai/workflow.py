@@ -24,10 +24,17 @@ LangGraph `StateGraph`로 짠 상태 그래프다. 단계는 상태에서 필요
 - `register_post_check`: 사실 검증을 통과한 출력의 반말/존댓말이 설정의 격식과 다르면 한 번 다시 쓴다.
   그래프 모양은 그대로다(validate → generate 길을 같이 쓴다). 통과한 1차는 상태에 보관해 두고, 2차를
   쓸 수 없으면(사실 검증 실패·거절·장애) fallback 단계가 원문 대신 1차를 경고와 함께 추천한다.
+
+의미 보존 판정 모델 (`judge`, `judge_mode` — 기본은 꺼짐, 꺼져 있으면 위 설명 그대로다):
+규칙 검증을 **통과한** 출력만 판정 모델이 한 번 더 본다(`app.ai.judge`). 그래프 모양은 그대로다.
+- `warn`: 모델이 뜻이 달라졌다고 보면 추천 결과에 경고 한 줄을 붙인다. 검증 결과와 재생성에는 관여하지 않는다.
+- `enforce`: 그 출력을 검증 실패(`meaning_changed`)로 본다 — 규칙 위반과 같은 길을 간다(기회가 남았으면
+  모델의 지적을 붙여 다시 생성, 없으면 원문 유지). 판정 모델이 실패하면(예외) 규칙 검증 결과를 따른다.
 """
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import time
 from dataclasses import dataclass, field
@@ -38,6 +45,7 @@ from langsmith import configure as configure_langsmith
 from langsmith import tracing_context
 
 from app.ai.intent import classify_intent
+from app.ai.judge import JudgeFlag, MeaningJudge, flag_notes, strip_address
 from app.ai.preserve import extract_preserved_items
 from app.ai.prompt import PromptBundle, build_prompt, build_regenerate_suffix, fit_examples, today_kst
 from app.ai.providers.base import LLMProvider
@@ -94,6 +102,7 @@ _WARN_REGISTER_HELD = (
     "말투(반말/존댓말)가 설정과 다르니 보내기 전에 확인하세요."
 )
 _WARN_REGISTER_OFF = "결과의 말투(반말/존댓말)가 설정한 격식과 다릅니다. 보내기 전에 확인하세요."
+_WARN_JUDGE = "판정 모델이 원문과 뜻이 달라졌을 수 있다고 봤습니다({notes}). 보내기 전에 확인하세요."
 _WARN_ADDRESS_LEAK = "설정과 원문에 없는 호칭 {terms}이(가) 결과에 들어 있습니다. 보내기 전에 확인하세요."
 
 
@@ -127,6 +136,9 @@ class WorkflowState(TypedDict, total=False):
     register_retry: bool  # 방금 검증한 출력이 사실은 통과했고 말투만 달라 한 번 더 생성하러 간다
     held: ModelOutput | None  # 그때의 출력 (사실 검증 통과). 2차를 쓸 수 없으면 이것을 추천한다
     held_report: ValidationReport  # 보관한 출력의 검증 결과
+    # 판정 모델 (judge_mode가 warn일 때만 채운다): 방금 검증한 출력에서 문턱을 넘은 라벨
+    judge_flags: list[JudgeFlag]
+    held_judge_flags: list[JudgeFlag]  # 보관한 출력의 것
     # recommend / fallback
     result: RewriteResult
 
@@ -186,12 +198,22 @@ class RewriteWorkflow:
     # 둘 다 기본은 꺼짐이고, 꺼져 있으면 결과가 예전과 글자까지 같다 (모듈 머리말).
     register_warnings: bool = False
     register_post_check: bool = False
+    # 의미 보존 판정 모델. judge가 없거나 mode가 off면 부르지 않는다 (모듈 머리말).
+    judge: MeaningJudge | None = None
+    judge_mode: Literal["off", "warn", "enforce"] = "off"
     # 컴파일된 그래프. 인스턴스마다 한 번 만들고 요청끼리 공유한다(요청 상태는 들어 있지 않다).
     # 단계는 실행 때 self.provider·self.retrievers를 읽으므로 만든 뒤에 바꿔 끼워도 반영된다.
     _graph: Any = field(init=False, repr=False, compare=False)
 
     def __post_init__(self) -> None:
         self._graph = self._build_graph()
+
+    @property
+    def _validator_version(self) -> str:
+        """검증 규칙의 판. 판정 모델이 켜져 있으면 그 판과 방식도 적는다(결과를 앞뒤로 가를 수 있게)."""
+        if self.judge is None or self.judge_mode == "off":
+            return VALIDATOR_VERSION
+        return f"{VALIDATOR_VERSION}+{self.judge_mode}:{self.judge.version}"[:200]
 
     def _build_graph(self) -> Any:
         g = StateGraph(WorkflowState)
@@ -332,6 +354,14 @@ class RewriteWorkflow:
             state.get("persona_used"),
             state["retrieved"],
         )
+        judge_flags = await self._judge_flags(state, output) if report.passed else []
+        if judge_flags and self.judge_mode == "enforce":
+            report = ValidationReport(
+                passed=False,
+                violations=[
+                    Violation(check="meaning_changed", detail=f"판정 모델: {flag_notes(judge_flags)}.")
+                ],
+            )
         record = AttemptRecord(
             attempt=state["attempts"],
             passed=report.passed,
@@ -339,6 +369,8 @@ class RewriteWorkflow:
             rewritten_text=output.rewritten_text,
         )
         update: WorkflowState = {"report": report, "attempt_log": [*state["attempt_log"], record]}
+        if self.judge_mode == "warn":
+            update["judge_flags"] = judge_flags
         if not report.passed:
             update["user_prompt"] = (
                 state["prompt"].user
@@ -356,6 +388,7 @@ class RewriteWorkflow:
                 # 이 출력은 사실이 맞다. 2차가 더 나빠질 수 있으니 버리지 않고 들고 간다.
                 update["held"] = output
                 update["held_report"] = report
+                update["held_judge_flags"] = judge_flags
                 update["user_prompt"] = (
                     state["prompt"].user
                     + "\n\n"
@@ -395,7 +428,7 @@ class RewriteWorkflow:
             retrieval_version=state["retriever"].version,
             token_usage=state["usage"],
             latency_ms=latency_ms,
-            validator_version=VALIDATOR_VERSION,
+            validator_version=self._validator_version,
             adjust=inp.adjust,
             # 근거의 출처 메시지 참조만 남긴다. 원문 사본은 두지 않는다 —
             # 근거 조회 때 남아 있는 메시지를 다시 읽는다.
@@ -408,6 +441,9 @@ class RewriteWorkflow:
         경고일 뿐이다 — 검증 결과를 바꾸지 않고 재생성도 부르지 않는다.
         """
         notes: list[str] = []
+        flags = state.get("held_judge_flags" if held else "judge_flags") or []
+        if flags:  # judge_mode가 warn일 때만 채워진다
+            notes.append(_WARN_JUDGE.format(notes=flag_notes(flags)))
         if self.register_post_check:
             if held:
                 notes.append(_WARN_REGISTER_HELD)
@@ -452,12 +488,31 @@ class RewriteWorkflow:
             retrieval_version=state["retriever"].version,
             token_usage=state["usage"],
             latency_ms=latency_ms,
-            validator_version=VALIDATOR_VERSION,
+            validator_version=self._validator_version,
             adjust=inp.adjust,
         )
         return {"result": result}
 
     # ── 도우미 ────────────────────────────────────────────────────────────
+
+    async def _judge_flags(self, state: WorkflowState, output: ModelOutput) -> list[JudgeFlag]:
+        """판정 모델이 문턱을 넘겼다고 본 라벨들. 꺼져 있으면 부르지 않는다.
+
+        판정 모델은 원문과 고친 문장만 본다. 워크플로가 아는 것 — 호칭이 설정에서 왔다는 것 — 은 넘기기
+        전에 반영한다(설정이 준 호칭을 떼고 판정한다). 추론은 CPU를 쓰므로 스레드에서 돈다. 판정 모델의
+        예외는 요청을 실패시키지 않는다 — 규칙 검증을 통과한 결과를 보조 장치의 고장 때문에 버리지 않는다.
+        """
+        if self.judge is None or self.judge_mode == "off":
+            return []
+        draft = state["inp"].draft_text
+        persona = state.get("persona_used")
+        address = persona.address_term if persona else None
+        text = strip_address(output.rewritten_text.strip(), address, draft)
+        try:
+            return await asyncio.to_thread(self.judge.assess, draft, text)
+        except Exception as exc:  # noqa: BLE001 — 어떤 고장이든 규칙 검증 결과를 따른다
+            log.warning("meaning judge failed: %s", type(exc).__name__)
+            return []
 
     @staticmethod
     def _count_unmeasured(usage: dict[str, int], system: str, user: str) -> None:
