@@ -335,3 +335,28 @@ def test_reproduces_the_hand_written_2026_11_24_report() -> None:
     total = summary.total
     assert (total.runs, total.recommended, total.fallback, total.regenerated) == (192, 190, 2, 5)
     assert sm.better_cases(summary.cases, "D", "C") == ["E018"]
+
+
+def test_judge_columns_are_counted_only_when_the_file_has_them() -> None:
+    """판정 모델 열(2026-12-01)이 있으면 조건별로 세고, 예전 파일이면 표에 줄을 만들지 않는다."""
+    judged = [
+        _row(judge_regenerated=True, judge_warned=False, judge_kept_first=False),
+        _row(repeat=2, judge_regenerated=True, judge_warned=True, judge_kept_first=True),
+        _row(repeat=3, judge_regenerated=False, judge_warned=False, judge_kept_first=False),
+    ]
+    summary = sm.build_summary(judged, prices=PRICES)
+    a = summary.by_condition("A")
+    assert a is not None
+    assert (a.signals["judge_regenerated"], a.signals["judge_warned"], a.signals["judge_kept_first"]) == (
+        2,
+        1,
+        1,
+    )
+    assert "판정 모델 때문에 다시 생성" in "\n".join(sm.signal_lines(summary))
+    row = sm.condition_csv_rows(summary)[0]
+    assert (row["judge_regenerated"], row["judge_kept_first"]) == ("2", "1")
+
+    old = sm.build_summary([_row()], prices=PRICES)
+    assert old.total.signals["judge_regenerated"] is None
+    assert "판정 모델" not in "\n".join(sm.signal_lines(old))
+    assert sm.condition_csv_rows(old)[0]["judge_regenerated"] == ""

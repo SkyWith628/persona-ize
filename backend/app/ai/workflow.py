@@ -28,8 +28,13 @@ LangGraph `StateGraph`로 짠 상태 그래프다. 단계는 상태에서 필요
 의미 보존 판정 모델 (`judge`, `judge_mode` — 기본은 꺼짐, 꺼져 있으면 위 설명 그대로다):
 규칙 검증을 **통과한** 출력만 판정 모델이 한 번 더 본다(`app.ai.judge`). 그래프 모양은 그대로다.
 - `warn`: 모델이 뜻이 달라졌다고 보면 추천 결과에 경고 한 줄을 붙인다. 검증 결과와 재생성에는 관여하지 않는다.
-- `enforce`: 그 출력을 검증 실패(`meaning_changed`)로 본다 — 규칙 위반과 같은 길을 간다(기회가 남았으면
-  모델의 지적을 붙여 다시 생성, 없으면 원문 유지). 판정 모델이 실패하면(예외) 규칙 검증 결과를 따른다.
+- `enforce`: 그 출력을 검증 실패(`meaning_changed`)로 본다 — 기회가 남았으면 모델의 지적을 붙여 다시
+  생성한다. 다만 판정은 추정이고 규칙 위반은 근거가 확실하다. 그래서 판정 모델에만 걸린 출력(규칙은 통과)은
+  버리지 않고 보관해 두고, 다시 쓴 결과를 쓸 수 없으면(또 걸림·규칙 실패·거절·장애) 원문 대신 그 출력을
+  경고와 함께 추천한다(말투 사후 점검의 보관과 같은 길). 판정 모델이 실패하면(예외) 규칙 검증 결과를 따른다.
+- 길이를 늘려 달라는 요청(설정 `length=longer` 또는 조정 `longer`)에서는 `fact_added`를 막지 않고 경고만
+  한다 — 길게 쓰면 인사·맺음말이 붙고, 판정 모델은 그런 첨삭을 학습 자료에서 본 적이 없다. 날짜·수량처럼
+  글자로 잡히는 덧붙임은 규칙(`validation.py`)이 그대로 막는다.
 """
 
 from __future__ import annotations
@@ -103,6 +108,9 @@ _WARN_REGISTER_HELD = (
 )
 _WARN_REGISTER_OFF = "결과의 말투(반말/존댓말)가 설정한 격식과 다릅니다. 보내기 전에 확인하세요."
 _WARN_JUDGE = "판정 모델이 원문과 뜻이 달라졌을 수 있다고 봤습니다({notes}). 보내기 전에 확인하세요."
+_WARN_JUDGE_HELD = "다시 쓴 결과를 쓸 수 없어 첫 결과를 추천합니다. " + _WARN_JUDGE
+# 길이를 늘려 달라는 요청에서 막지 않고 경고만 하는 판정 라벨 (모듈 머리말)
+_RELAXED_WHEN_LONGER = frozenset({"fact_added"})
 _WARN_ADDRESS_LEAK = "설정과 원문에 없는 호칭 {terms}이(가) 결과에 들어 있습니다. 보내기 전에 확인하세요."
 
 
@@ -136,9 +144,10 @@ class WorkflowState(TypedDict, total=False):
     register_retry: bool  # 방금 검증한 출력이 사실은 통과했고 말투만 달라 한 번 더 생성하러 간다
     held: ModelOutput | None  # 그때의 출력 (사실 검증 통과). 2차를 쓸 수 없으면 이것을 추천한다
     held_report: ValidationReport  # 보관한 출력의 검증 결과
-    # 판정 모델 (judge_mode가 warn일 때만 채운다): 방금 검증한 출력에서 문턱을 넘은 라벨
+    # 판정 모델: 방금 검증한 출력에 경고로 붙일 라벨 (warn은 전부, enforce는 막지 않은 것만)
     judge_flags: list[JudgeFlag]
     held_judge_flags: list[JudgeFlag]  # 보관한 출력의 것
+    held_reason: Literal["register", "judge"]  # 왜 보관했나 — 추천할 때 붙일 경고가 다르다
     # recommend / fallback
     result: RewriteResult
 
@@ -169,6 +178,13 @@ def _after_validate(state: WorkflowState) -> str:
     if _attempts_left(state):
         return GENERATE
     return FALLBACK
+
+
+def _relaxed_labels(state: WorkflowState) -> frozenset[str]:
+    """이번 요청에서 막지 않고 경고만 할 판정 라벨. 길이를 늘려 달라고 했으면 `fact_added`."""
+    persona = state.get("persona_used")
+    longer = state["inp"].adjust == "longer" or (persona is not None and persona.length == "longer")
+    return _RELAXED_WHEN_LONGER if longer else frozenset()
 
 
 def _register_mismatch(persona: PersonaSettings | None, text: str) -> bool | None:
@@ -354,13 +370,16 @@ class RewriteWorkflow:
             state.get("persona_used"),
             state["retrieved"],
         )
+        rule_report = report
         judge_flags = await self._judge_flags(state, output) if report.passed else []
-        if judge_flags and self.judge_mode == "enforce":
+        blocking: list[JudgeFlag] = []
+        if self.judge_mode == "enforce":
+            relaxed = _relaxed_labels(state)
+            blocking = [f for f in judge_flags if f.label not in relaxed]
+        if blocking:
             report = ValidationReport(
                 passed=False,
-                violations=[
-                    Violation(check="meaning_changed", detail=f"판정 모델: {flag_notes(judge_flags)}.")
-                ],
+                violations=[Violation(check="meaning_changed", detail=f"판정 모델: {flag_notes(blocking)}.")],
             )
         record = AttemptRecord(
             attempt=state["attempts"],
@@ -369,8 +388,15 @@ class RewriteWorkflow:
             rewritten_text=output.rewritten_text,
         )
         update: WorkflowState = {"report": report, "attempt_log": [*state["attempt_log"], record]}
-        if self.judge_mode == "warn":
-            update["judge_flags"] = judge_flags
+        # 추천될 때 경고로 붙는다. 막은 출력은 추천되지 않으므로(보관하면 held_judge_flags로) 비운다
+        update["judge_flags"] = [] if blocking else judge_flags
+        if blocking and state.get("held") is None:
+            # 판정 모델에만 걸렸다(규칙은 통과). 다시 쓴 결과를 쓸 수 없으면 원문 대신 이것을 경고와
+            # 함께 추천한다 — 추정 하나로 멀쩡할 수 있는 결과를 버리지 않는다 (모듈 머리말).
+            update["held"] = output
+            update["held_report"] = rule_report
+            update["held_judge_flags"] = judge_flags
+            update["held_reason"] = "judge"
         if not report.passed:
             update["user_prompt"] = (
                 state["prompt"].user
@@ -389,6 +415,7 @@ class RewriteWorkflow:
                 update["held"] = output
                 update["held_report"] = report
                 update["held_judge_flags"] = judge_flags
+                update["held_reason"] = "register"
                 update["user_prompt"] = (
                     state["prompt"].user
                     + "\n\n"
@@ -442,10 +469,12 @@ class RewriteWorkflow:
         """
         notes: list[str] = []
         flags = state.get("held_judge_flags" if held else "judge_flags") or []
-        if flags:  # judge_mode가 warn일 때만 채워진다
-            notes.append(_WARN_JUDGE.format(notes=flag_notes(flags)))
+        held_for_judge = held and state.get("held_reason") == "judge"
+        if flags:  # 판정 모델이 꺼져 있으면 비어 있다
+            template = _WARN_JUDGE_HELD if held_for_judge else _WARN_JUDGE
+            notes.append(template.format(notes=flag_notes(flags)))
         if self.register_post_check:
-            if held:
+            if held and not held_for_judge:
                 notes.append(_WARN_REGISTER_HELD)
             elif _register_mismatch(state.get("persona_used"), output.rewritten_text) is not None:
                 # 다시 쓸 기회가 없었거나(1차가 사실 검증 실패) 다시 써도 말투가 그대로인 경우
@@ -464,9 +493,10 @@ class RewriteWorkflow:
     async def _fallback(self, state: WorkflowState) -> WorkflowState:
         held = state.get("held")
         if held is not None:
-            # 말투 사후 점검으로 다시 썼는데 2차를 쓸 수 없다(사실 검증 실패·거절·장애). 1차는 사실 검증을
-            # 통과한 출력이므로 원문으로 돌아가지 않고 1차를 추천한다 — 점검을 켰다고 멀쩡한 결과를
-            # 잃으면 안 된다. 시도 기록에는 2차의 실패가 그대로 남는다.
+            # 말투 사후 점검이나 판정 모델(enforce) 때문에 다시 썼는데 2차를 쓸 수 없다(사실 검증 실패·또
+            # 걸림·거절·장애). 보관한 출력은 규칙 검증을 통과했으므로 원문으로 돌아가지 않고 그것을 경고와
+            # 함께 추천한다 — 보조 점검 때문에 멀쩡할 수 있는 결과를 잃으면 안 된다. 시도 기록에는 2차의
+            # 실패가 그대로 남는다.
             return {"result": self._recommended(state, held, state["held_report"], held=True)}
         # 재생성까지 실패 또는 모델 장애: 원문 유지, 자동 전송 없음.
         inp = state["inp"]
