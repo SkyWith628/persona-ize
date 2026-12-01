@@ -41,6 +41,13 @@ ml/
   evaluate.py                      판정 모델 평가 (검증 묶음에서 문턱을 맞추고 시험 묶음으로 잰다)
   rule_passed.py                   서비스의 검증 규칙이 통과시킨 pair_id 목록 (호스트에서, 모델 호출 없음)
   data_report.py                   생성 결과 점검: 서로 닮은 초안, 토큰 길이 분포 (모델 호출 없음)
+  merge_data.py                    따로 만든 파일에서 묶음을 골라 하나로 합치고 다시 검사 (호스트에서, 모델 호출 없음)
+  augment_address.py               고친 문장에 이름이 든 호칭을 규칙으로 붙이는 보강 (호스트에서, 모델 호출 없음)
+  augment_politeness.py            고친 문장에 맺음 인사와 강조 부사(꼭·정말)를 규칙으로 붙이는 보강 (호스트에서, 모델 호출 없음)
+  score_pairs.py                   저장된 판정 모델로 정답 없는 쌍(실제 첨삭 출력)을 채점, 사람 판정과 대조
+  run_experiments.py               비교 실험을 차례로: 실험마다 학습 → 평가 → 실제 출력 채점 (끝난 것은 건너뜀)
+  collect_results.py               비교 실험의 결과를 표로 (results.csv · summary.csv · summary.md, 호스트에서)
+  plot_results.py                  비교 실험의 그림 (발표용 PNG, 컨테이너에서)
   configs/                         학습 설정
   artifacts/                       모델 파일, 학습 기록 (git이 무시)
 ```
@@ -52,11 +59,32 @@ ml/
 | 설정 | 묶음 나누기 | 구성 | 쓰임 |
 |---|---|---|---|
 | `configs/datagen-v1.json` | 80 / 10 / 10 | 모든 묶음이 정상 1~2 + 위반 3~4 | 처음 500쌍(코드가 도는지 보는 용도) |
-| `configs/datagen-v2.json` | 62.5 / 12.5 / 25 | 학습 묶음은 v1과 같고, 검증·시험 묶음은 초안마다 정상 2 + 위반 1 | 본 데이터 |
+| `configs/datagen-v2.json` | 62.5 / 12.5 / 25 | 학습 묶음은 v1과 같고, 검증·시험 묶음은 초안마다 정상 2 + 위반 1 | 본 데이터의 검증·시험 묶음 |
+| `configs/datagen-v3.json` | v2와 같음 | v2와 같은 계획, 프롬프트만 `datagen-v2` | 본 데이터의 학습 묶음 (`--only-splits train`) |
 
 오탐률 1%를 재려면 정상 쌍이 많아야 해서 v2는 검증·시험 묶음을 정상 쌍 위주로 만듭니다(`group.by_split`).
 2,000묶음이면 시험 묶음이 정상 1,000 + 위반 500, 검증 묶음이 정상 500 + 위반 250입니다. 상황 틀을 나누는
 방식이 달라 **v1과 v2의 결과를 섞어 쓰지 않습니다**(v1의 학습 틀이 v2의 시험 틀일 수 있습니다).
+
+v3는 "거의 같은데 위반" 쌍을 만드는 방식만 다릅니다. 프롬프트 `datagen-v1`은 그 쌍을 초안에서 한 곳만 바꿔
+만들어 말투가 초안 그대로였습니다. 정상 쌍은 늘 말투가 바뀌므로 "말투가 그대로면 위반"으로 맞힐 수 있었습니다
+(v2 평가 묶음의 위반 748쌍 중 148쌍). `datagen-v2`는 충실하게 고친 문장에서 한 곳만 바꿉니다. 계획(씨앗·묶음
+나누기·상황 틀)은 v2와 같아 v3의 학습 묶음과 v2의 검증·시험 묶음은 상황 틀이 겹치지 않습니다. 결과 파일이
+따로이므로 학습에는 두 파일을 이어 붙여 쓰고, 붙인 파일에 검사기를 다시 돌립니다. v2 평가 묶음의 148쌍은
+예전 방식 그대로이니 평가에서 따로 떼어 봅니다(`meta.hard == "minimal_edit"`). `evaluate.py`의
+`flagged_rate_by_hard.minimal_edit`이 그 쌍만의 재현율이고 `violation_recall_without_minimal`이 그 쌍을 뺀
+재현율입니다.
+
+```bash
+# 두 파일에서 묶음을 골라 합친다 (ml/ 에서, 호스트에서 돈다. 검사기를 통과해야 쓴다)
+../.venv/Scripts/python.exe merge_data.py \
+  --take artifacts/data/datagen-v3/synthetic-v3-seed42.jsonl:train \
+  --take artifacts/data/datagen-v2/synthetic-v2-seed42.jsonl:validation,test \
+  --out artifacts/data/judge-v2/judge-v2-seed42.jsonl
+# 규칙 통과 목록은 데이터 파일의 해시에 묶여 있으므로 합친 파일로 다시 만든다 (저장소 맨 위에서)
+.venv/Scripts/python.exe ml/rule_passed.py --data artifacts/data/judge-v2/judge-v2-seed42.jsonl
+# 학습 설정은 configs/judge-v2.json (judge-v1과 같고 데이터만 다르다)
+```
 
 ```bash
 # 계획만 보기 (모델 호출 없음). 컨테이너 안이든 호스트든 ml/ 에서
@@ -123,6 +151,35 @@ docker compose -f ml/docker-compose.yml run --rm train python evaluate.py --run 
 
 평가의 `warnings`를 먼저 봅니다. 정상 쌍이 적으면 오탐률 1%를 맞출 수 없어 문턱이 "검증 묶음에서
 오탐 0"인 값이 되고, 그때의 재현율은 설계서가 말한 숫자가 아닙니다(정상 쌍 100개에 오탐 1개가 1%입니다).
+
+### 비교 실험 (모델·기법·데이터 양)
+
+기준 실험 하나를 두고 축마다 한 가지만 바꿉니다. 실험 목록은 `configs/experiments-v1.json` — 기준 설정
+(`base_config`)에 실험마다 `overrides`만 얹고, `axes`로 어느 비교에 들어갈지 적습니다. 모델 API 호출은 없습니다.
+
+`train.py`가 받는 선택지: `method`(full 전체 · head 본체를 얼리고 머리만 · lora 어댑터, 저장할 때 본체에 합침),
+`layer_decay`(층별 학습률), `loss`(bce · focal), `train_fraction`(학습 묶음의 초안 가운데 쓸 비율. 초안 단위로
+고르고, 비율이 커지면 작은 비율의 초안을 품습니다). 검증 손실은 어느 실험이든 가중 교차 엔트로피로 잽니다.
+
+```bash
+# 1. 차례로 돌린다 (ml/ 에서). 끝난 실험은 건너뛰고, 하나가 실패해도 다음으로 간다. 15개에 1시간 안쪽
+docker compose run --rm train python run_experiments.py --grid configs/experiments-v1.json
+#    규칙 기준선은 backend/를 읽으므로 호스트에서 따로
+../.venv/Scripts/python.exe run_experiments.py --grid configs/experiments-v1.json --only rule-v3
+# 2. 표 (호스트). artifacts/experiments/experiments-v1/ 에 results.csv · summary.csv · summary.md
+../.venv/Scripts/python.exe collect_results.py --grid configs/experiments-v1.json
+# 3. 그림 (컨테이너, 한글 글꼴은 Windows 것을 빌린다). 같은 폴더의 figures/*.png
+MSYS_NO_PATHCONV=1 docker compose run --rm -v "C:/Windows/Fonts:/fonts:ro" train \
+  python plot_results.py --grid configs/experiments-v1.json --font /fonts/malgun.ttf
+```
+
+실험을 더할 때는 목록에 한 줄을 더하고 1~3을 다시 돌립니다. 표의 숫자를 읽을 때:
+
+- 재현율·오탐률은 합성 시험 묶음에서 오탐률 1%로 맞춘 문턱의 값이고 ±는 시드 사이의 표준편차입니다.
+- 규칙은 문턱이 없어 규칙 그대로의 판정(`test_at_0.5`)을 적습니다. 같은 막대에 놓여도 자가 다릅니다.
+- "실제 출력"은 0단계 시트 205쌍입니다. 정답이 무엇인지는 목록의 `real.labels_note`에 적혀 있습니다
+  (v1은 안내문 기준 Claude 판정이고 위반이 21쌍뿐이라 한 쌍에 5%p가 움직입니다).
+- 예전 run에는 매개변수 수 기록이 없습니다. 전체 미세조정은 같은 바탕 모델의 전체 수로 채웁니다.
 
 ## 실행
 

@@ -203,6 +203,9 @@ def test_detection_counts_recall_false_positives_and_subtypes():
     assert got["recall_by_subtype"]["date_changed"] == {"recall": 1.0, "support": 1}
     assert got["recall_by_subtype"]["negation_dropped"] == {"recall": 0.0, "support": 1}
     assert got["flagged_rate_by_hard"]["restyled_normal"] == {"flagged": 1.0, "support": 1}
+    # '거의 같게' 위반(잡힘)을 빼면 남는 위반 하나는 못 잡았다
+    assert got["flagged_rate_by_hard"]["minimal_edit"] == {"flagged": 1.0, "support": 1}
+    assert got["violation_recall_without_minimal"] == {"recall": 0.0, "support": 1}
 
 
 def test_violation_caught_under_the_wrong_label_still_counts_as_detected():

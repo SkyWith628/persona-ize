@@ -3,7 +3,10 @@
 중간 과제 학습(`train_intermediate.py`)이 저장한 모델을 라벨 4개짜리 새 머리로 읽어, 합성 쌍
 (`python -m data.generate`의 결과)으로 학습한다. 설계는 docs/design/ml-judge-design-2026-11-25.md.
 
-    손실      라벨마다 이진 교차 엔트로피, 드문 라벨에 가중치(pos_weight)
+    손실      라벨마다 이진 교차 엔트로피, 드문 라벨에 가중치(pos_weight). `loss: focal`이면 focal
+    방법      method: full(전체 미세조정, 기본) · head(본체를 얼리고 머리만) · lora(어댑터만, 저장 때 합침)
+              layer_decay < 1이면 아래 층일수록 학습률을 줄인다(전체 미세조정에서만)
+    데이터 양  train_fraction < 1이면 학습 묶음의 초안을 그 비율만 쓴다(비율이 커지면 앞의 것을 품는다)
     멈춤      에폭마다 검증 묶음의 손실을 재고, patience번 잇달아 안 나아지면 멈춘다
     남기는 것  검증 손실이 가장 낮았던 에폭의 모델
     긴 입력    토큰이 max_len을 넘는 쌍은 자르지 않고 뺀다(몇 개인지 기록)
@@ -28,6 +31,7 @@ import argparse
 import hashlib
 import json
 import math
+import re
 import shutil
 import statistics
 import sys
@@ -51,6 +55,9 @@ from train_intermediate import (
     write_json_atomic,
 )
 
+METHODS = ("full", "head", "lora")
+LOSSES = ("bce", "focal")
+
 DEFAULTS: dict[str, Any] = {
     "base": None,  # 중간 과제 학습이 저장한 폴더(ml/ 기준) 또는 허브 모델 이름
     "data": None,  # 판정 데이터 JSONL (ml/ 기준)
@@ -66,6 +73,14 @@ DEFAULTS: dict[str, Any] = {
     "weight_decay": 0.01,
     "clip": 1.0,
     "pos_weight_cap": 10.0,
+    "method": "full",  # full | head | lora
+    "lora_r": 8,
+    "lora_alpha": 16,
+    "lora_dropout": 0.1,
+    "layer_decay": 1.0,  # 층별 학습률: 한 층 내려갈 때마다 곱하는 값 (1이면 끔)
+    "loss": "bce",  # bce | focal
+    "focal_gamma": 2.0,
+    "train_fraction": 1.0,  # 학습 묶음의 초안 가운데 쓸 비율
     "max_steps": None,  # 스텝 상한 (확인용)
     "amp": True,
     "overwrite": False,
@@ -90,6 +105,14 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--weight-decay", type=float)
     p.add_argument("--clip", type=float)
     p.add_argument("--pos-weight-cap", type=float)
+    p.add_argument("--method", choices=METHODS, help="full 전체 · head 머리만 · lora 어댑터만")
+    p.add_argument("--lora-r", type=int)
+    p.add_argument("--lora-alpha", type=float)
+    p.add_argument("--lora-dropout", type=float)
+    p.add_argument("--layer-decay", type=float, help="층별 학습률 감쇠 (1이면 끔)")
+    p.add_argument("--loss", choices=LOSSES)
+    p.add_argument("--focal-gamma", type=float)
+    p.add_argument("--train-fraction", type=float, help="학습 묶음의 초안 가운데 쓸 비율 (0 초과 1 이하)")
     p.add_argument("--max-steps", type=int)
     p.add_argument("--amp", action=argparse.BooleanOptionalAction)
     p.add_argument("--overwrite", action=argparse.BooleanOptionalAction, help="있던 결과를 지우고 새로")
@@ -126,6 +149,18 @@ def validate_config(cfg: dict[str, Any]) -> dict[str, Any]:
         raise SystemExit("patience는 0 이상입니다 (0이면 끝까지 돈다)")
     if not 0 <= cfg["warmup"] < 1:
         raise SystemExit("warmup은 0 이상 1 미만입니다")
+    if cfg["method"] not in METHODS:
+        raise SystemExit(f"method는 {METHODS} 중 하나입니다")
+    if cfg["loss"] not in LOSSES:
+        raise SystemExit(f"loss는 {LOSSES} 중 하나입니다")
+    if not 0 < cfg["train_fraction"] <= 1:
+        raise SystemExit("train_fraction은 0 초과 1 이하입니다")
+    if not 0 < cfg["layer_decay"] <= 1:
+        raise SystemExit("layer_decay는 0 초과 1 이하입니다")
+    if cfg["layer_decay"] < 1 and cfg["method"] != "full":
+        raise SystemExit("layer_decay는 method가 full일 때만 씁니다")
+    if cfg["lora_r"] < 1 or cfg["focal_gamma"] < 0:
+        raise SystemExit("lora_r은 1 이상, focal_gamma는 0 이상입니다")
     if any(c in cfg["run_name"] for c in '/\\:*?"<>| '):
         raise SystemExit("run-name에는 폴더 이름에 못 쓰는 글자를 넣을 수 없습니다")
     return cfg
@@ -176,6 +211,36 @@ def mean_std(values: Sequence[float]) -> dict[str, float]:
         "mean": round(statistics.fmean(values), 5),
         "std": round(statistics.stdev(values), 5) if len(values) > 1 else 0.0,
     }
+
+
+# ---------------------------------------------------------------- 방법·데이터 양 (순수 로직)
+def take_fraction(rows: Sequence[dict[str, Any]], fraction: float) -> list[dict[str, Any]]:
+    """초안(group) 단위로 `fraction`만 남긴다. 초안 id의 해시 순서로 고르므로 시드와 상관없이 같고,
+    비율이 커지면 작은 비율의 초안을 모두 품는다(데이터 양 곡선의 점들이 서로 이어진다)."""
+    if fraction >= 1:
+        return list(rows)
+    groups = sorted({r["group_id"] for r in rows}, key=lambda g: hashlib.sha256(g.encode()).hexdigest())
+    keep = set(groups[: max(1, math.ceil(len(groups) * fraction))])
+    return [r for r in rows if r["group_id"] in keep]
+
+
+_LAYER = re.compile(r"(?:^|\.)layers?\.(\d+)\.")
+
+
+def layer_depth(name: str, num_layers: int) -> int:
+    """매개변수 이름 → 깊이. 임베딩 0, 층 i는 i+1, 그 밖(머리)은 num_layers+1."""
+    found = _LAYER.search(name)
+    if found:
+        return int(found.group(1)) + 1
+    return 0 if "embeddings" in name else num_layers + 1
+
+
+def layer_lrs(names: Sequence[str], lr: float, decay: float) -> dict[str, float]:
+    """층별 학습률. 머리가 `lr`이고 한 층 내려갈 때마다 `decay`를 곱한다."""
+    indices = [int(m.group(1)) for m in map(_LAYER.search, names) if m]
+    num_layers = max(indices) + 1 if indices else 0
+    top = num_layers + 1
+    return {name: lr * decay ** (top - layer_depth(name, num_layers)) for name in names}
 
 
 # ---------------------------------------------------------------- 데이터 → 토큰
@@ -277,19 +342,64 @@ def run_seed(cfg: dict[str, Any], seed: int, by_split: dict[str, list], seed_dir
         label2id={name: i for i, name in enumerate(LABELS)},
         ignore_mismatched_sizes=True,
     ).float()
+    total_params = sum(p.numel() for p in model.parameters())
+    if cfg["method"] == "head":  # 본체를 얼린다. 남는 것은 분류 머리뿐
+        for param in model.base_model.parameters():
+            param.requires_grad = False
+    elif cfg["method"] == "lora":  # 본체의 선형층에 어댑터를 달고, 머리는 통째로 학습한다
+        from peft import LoraConfig, TaskType, get_peft_model
+
+        model = get_peft_model(
+            model,
+            LoraConfig(
+                task_type=TaskType.SEQ_CLS,
+                r=cfg["lora_r"],
+                lora_alpha=cfg["lora_alpha"],
+                lora_dropout=cfg["lora_dropout"],
+                target_modules="all-linear",
+            ),
+        )
+    trainable = {n: p for n, p in model.named_parameters() if p.requires_grad}
+    trainable_params = sum(p.numel() for p in trainable.values())
     model.to(device).train()
 
     weights = pos_weights(by_split["train"], cfg["pos_weight_cap"])
-    loss_fn = torch.nn.BCEWithLogitsLoss(pos_weight=torch.tensor(weights, device=device))
+    pos_weight = torch.tensor(weights, device=device)
+    bce = torch.nn.BCEWithLogitsLoss(pos_weight=pos_weight)
+    if cfg["loss"] == "focal":
+        gamma = cfg["focal_gamma"]
+
+        def loss_fn(logits: Any, targets: Any) -> Any:
+            raw = torch.nn.functional.binary_cross_entropy_with_logits(
+                logits, targets, pos_weight=pos_weight, reduction="none"
+            )
+            prob = torch.sigmoid(logits)
+            p_t = prob * targets + (1 - prob) * (1 - targets)  # 맞는 쪽에 준 확률
+            return ((1 - p_t) ** gamma * raw).mean()
+    else:
+        loss_fn = bce
     steps_per_epoch = math.ceil(len(train["ids"]) / cfg["batch"])
     total = steps_per_epoch * cfg["epochs"]
     if cfg["max_steps"]:
         total = min(total, cfg["max_steps"])
-    opt = torch.optim.AdamW(model.parameters(), lr=cfg["lr"], weight_decay=cfg["weight_decay"])
+    if cfg["layer_decay"] < 1:
+        lrs = layer_lrs(list(trainable), cfg["lr"], cfg["layer_decay"])
+        groups = [{"params": [p], "lr": lrs[n]} for n, p in trainable.items()]
+    else:
+        groups = [{"params": list(trainable.values())}]
+    opt = torch.optim.AdamW(groups, lr=cfg["lr"], weight_decay=cfg["weight_decay"])
     sched = get_linear_schedule_with_warmup(opt, int(total * cfg["warmup"]), total)
     scaler = torch.amp.GradScaler(device.type, enabled=amp)
     log.update(status="running", device=str(device), amp=amp, total_steps=total)
-    log.event("start", rows=len(train["ids"]), val_rows=len(val["ids"]), pos_weight=weights, steps=total)
+    log.event(
+        "start",
+        rows=len(train["ids"]),
+        val_rows=len(val["ids"]),
+        pos_weight=weights,
+        steps=total,
+        trainable_params=trainable_params,
+        total_params=total_params,
+    )
 
     epochs: list[dict[str, Any]] = []
     best_state: dict[str, Any] | None = None
@@ -304,7 +414,7 @@ def run_seed(cfg: dict[str, Any], seed: int, by_split: dict[str, list], seed_dir
             opt.zero_grad(set_to_none=True)
             scaler.scale(loss).backward()
             scaler.unscale_(opt)
-            torch.nn.utils.clip_grad_norm_(model.parameters(), cfg["clip"])
+            torch.nn.utils.clip_grad_norm_(list(trainable.values()), cfg["clip"])
             scaler.step(opt)
             scaler.update()
             sched.step()
@@ -315,7 +425,8 @@ def run_seed(cfg: dict[str, Any], seed: int, by_split: dict[str, list], seed_dir
             recent.append(value)
             if step >= total:
                 break
-        val_loss, val_scores = evaluate_split(model, val, cfg, loss_fn, device, amp)
+        # 검증 손실은 학습 손실 종류와 상관없이 같은 자(가중 BCE)로 잰다. 실험끼리 견줄 수 있게
+        val_loss, val_scores = evaluate_split(model, val, cfg, bce, device, amp)
         record = {
             "epoch": epoch + 1,
             "step": step,
@@ -334,6 +445,8 @@ def run_seed(cfg: dict[str, Any], seed: int, by_split: dict[str, list], seed_dir
 
     assert best_state is not None
     model.load_state_dict(best_state)
+    if cfg["method"] == "lora":  # 어댑터를 본체에 합쳐 보통 모델로 저장한다(판정기는 방법을 몰라도 된다)
+        model = model.merge_and_unload()
     best = epochs[best_epoch([e["val_loss"] for e in epochs]) - 1]
     model_dir = seed_dir / "model"
     model.save_pretrained(model_dir)
@@ -359,6 +472,9 @@ def run_seed(cfg: dict[str, Any], seed: int, by_split: dict[str, list], seed_dir
         "peak_gb": round(torch.cuda.max_memory_allocated() / 2**30, 3) if device.type == "cuda" else 0.0,
         "pos_weight": dict(zip(LABELS, weights, strict=True)),
         "rows": {"train": len(train["ids"]), "validation": len(val["ids"])},
+        "train_groups": len({r["group_id"] for r in by_split["train"]}),
+        "params": {"total": total_params, "trainable": trainable_params},
+        "steps_per_epoch": steps_per_epoch,
         "skipped_too_long": {"train": train["skipped"], "validation": val["skipped"]},
         "hyperparameters": {k: cfg[k] for k in DEFAULTS if k not in ("seeds", "overwrite", "git_commit")},
         "data": meta,
@@ -405,6 +521,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     data_path = ML_ROOT / cfg["data"]
     rows = load_pairs(data_path)
     by_split = split_rows(rows)
+    by_split["train"] = take_fraction(by_split["train"], cfg["train_fraction"])
     leaked = leaked_groups(by_split)
     if leaked:
         raise SystemExit(f"같은 초안이 두 묶음에 걸쳐 있습니다: {leaked[:5]} (모두 {len(leaked)}개)")

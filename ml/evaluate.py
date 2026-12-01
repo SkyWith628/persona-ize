@@ -24,11 +24,13 @@
 from __future__ import annotations
 
 import argparse
+import bisect
 import json
 import math
 import sys
 from collections import Counter
 from collections.abc import Sequence
+from itertools import pairwise
 from pathlib import Path
 from typing import Any
 
@@ -40,6 +42,7 @@ from train_intermediate import utc_now, write_json_atomic
 
 Scores = dict[str, float]
 FIXED_THRESHOLD = 0.5
+HARD_MINIMAL = "minimal_edit"  # data/generate/schema.py와 같은 값 (meta.hard)
 
 
 def max_score(scores: Scores) -> float:
@@ -68,6 +71,39 @@ def allowed_false_positives(n: int, target_fpr: float) -> int:
 def ratio(hit: int, total: int) -> float | None:
     """비율. 분모가 0이면 None(0으로 적으면 '하나도 못 잡았다'로 읽힌다)."""
     return round(hit / total, 4) if total else None
+
+
+def roc_points(normal_max: Sequence[float], violation_max: Sequence[float]) -> list[tuple[float, float]]:
+    """문턱을 높은 값에서 낮은 값으로 내리며 얻는 (오탐률, 재현율) 점들. (0, 0)에서 (1, 1)까지.
+
+    잡는 기준은 평가와 같다(`점수 > 문턱`). 같은 점수는 한 번에 넘어간다.
+    """
+    if not normal_max or not violation_max:
+        return []
+    normal, violation = sorted(normal_max), sorted(violation_max)
+    points = [(0.0, 0.0)]
+    for threshold in sorted(set(normal) | set(violation), reverse=True):
+        # 이 값 바로 아래로 문턱을 내리면 threshold 이상인 쌍이 모두 잡힌다
+        fp = len(normal) - bisect.bisect_left(normal, threshold)
+        tp = len(violation) - bisect.bisect_left(violation, threshold)
+        points.append((fp / len(normal), tp / len(violation)))
+    return points
+
+
+def auroc(points: Sequence[tuple[float, float]]) -> float | None:
+    """곡선 아래 넓이(사다리꼴). 점이 없으면 None."""
+    if len(points) < 2:
+        return None
+    area = sum((x1 - x0) * (y0 + y1) / 2 for (x0, y0), (x1, y1) in pairwise(points))
+    return round(area, 5)
+
+
+def thin(points: Sequence[tuple[float, float]], limit: int = 400) -> list[list[float]]:
+    """그림용으로 점을 줄인다. 양 끝은 남긴다."""
+    if len(points) > limit:
+        step = (len(points) - 1) / (limit - 1)
+        points = [points[round(i * step)] for i in range(limit)]
+    return [[round(x, 5), round(y, 5)] for x, y in points]
 
 
 def label_metrics(rows: Sequence[dict[str, Any]], scores: Sequence[Scores], threshold: float) -> dict:
@@ -106,9 +142,13 @@ def detection(rows: Sequence[dict[str, Any]], scores: Sequence[Scores], threshol
         if hard:
             by_hard_total[hard] += 1
             by_hard_hit[hard] += hit
+    plain = [f for r, f in violation if (r.get("meta") or {}).get("hard") != HARD_MINIMAL]
     return {
         "violations": len(violation),
         "violation_recall": ratio(sum(f for _, f in violation), len(violation)),
+        # '거의 같게' 위반을 뺀 재현율. datagen-v2 평가 묶음의 그 쌍들은 말투가 초안 그대로라(예전 프롬프트)
+        # 말투만 보고도 맞힐 수 있다. 이 숫자와 flagged_rate_by_hard.minimal_edit을 나란히 본다.
+        "violation_recall_without_minimal": {"recall": ratio(sum(plain), len(plain)), "support": len(plain)},
         "normals": len(normal),
         "false_positive_rate": ratio(sum(normal), len(normal)),
         "recall_by_subtype": {
@@ -148,6 +188,12 @@ def score_report(
             "labels": label_metrics(test_rows, test_scores, FIXED_THRESHOLD),
         },
     }
+    curve = roc_points(
+        [max_score(s) for r, s in zip(test_rows, test_scores, strict=True) if is_normal(r)],
+        [max_score(s) for r, s in zip(test_rows, test_scores, strict=True) if not is_normal(r)],
+    )
+    report["test"]["auroc"] = auroc(curve)
+    report["test_curve"] = thin(curve)  # [오탐률, 재현율] 점들 (그림용)
     if subset is not None:
         picked = [(r, s) for r, s in zip(test_rows, test_scores, strict=True) if r["pair_id"] in subset]
         sub_rows, sub_scores = [r for r, _ in picked], [s for _, s in picked]
@@ -169,8 +215,8 @@ def aggregate(reports: Sequence[dict[str, Any]]) -> dict[str, Any]:
     """시드별 보고서에서 머리 숫자의 평균과 표준편차."""
     out: dict[str, Any] = {}
     for part, prefix in (("test", ""), ("test_at_0.5", "at_0.5_")):
-        for key in ("violation_recall", "false_positive_rate"):
-            values = [r[part][key] for r in reports if part in r and r[part][key] is not None]
+        for key in ("violation_recall", "false_positive_rate", "auroc"):
+            values = [r[part][key] for r in reports if part in r and r[part].get(key) is not None]
             if values:
                 out[prefix + key] = mean_std(values)
     return out
