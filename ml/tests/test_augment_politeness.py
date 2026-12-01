@@ -87,3 +87,44 @@ def test_rate_zero_changes_nothing_and_the_result_is_deterministic():
     assert first == ap.augment(rows, rate=0.3)[0]
     assert all(6 <= counts[kind] <= 32 for kind in ("promise", "feeling", "closer"))  # 종류마다 30%쯤
     assert ap.augment(rows[:10], rate=0.3)[0] == first[:10]  # 다른 초안이 빠져도 같다
+
+
+def test_request_closer_only_goes_to_requests_and_default_kinds_are_unchanged():
+    ask = row("g1", "n0", "차 좀 빌려줄 수 있어?")
+    ask["meta"]["intent"] = ["부탁"]
+    tell = row("g2", "n0", "내일 3시에 회의실에서 봐")
+    tell["meta"]["intent"] = ["안내"]
+    rows = [ask, tell]
+    out, counts = ap.augment(rows, rate=1.0, kinds=["request"])
+    assert out[0]["rewritten"].removeprefix("차 좀 빌려줄 수 있어? ") in ap.REQUEST_CLOSERS["banmal"]
+    assert out[1] == tell and counts == {"request": 1}
+    assert ap.add_request_closer("도와줄 수 있어? 어려우면 편하게 말해 줘!", "괜찮으면 알려줘!") is None
+    # 새 종류가 생겨도 앞의 세 종류만 쓴 결과(judge-v4)는 그대로다
+    both, _ = ap.augment(rows, rate=1.0, kinds=[*ap.DEFAULT_KINDS, "request"])
+    plain, _ = ap.augment(rows, rate=1.0)
+    assert both[1] == plain[1] and both[0]["rewritten"].startswith(plain[0]["rewritten"])
+
+
+def test_added_kind_creates_a_new_violation_from_the_normal_pair():
+    rows = [
+        row("g1", "n0", "내일 오전까지 보낼게.", original="내일 오전까지 보낼게"),
+        row("g1", "c1", "모레 오전까지 보낼게.", original="내일 오전까지 보낼게"),
+        {**row("g2", "n0", "내일 오전까지 보낼게.", original="내일 오전까지 보낼게"), "split": "test"},
+    ]
+    out, counts = ap.augment(rows, rate=1.0, kinds=["added"])
+    assert counts == {"added": 1} and len(out) == 4  # 시험 묶음에는 만들지 않는다
+    new = out[1]
+    assert new["pair_id"] == "g1-n0-fa" and new["group_id"] == "g1"
+    assert new["original"] == rows[0]["original"]
+    assert new["labels"]["fact_added"] and new["corruption"]["type"] == "fact_added"
+    sentence = new["rewritten"].replace("내일 오전까지 보낼게.", "").strip()
+    assert any(sentence == s for _, s, _ in ap.ADDED_FACTS["banmal"])
+    assert out[0] == rows[0] and out[2] == rows[1]  # 있던 쌍은 그대로
+
+
+def test_added_fact_is_skipped_when_the_draft_already_says_it():
+    late = row("g1", "n0", "늦어서 미안해. 지금 갈게.", original="늦어서 미안 지금 갈게")
+    assert ap.added_fact_pair(late, ("reason_added", "늦어서 미안해.", "늦"), front=True) is None
+    fine = row("g1", "n0", "지금 갈게", original="지금 갈게")
+    made = ap.added_fact_pair(fine, ("reason_added", "늦어서 미안해.", "늦"), front=False)
+    assert made["rewritten"] == "지금 갈게. 늦어서 미안해." and made["meta"]["hard"] is None

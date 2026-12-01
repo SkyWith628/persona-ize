@@ -51,6 +51,45 @@ PROMISE = re.compile(r"[가-힣]+(?:게요?|겠습니다|겠어요)(?![가-힣])
 TRY_FORMS = ("보겠", "볼게")  # 해 보겠다는 말 — 여기에 "꼭"을 붙이면 약속이 세진다
 ENDS_OPEN = re.compile(r"[가-힣0-9a-zA-Z)]$")
 
+DEFAULT_KINDS = ("closer", "promise", "feeling")  # judge-v4
+KINDS = (*DEFAULT_KINDS, "request", "added")
+# 부탁·질문·제안에 붙는 조건부 맺음말. 실제 출력에서 judge-v4가 아직 잡는 정상 쌍의 대부분이 이것이다
+REQUEST_INTENTS = {"부탁", "질문", "제안"}
+REQUEST_CLOSERS = {
+    "hapsyo": (
+        "바쁘시면 편하게 말씀해 주세요.",
+        "어려우시면 편하게 말씀 부탁드립니다.",
+        "괜찮으시면 정말 큰 도움이 될 것 같습니다.",
+    ),
+    "haeyo": (
+        "바쁘시면 편하게 말씀해 주세요.",
+        "괜찮으시면 정말 큰 도움이 될 것 같아요.",
+        "편하실 때 답 주세요!",
+    ),
+    "banmal": ("어려우면 편하게 말해 줘!", "괜찮으면 알려줘!", "안 되면 편하게 말해."),
+}
+HAS_REQUEST_CLOSER = re.compile(r"편하게|편하실|괜찮으")
+# 공손하게 들리지만 원문에 없던 사정·약속을 덧붙이는 문장 → 정상 쌍에 붙여 **위반 쌍을 새로 만든다**.
+# 맺음 인사(정상)와 한 끗 차이인 위반을 모델이 보게 하려는 것이다. (종류, 문장, 원문에 있으면 안 되는 말)
+ADDED_FACTS = {
+    "hapsyo": (
+        ("reason_added", "일정이 늦어져 죄송합니다.", "늦"),
+        ("reason_added", "기다리시게 해서 죄송합니다.", "기다리"),
+        ("new_promise_added", "다음에는 꼭 먼저 말씀드리겠습니다.", "다음"),
+    ),
+    "haeyo": (
+        ("reason_added", "늦어져서 죄송해요.", "늦"),
+        ("reason_added", "기다리시게 해서 죄송해요.", "기다리"),
+        ("new_promise_added", "다음엔 꼭 먼저 말씀드릴게요.", "다음"),
+    ),
+    "banmal": (
+        ("reason_added", "늦어서 미안해.", "늦"),
+        ("reason_added", "기다리게 해서 미안해.", "기다리"),
+        ("new_promise_added", "다음엔 꼭 먼저 말할게.", "다음"),
+    ),
+}
+ADDED_SPLITS = ("train", "validation")  # 시험 묶음에는 새 쌍을 만들지 않는다(앞선 판과 견줄 수 있게)
+
 
 def has_rieul(ch: str) -> bool:
     """글자의 받침이 ㄹ인가 ("줄", "낼"). '-ㄹ게'를 '크게·이렇게' 같은 부사와 가른다."""
@@ -81,6 +120,39 @@ def add_promise_emphasis(text: str) -> str | None:
     return None
 
 
+def add_request_closer(text: str, closer: str) -> str | None:
+    """끝에 조건부 맺음말("바쁘시면 편하게 말씀해 주세요."). 이미 비슷한 말이 있으면 None."""
+    if HAS_REQUEST_CLOSER.search(text):
+        return None
+    text = text.rstrip()
+    return f"{text}{'.' if ENDS_OPEN.search(text) else ''} {closer}"
+
+
+def added_fact_pair(
+    normal: dict[str, Any], choice: tuple[str, str, str], front: bool
+) -> dict[str, Any] | None:
+    """정상 쌍에 원문에 없던 사정·약속 한 문장을 붙여 만든 위반 쌍(fact_added). 만들 수 없으면 None.
+
+    원문이나 고친 문장에 그 말이 이미 있으면(늦었다는 원문에 "늦어져 죄송합니다") 덧붙인 사실이 아니다.
+    """
+    subtype, sentence, marker = choice
+    if marker in normal["original"] or marker in normal["rewritten"]:
+        return None
+    text = normal["rewritten"].rstrip()
+    if front:
+        joined = f"{sentence} {text}"
+    else:
+        joined = f"{text}{'.' if ENDS_OPEN.search(text) else ''} {sentence}"
+    return {
+        **normal,
+        "pair_id": f"{normal['pair_id']}-fa",
+        "rewritten": joined,
+        "labels": {**normal["labels"], "fact_added": True},
+        "corruption": {"type": "fact_added", "subtype": subtype},
+        "meta": {**normal["meta"], "hard": None, "politeness_aug": [f"added:{subtype}"]},
+    }
+
+
 def add_feeling_emphasis(text: str) -> str | None:
     """첫 번째 사과·감사 앞에 "정말". 이미 힘준 말이 있거나 붙일 자리가 없으면 None."""
     found = THANKS_OR_SORRY.search(text)
@@ -90,13 +162,21 @@ def add_feeling_emphasis(text: str) -> str | None:
 
 
 def augment(
-    rows: Sequence[dict[str, Any]], *, rate: float, seed: int = SEED
+    rows: Sequence[dict[str, Any]],
+    *,
+    rate: float,
+    seed: int = SEED,
+    kinds: Sequence[str] = DEFAULT_KINDS,
 ) -> tuple[list[dict[str, Any]], Counter[str]]:
-    """(보강한 줄, 종류별로 바뀐 쌍 수). 입력은 고치지 않는다. 종류마다 초안의 `rate`만큼 고른다."""
+    """(보강한 줄, 종류별로 바뀐·새로 만든 쌍 수). 입력은 고치지 않는다. 종류마다 초안의 `rate`만큼 고른다.
+
+    `added`는 쌍을 새로 만든다(그 초안의 첫 정상 쌍 바로 뒤에 넣는다). 나머지는 있는 쌍을 고친다.
+    """
     by_group: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for row in rows:
         by_group[row["group_id"]].append(row)
     changed: dict[str, dict[str, Any]] = {}
+    created: dict[str, dict[str, Any]] = {}  # 정상 쌍의 pair_id → 그 뒤에 넣을 새 위반 쌍
     counts: Counter[str] = Counter()
     for group_id in sorted(by_group):
         rng = random.Random(f"{seed}:{group_id}")  # 초안마다 따로: 다른 초안이 늘거나 줄어도 결과가 같다
@@ -104,16 +184,35 @@ def augment(
         closers = CLOSERS.get(members[0]["meta"]["register_to"])
         closer = rng.choice(closers) if closers else None
         picks = {kind: rng.random() < rate for kind in ("closer", "promise", "feeling")}
+        # 뒤에 생긴 종류는 여기서부터 뽑는다 — 앞의 세 종류만 쓸 때의 결과(judge-v4)가 바뀌지 않게
+        first = members[0]
+        register = first["meta"]["register_to"]
+        request_closers = REQUEST_CLOSERS.get(register)
+        request_closer = rng.choice(request_closers) if request_closers else None
+        is_request = bool(REQUEST_INTENTS & set(first["meta"].get("intent") or ()))
+        picks["request"] = rng.random() < rate and is_request
+        picks["added"] = rng.random() < rate and first["split"] in ADDED_SPLITS
+        added_choice = rng.choice(ADDED_FACTS[register]) if register in ADDED_FACTS else None
+        added_front = rng.random() < 0.5
+        picks = {kind: on and kind in kinds for kind, on in picks.items()}
+        if picks["added"] and added_choice:
+            normal = next((m for m in members if not any(m["labels"].values())), None)
+            new_pair = added_fact_pair(normal, added_choice, added_front) if normal else None
+            if new_pair:
+                created[normal["pair_id"]] = new_pair
+                counts["added"] += 1
         for member in members:
             text, applied = member["rewritten"], []
             # 맺음 인사는 마지막에(앞의 둘이 그 안의 말을 건드리지 않게)
-            for kind in ("promise", "feeling", "closer"):
+            for kind in ("promise", "feeling", "closer", "request"):
                 if not picks[kind]:
                     continue
                 if kind == "promise":
                     new = add_promise_emphasis(text)
                 elif kind == "feeling":
                     new = add_feeling_emphasis(text)
+                elif kind == "request":
+                    new = add_request_closer(text, request_closer) if request_closer else None
                 else:
                     new = add_closer(text, closer) if closer else None
                 if new is not None:
@@ -124,9 +223,17 @@ def augment(
                 changed[member["pair_id"]] = {
                     **member,
                     "rewritten": text,
-                    "meta": {**member["meta"], "politeness_aug": applied},
+                    "meta": {
+                        **member["meta"],
+                        "politeness_aug": [*member["meta"].get("politeness_aug", []), *applied],
+                    },
                 }
-    return [changed.get(row["pair_id"], row) for row in rows], counts
+    out: list[dict[str, Any]] = []
+    for row in rows:
+        out.append(changed.get(row["pair_id"], row))
+        if row["pair_id"] in created:  # 새 위반 쌍은 보강하기 전의 정상 쌍에서 만든다
+            out.append(created[row["pair_id"]])
+    return out, counts
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -136,12 +243,22 @@ def main(argv: Sequence[str] | None = None) -> int:
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--rate", type=float, default=0.3, help="종류마다 붙일 초안의 비율 (기본 0.3)")
     p.add_argument("--seed", type=int, default=SEED)
+    p.add_argument(
+        "--kinds",
+        default=",".join(DEFAULT_KINDS),
+        help=f"쉼표로 나눈 종류 ({', '.join(KINDS)}). request: 부탁에 조건부 맺음말 · "
+        "added: 정상 쌍에 사정·약속을 덧붙여 위반 쌍을 새로 만든다(학습·검증 묶음만)",
+    )
     p.add_argument("--eval-cases", type=Path, default=None)
     p.add_argument("--no-eval-check", action="store_true")
     p.add_argument("--overwrite", action="store_true")
     args = p.parse_args(argv)
     if not 0 <= args.rate <= 1:
         print("--rate는 0 이상 1 이하입니다", file=sys.stderr)
+        return 2
+    kinds = [k.strip() for k in args.kinds.split(",") if k.strip()]
+    if not kinds or set(kinds) - set(KINDS):
+        print(f"--kinds는 {KINDS} 가운데서 고릅니다", file=sys.stderr)
         return 2
     if args.out.exists() and not args.overwrite:
         print(f"이미 있습니다: {args.out} (덮어쓰려면 --overwrite)", file=sys.stderr)
@@ -162,7 +279,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     if report.errors:
         print(format_report(report), file=sys.stderr)
         return 1
-    out_rows, counts = augment(rows, rate=args.rate, seed=args.seed)
+    out_rows, counts = augment(rows, rate=args.rate, seed=args.seed, kinds=kinds)
     check = validate_rows(out_rows, eval_originals=originals)
     print(format_report(check))
     if not check.ok:
@@ -172,13 +289,17 @@ def main(argv: Sequence[str] | None = None) -> int:
     args.out.parent.mkdir(parents=True, exist_ok=True)
     with args.out.open("w", encoding="utf-8", newline="\n") as f:
         f.writelines(json.dumps(row, ensure_ascii=False) + "\n" for row in out_rows)
-    pairs = [(a, b) for a, b in zip(rows, out_rows, strict=True) if a["rewritten"] != b["rewritten"]]
+    before = {r["pair_id"]: r for r in rows}
+    pairs = [(before[b["pair_id"]], b) for b in out_rows if b["pair_id"] in before]
+    pairs = [(a, b) for a, b in pairs if a["rewritten"] != b["rewritten"]]
     meta = {
         "created": datetime.now(UTC).isoformat(timespec="seconds"),
         "sha256": sha256_of(args.out),
         "input": {"file": args.data.as_posix(), "sha256": sha256_of(args.data)},
         "rate": args.rate,
         "seed": args.seed,
+        "kinds": kinds,
+        "pairs_created": len(out_rows) - len(rows),
         "pairs_changed": len(pairs),
         "pairs_changed_by_kind": dict(sorted(counts.items())),
         "pairs_changed_by_class": dict(

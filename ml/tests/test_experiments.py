@@ -14,6 +14,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # ml/
 
 import collect_results as cr  # noqa: E402
+import export_judge as ej  # noqa: E402
 import run_experiments as rx  # noqa: E402
 import train as tr  # noqa: E402
 from judges import LABELS  # noqa: E402
@@ -30,7 +31,14 @@ def seed_report(recall: float, fpr: float, curve: bool = True) -> dict:
     labels = {name: {"recall": recall} for name in LABELS}
     report = {
         "threshold": 0.9,
-        "test": {"violation_recall": recall, "false_positive_rate": fpr, "auroc": 0.99, "labels": labels},
+        "test": {
+            "violation_recall": recall,
+            "false_positive_rate": fpr,
+            "auroc": 0.99,
+            "labels": labels,
+            "violations": 100,
+            "normals": 200,
+        },
         "test_rule_passed": {"violation_recall": recall - 0.1, "false_positive_rate": fpr},
     }
     if curve:
@@ -163,3 +171,16 @@ def test_short_base_names():
         "KcELECTRA-base (중간 학습)"
     )
     assert cr.short_base(None) == ""
+
+
+def test_export_picks_the_seed_by_validation_loss_and_carries_the_threshold():
+    results = {
+        "42": {"best": {"val_loss": 0.03}},
+        "43": {"best": {"val_loss": 0.02}},
+        "44": {"best": {"val_loss": 0.02}},
+    }
+    assert ej.pick_seed(results) == "43"  # 가장 낮은 검증 손실, 같으면 작은 번호
+    base = {"version": "judge:x", "max_len": 256, "labels": list(LABELS), "data_sha256": "abc"}
+    info = ej.judge_info(base, seed_report(0.99, 0.01), "exp", "43", 0.01)
+    assert info["threshold"] == 0.9 and info["source"] == {"run": "exp", "seed": 43}
+    assert info["version"] == "judge:x" and info["labels"] == list(LABELS)  # 학습이 쓴 값은 그대로
