@@ -363,6 +363,22 @@ def test_anthropic_provider_raises_on_bad_stop(config, stop_reason):
         provider.generate(spec, system="S", user="U")
 
 
+def test_anthropic_provider_turns_a_truncated_output_into_a_failed_group(config):
+    """2026-11-30: 잘린 출력은 SDK 안의 JSON 해석에서 터져 생성 전체를 멈췄다(495/1,250묶음)."""
+
+    class TruncatedMessages:
+        def parse(self, **kwargs):
+            raise ValueError("Invalid JSON: EOF while parsing a value")
+
+    spec = make_plan(config, groups=1, prefix="syn1").groups[0]
+    provider = AnthropicProvider(
+        model="mock-model", effort="low", max_tokens=10, client=SimpleNamespace(messages=TruncatedMessages())
+    )
+    with pytest.raises(GenerationError, match="ValueError") as caught:
+        provider.generate(spec, system="S", user="U")
+    assert "EOF" not in str(caught.value)
+
+
 def test_anthropic_cli_with_mock_client_respects_max_calls(tmp_path, eval_csv, config, monkeypatch):
     pytest.importorskip("pydantic")
     plan = make_plan(config, groups=6, prefix="syn1")
@@ -559,6 +575,34 @@ def test_v2_differs_from_v1_only_in_names_splits_and_by_split(config, config_v2)
     assert changed == {"version", "sources", "splits", "group"}
     assert config_v2["prompt_version"] == config["prompt_version"]  # 프롬프트는 그대로 쓴다
     assert {k: v for k, v in config_v2["group"].items() if k != "by_split"} == config["group"]
+
+
+def test_v3_is_v2_with_a_new_prompt_and_the_same_plan(config_v2):
+    # v3는 학습 묶음용: 프롬프트만 새 버전이고 계획은 v2와 같아야 v2의 평가 묶음과 함께 쓸 수 있다
+    config_v3 = load_config(paths.CONFIGS_DIR / "datagen-v3.json")
+    changed = {k for k in config_v2 if config_v2[k] != config_v3[k]}
+    assert changed == {"version", "sources", "prompt_version"}
+    assert config_v3["prompt_version"] == "datagen-v2"
+    assert (
+        make_plan(config_v3, groups=2000, prefix="p").groups
+        == make_plan(config_v2, groups=2000, prefix="p").groups
+    )
+
+
+def test_prompt_v2_keeps_minimal_edits_in_the_target_register(config):
+    old, new = load_prompts("datagen-v1"), load_prompts("datagen-v2")
+    assert old.digest != new.digest and old.user_template == new.user_template
+    assert {k: v for k, v in old.terms.items() if k != "minimal_note"} == {
+        k: v for k, v in new.terms.items() if k != "minimal_note"
+    }
+    assert "draft 그대로" in old.terms["minimal_note"]
+    assert "faithful" in new.terms["minimal_note"] and "draft" not in new.terms["minimal_note"]
+    assert "`draft`로 되돌리지 않습니다" in new.system
+    plan = make_plan(config, groups=40, prefix="syn3")
+    minimal = [g for g in plan.groups if any(c.minimal_edit for c in g.corruptions)]
+    assert minimal and all("faithful을 글자 그대로" in render_user(g, new) for g in minimal)
+    for st in SUBTYPES:
+        assert f"`{st.key}`" in new.system
 
 
 def test_v2_evaluation_splits_are_normal_heavy_and_train_is_unchanged(config_v2):

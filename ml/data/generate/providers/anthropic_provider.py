@@ -86,6 +86,11 @@ class AnthropicProvider:
         except self._api_errors as exc:
             status = getattr(exc, "status_code", None)
             raise GenerationError(f"모델 호출 실패: {type(exc).__name__} status={status}") from exc
+        except ValueError as exc:
+            # 출력이 길이 한도에서 잘리면 SDK가 응답을 돌려주기 전에 JSON 해석에서 실패한다
+            # (pydantic ValidationError는 ValueError). stop_reason을 볼 기회가 없다.
+            # 예외 문장에는 모델 출력이 섞이므로 종류만 남긴다.
+            raise GenerationError(f"모델 출력을 해석할 수 없습니다: {type(exc).__name__}") from exc
 
         if response.stop_reason == "refusal":
             raise GenerationError("모델이 요청을 거절했습니다")
