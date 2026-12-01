@@ -66,6 +66,11 @@
     {"name": "exp-v5-soup", "kind": "soup", "from": "judge-v5", "axes": ["regularize"],
      "label": "v5 시드 5개 가중치 평균"},
     {"name": "exp-v5-ls10-soup", "kind": "soup", "from": "exp-v5-ls10", "axes": ["regularize"],
-     "label": "v5 + 스무딩 0.1, 가중치 평균"}
+     "label": "v5 + 스무딩 0.1, 가중치 평균"},
+
+    {"name": "judge-v6", "axes": ["data", "v4"], "label": "새 출력의 오탐 꼴 보강 (v6)",
+     "overrides": {"data": "artifacts/data/judge-v6/judge-v6-seed42.jsonl"}},
+    {"name": "exp-v6-soup", "kind": "soup", "from": "judge-v6", "axes": ["v4"],
+     "label": "v6 시드 5개 가중치 평균"}
   ]
 }
