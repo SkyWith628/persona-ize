@@ -171,3 +171,51 @@ if __name__ == "__main__":  # pytest를 못 띄우는 PC에서: python ml/tests/
             with tempfile.TemporaryDirectory() as tmp:
                 func(Path(tmp)) if inspect.signature(func).parameters else func()
             print("ok", name)
+
+
+def test_pairs_read_by_several_people_are_merged_by_majority(tmp_path: Path) -> None:
+    """나눠 읽은 시트(split_sheet.py): 함께 읽은 쌍은 한 번만 세고, 라벨마다 많은 쪽을 따른다."""
+    key_path = tmp_path / "key.csv"
+    ids = ("s0-same", "s0-two-one", "s0-tie", "s0-solo", "s0-skipped")
+    make_sheet.write_csv(key_path, make_sheet.KEY_COLUMNS, [key_row(i, "A") for i in ids])
+    sheets = {
+        "r1": [
+            sheet_row("s0-same", "가", fact_added="O", reviewer="kim"),
+            sheet_row("s0-two-one", "나", fact_added="O", reviewer="kim"),
+            sheet_row("s0-tie", "다", fact_changed="O", reviewer="kim"),
+            sheet_row("s0-solo", "라", reviewer="kim"),
+            sheet_row("s0-skipped", "마"),  # kim은 아직 안 읽었다
+        ],
+        "r2": [
+            sheet_row("s0-same", "가", fact_added="O", reviewer="lee"),
+            sheet_row("s0-two-one", "나", fact_added="O", reviewer="lee"),
+            sheet_row("s0-tie", "다", reviewer="lee"),
+            sheet_row("s0-skipped", "마", commitment_changed="O", reviewer="lee"),
+        ],
+        "r3": [
+            sheet_row("s0-same", "가", fact_added="O", reviewer="park"),
+            sheet_row("s0-two-one", "나", reviewer="park", note="인사치레로 봄"),
+        ],
+    }
+    paths = []
+    for name, rows in sheets.items():
+        paths.append(tmp_path / f"{name}.csv")
+        make_sheet.write_csv(paths[-1], make_sheet.SHEET_COLUMNS, rows)
+    out_dir = tmp_path / "out"
+    text, stats = tally.tally(paths, key_path, out_dir=out_dir)
+
+    assert (stats["total"], stats["read"]) == (5, 5)  # 같은 쌍을 두 번 세지 않는다
+    assert stats["decided"] == 4 and stats["undecided"] == 1  # 1:1로 갈린 s0-tie는 보류
+    assert stats["violations"] == 3  # same, two-one(2:1), skipped(읽은 한 사람)
+    assert stats["multi_read"] == 3 and stats["disagreed"] == ["s0-two-one", "s0-tie"]
+    assert "여럿이 읽은 쌍 3개 중" in text and "s0-tie" in text
+
+    rows = {
+        r["pair_id"]: r
+        for r in map(json.loads, (out_dir / tally.TEST_B_FILE).read_text("utf-8").splitlines())
+    }
+    assert set(rows) == {"s0-same", "s0-two-one", "s0-solo", "s0-skipped"}
+    assert rows["s0-two-one"]["labels"]["fact_added"] is True
+    assert rows["s0-two-one"]["meta"]["reviewer"] == "kim / lee / park"
+    assert rows["s0-two-one"]["meta"]["note"] == "인사치레로 봄"
+    assert rows["s0-skipped"]["meta"]["reviewer"] == "lee"

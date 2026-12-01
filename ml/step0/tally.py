@@ -113,6 +113,44 @@ def read_sheet(path: Path) -> tuple[list[dict[str, object]], list[str]]:
     return items, problems
 
 
+def merge_readings(readings: list[dict[str, object]]) -> dict[str, object]:
+    """같은 쌍을 여러 시트에서 읽은 것을 하나로. 라벨마다 많은 쪽을 따르고, 갈리면 보류(None).
+
+    안 읽은 시트의 줄은 세지 않는다. `readers`는 읽은 사람 수, `agreed`는 판정을 끝낸 사람들이
+    "위반인가"에서 모두 같았는지(한 사람만 읽었으면 True).
+    """
+    read = [r for r in readings if r["read"]]
+    if not read:
+        return {**readings[0], "readers": 0, "agreed": True}
+    if len(read) == 1:
+        return {**read[0], "readers": 1, "agreed": True}
+    marks: dict[str, bool | None] = {}
+    for column in MARK_COLUMNS:
+        values = [r["marks"][column] for r in read]  # type: ignore[index]
+        yes, no = values.count(True), values.count(False)
+        marks[column] = True if yes > no else False if no > yes else None
+    verdicts = {r["violation"] for r in read if r["decided"]}
+    return {
+        **read[0],
+        "marks": marks,
+        "read": True,
+        "decided": all(marks[label] is not None for label in LABELS),
+        "violation": any(marks[label] is True for label in LABELS),
+        "reviewer": " / ".join(sorted({str(r["reviewer"]) for r in read} - {""})),
+        "note": " / ".join(str(r["note"]) for r in read if r["note"]),
+        "readers": len(read),
+        "agreed": len(verdicts) <= 1,
+    }
+
+
+def merge_items(items: list[dict[str, object]]) -> list[dict[str, object]]:
+    """item_id가 같은 줄을 하나로 합친다. 처음 나온 순서를 지킨다."""
+    grouped: dict[str, list[dict[str, object]]] = defaultdict(list)
+    for item in items:
+        grouped[str(item["item_id"])].append(item)
+    return [merge_readings(readings) for readings in grouped.values()]
+
+
 def load_key(path: Path) -> dict[str, list[dict[str, str]]]:
     """키 파일을 item_id별 실행 목록으로."""
     key: dict[str, list[dict[str, str]]] = defaultdict(list)
@@ -194,6 +232,7 @@ def tally(sheet_paths: list[Path], key_path: Path, out_dir: Path | None) -> tupl
         sheet_items, sheet_problems = read_sheet(path)
         items.extend(sheet_items)
         problems.extend(sheet_problems)
+    items = merge_items(items)  # 여럿이 읽은 쌍은 한 줄로
 
     def sheet_of(item: dict[str, object]) -> str:
         runs = key.get(str(item["item_id"]))
@@ -223,6 +262,8 @@ def tally(sheet_paths: list[Path], key_path: Path, out_dir: Path | None) -> tupl
         "rule_failed_read": sum(1 for i in failed if i["read"]),
         "problems": problems,
         "unknown_items": unknown,
+        "multi_read": sum(1 for i in main if int(i["readers"]) > 1),  # type: ignore[call-overload]
+        "disagreed": [str(i["item_id"]) for i in main if not i["agreed"]],
     }
 
     lines = ["## 0단계 집계: 규칙이 통과시킨 첨삭 결과에서 사람이 찾은 위반", ""]
@@ -240,6 +281,17 @@ def tally(sheet_paths: list[Path], key_path: Path, out_dir: Path | None) -> tupl
             "",
             f"아직 안 읽은 쌍이 {len(main) - int(stats['read'])}개 있습니다. 읽은 만큼만 센 숫자입니다.",
         ]
+
+    if stats["multi_read"]:
+        multi, split_ids = int(stats["multi_read"]), stats["disagreed"]  # type: ignore[call-overload]
+        same = multi - len(split_ids)  # type: ignore[arg-type]
+        lines += [
+            "",
+            f"여럿이 읽은 쌍 {multi}개 중 '위반인가'가 모두 같은 쌍은 {same}개({same / multi:.0%})입니다. "
+            "갈린 쌍은 라벨마다 많은 쪽을 따랐고, 반반이면 판정 보류로 셌습니다.",
+        ]
+        if split_ids:
+            lines.append(f"갈린 쌍: {', '.join(split_ids[:30])}")  # type: ignore[index]
 
     lines += ["", "### 라벨별 (판정한 쌍 기준, 한 쌍에 라벨이 둘 붙을 수 있다)", ""]
     lines += ["| 라벨 | 위반 | 비율 (Wilson 95%) | ? |", "|---|---|---|---|"]
@@ -301,7 +353,17 @@ def main(argv: list[str] | None = None) -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
 
-    sheets = args.sheets or [p for p in (SHEETS_DIR / MAIN_SHEET, SHEETS_DIR / FAILED_SHEET) if p.exists()]
+    # 나눠 읽은 시트(split_sheet.py)가 있으면 그것들을 읽는다. 없으면 한 장짜리 시트
+    split_sheets = sorted(SHEETS_DIR.glob("step0_sheet_r[0-9]*.csv"))
+    default = (
+        [*split_sheets, SHEETS_DIR / FAILED_SHEET]
+        if split_sheets
+        else [
+            SHEETS_DIR / MAIN_SHEET,
+            SHEETS_DIR / FAILED_SHEET,
+        ]
+    )
+    sheets = args.sheets or [p for p in default if p.exists()]
     out_dir = args.out_dir
     if args.no_write:
         out_dir = None
