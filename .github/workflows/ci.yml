@@ -58,6 +58,9 @@ jobs:
       # 문서를 옮기거나 지워 끊긴 상대 링크(마크다운 링크·이미지)를 잡는다. docs/archive/는 예전 기록이라 뺀다.
       - name: 문서 링크 검사 (추적되는 .md의 상대 경로)
         run: python scripts/check_doc_links.py
+      # 발표 자료와 코드를 잇는 표(docs/guides/code-map.md)의 줄 번호가 밀리지 않았는지. 밀리면 --fix
+      - name: 코드 정리 페이지 줄 번호
+        run: python scripts/code_map.py
 
   # 운영 배포 구성(docs/guides/deploy.md)이 깨지지 않았는지 본다: 설정 파일 검증 → 운영 이미지 빌드 → 이미지 자체 점검
   # → 러너 안에 운영 스택을 띄워 스모크 테스트 → 시연 흐름 검사(가짜 모델, 실제 Claude 호출 없음).
