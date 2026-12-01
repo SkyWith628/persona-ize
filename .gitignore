@@ -45,3 +45,6 @@ ml/data/raw/
 
 # Claude Code가 에이전트용으로 만드는 작업 사본
 .claude/worktrees/
+
+# 서비스용 판정 모델 폴더 (ml/export_judge.py가 만든다, 가중치 570MB)
+/models/

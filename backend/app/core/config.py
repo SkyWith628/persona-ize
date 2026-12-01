@@ -100,6 +100,18 @@ class Settings(BaseSettings):
     register_post_check: bool = Field(
         False, description="첨삭 결과의 반말/존댓말 경계가 격식 설정과 어긋나면 한 번 다시 만든다"
     )
+    # ---- 의미 보존 판정 모델 (ml/ 에서 학습, app/ai/judge.py). 기본은 꺼짐 — 결과가 예전과 같다 ----
+    judge_mode: Literal["off", "warn", "enforce"] = Field(
+        "off",
+        description=(
+            "규칙 검증을 통과한 결과를 판정 모델이 한 번 더 본다. warn: 경고만 붙인다 · "
+            "enforce: 위반으로 보고 다시 만들고, 또 걸리면 원문을 유지한다"
+        ),
+    )
+    judge_model_dir: str = Field("", description="판정 모델 폴더 (ml/export_judge.py가 만든다). 켜면 필수")
+    judge_threshold: float | None = Field(
+        None, gt=0, lt=1, description="판정 문턱. 비우면 모델 폴더의 judge.json 값(오탐률 1% 기준)"
+    )
     style_example_gating: bool = Field(
         False, description="문체 예시(C)를 현재 말투 구간의 발화로 제한한다 (2개 미만이면 제한 없이)"
     )
@@ -223,6 +235,8 @@ class Settings(BaseSettings):
         # 키가 비어 있어도 막지 않는다. 모델명만 명시를 요구한다 (비용 추적).
         if self.llm_provider == "anthropic" and not self.llm_model:
             raise ValueError("LLM_PROVIDER=anthropic이면 LLM_MODEL을 명시해야 합니다.")
+        if self.judge_mode != "off" and not self.judge_model_dir.strip():
+            raise ValueError("JUDGE_MODE를 켜려면 JUDGE_MODEL_DIR에 판정 모델 폴더를 적어야 합니다.")
         return self
 
 

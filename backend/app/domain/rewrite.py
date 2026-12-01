@@ -83,6 +83,7 @@ class Violation(BaseModel):
         "preserve_missing",
         "fact_added",
         "negation_changed",
+        "meaning_changed",  # 판정 모델(app.ai.judge)이 뜻이 달라졌다고 봄 — JUDGE_MODE=enforce일 때만
         "forbidden_phrase",
         "evidence_unknown",
         "empty",
