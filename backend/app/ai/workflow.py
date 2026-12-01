@@ -45,7 +45,7 @@ from langsmith import configure as configure_langsmith
 from langsmith import tracing_context
 
 from app.ai.intent import classify_intent
-from app.ai.judge import MeaningJudge, flag_notes
+from app.ai.judge import JudgeFlag, MeaningJudge, flag_notes, strip_address
 from app.ai.preserve import extract_preserved_items
 from app.ai.prompt import PromptBundle, build_prompt, build_regenerate_suffix, fit_examples, today_kst
 from app.ai.providers.base import LLMProvider
@@ -137,8 +137,8 @@ class WorkflowState(TypedDict, total=False):
     held: ModelOutput | None  # 그때의 출력 (사실 검증 통과). 2차를 쓸 수 없으면 이것을 추천한다
     held_report: ValidationReport  # 보관한 출력의 검증 결과
     # 판정 모델 (judge_mode가 warn일 때만 채운다): 방금 검증한 출력에서 문턱을 넘은 라벨
-    judge_flags: list[str]
-    held_judge_flags: list[str]  # 보관한 출력의 것
+    judge_flags: list[JudgeFlag]
+    held_judge_flags: list[JudgeFlag]  # 보관한 출력의 것
     # recommend / fallback
     result: RewriteResult
 
@@ -354,7 +354,7 @@ class RewriteWorkflow:
             state.get("persona_used"),
             state["retrieved"],
         )
-        judge_flags = await self._judge_flags(state["inp"].draft_text, output) if report.passed else []
+        judge_flags = await self._judge_flags(state, output) if report.passed else []
         if judge_flags and self.judge_mode == "enforce":
             report = ValidationReport(
                 passed=False,
@@ -495,16 +495,21 @@ class RewriteWorkflow:
 
     # ── 도우미 ────────────────────────────────────────────────────────────
 
-    async def _judge_flags(self, draft_text: str, output: ModelOutput) -> list[str]:
+    async def _judge_flags(self, state: WorkflowState, output: ModelOutput) -> list[JudgeFlag]:
         """판정 모델이 문턱을 넘겼다고 본 라벨들. 꺼져 있으면 부르지 않는다.
 
-        추론은 CPU를 쓰므로 스레드에서 돈다. 판정 모델의 예외는 요청을 실패시키지 않는다 — 규칙 검증을
-        통과한 결과를 보조 장치의 고장 때문에 버리지 않는다(종류만 로그에 남긴다).
+        판정 모델은 원문과 고친 문장만 본다. 워크플로가 아는 것 — 호칭이 설정에서 왔다는 것 — 은 넘기기
+        전에 반영한다(설정이 준 호칭을 떼고 판정한다). 추론은 CPU를 쓰므로 스레드에서 돈다. 판정 모델의
+        예외는 요청을 실패시키지 않는다 — 규칙 검증을 통과한 결과를 보조 장치의 고장 때문에 버리지 않는다.
         """
         if self.judge is None or self.judge_mode == "off":
             return []
+        draft = state["inp"].draft_text
+        persona = state.get("persona_used")
+        address = persona.address_term if persona else None
+        text = strip_address(output.rewritten_text.strip(), address, draft)
         try:
-            return await asyncio.to_thread(self.judge.flagged, draft_text, output.rewritten_text.strip())
+            return await asyncio.to_thread(self.judge.assess, draft, text)
         except Exception as exc:  # noqa: BLE001 — 어떤 고장이든 규칙 검증 결과를 따른다
             log.warning("meaning judge failed: %s", type(exc).__name__)
             return []
