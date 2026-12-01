@@ -1,0 +1,17 @@
+{
+  "_comment": "판정 모델 학습 v2. 학습 설정은 judge-v1과 같고 데이터만 다르다: datagen-v3의 학습 묶음과 datagen-v2의 검증·시험 묶음을 merge_data.py로 합친 파일. 명령줄 인자가 이 파일을 이긴다.",
+  "base": "artifacts/runs/intermediate-v1/skt__A.X-Encoder-base/model",
+  "data": "artifacts/data/judge-v2/judge-v2-seed42.jsonl",
+  "run_name": "judge-v2",
+  "seeds": [42, 43, 44, 45, 46],
+  "epochs": 5,
+  "patience": 1,
+  "batch": 32,
+  "eval_batch": 128,
+  "max_len": 256,
+  "lr": 2e-5,
+  "warmup": 0.06,
+  "weight_decay": 0.01,
+  "clip": 1.0,
+  "pos_weight_cap": 10.0
+}

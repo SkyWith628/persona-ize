@@ -1,0 +1,23 @@
+{
+  "_comment": "판정 모델 학습 v4. 학습 설정은 judge-v1과 같고 데이터만 다르다: judge-v3 데이터에 augment_politeness.py로 맺음 인사와 강조 부사(꼭·정말)를 붙인 파일. 명령줄 인자가 이 파일을 이긴다.",
+  "base": "artifacts/runs/intermediate-v1/skt__A.X-Encoder-base/model",
+  "data": "artifacts/data/judge-v4/judge-v4-seed42.jsonl",
+  "run_name": "judge-v4",
+  "seeds": [
+    42,
+    43,
+    44,
+    45,
+    46
+  ],
+  "epochs": 5,
+  "patience": 1,
+  "batch": 32,
+  "eval_batch": 128,
+  "max_len": 256,
+  "lr": 2e-05,
+  "warmup": 0.06,
+  "weight_decay": 0.01,
+  "clip": 1.0,
+  "pos_weight_cap": 10.0
+}
