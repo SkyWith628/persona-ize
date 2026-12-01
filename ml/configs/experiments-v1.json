@@ -54,9 +54,18 @@
      "overrides": {"data": "artifacts/data/judge-v4/judge-v4-seed42.jsonl",
                    "method": "lora", "lora_r": 8, "lora_alpha": 16, "lr": 2e-4, "epochs": 10}},
 
-    {"name": "judge-v5", "axes": ["data", "v4"], "label": "조건부 맺음말·덧붙은 사정 보강 (v5)",
+    {"name": "judge-v5", "axes": ["data", "v4", "regularize"], "label": "조건부 맺음말·덧붙은 사정 보강 (v5)",
      "overrides": {"data": "artifacts/data/judge-v5/judge-v5-seed42.jsonl"}},
     {"name": "exp-v5-focal", "axes": ["v4"], "label": "v5 + focal",
-     "overrides": {"data": "artifacts/data/judge-v5/judge-v5-seed42.jsonl", "loss": "focal", "focal_gamma": 2.0}}
+     "overrides": {"data": "artifacts/data/judge-v5/judge-v5-seed42.jsonl", "loss": "focal", "focal_gamma": 2.0}},
+
+    {"name": "exp-v5-ls05", "axes": ["regularize"], "label": "v5 + 라벨 스무딩 0.05",
+     "overrides": {"data": "artifacts/data/judge-v5/judge-v5-seed42.jsonl", "label_smoothing": 0.05}},
+    {"name": "exp-v5-ls10", "axes": ["regularize"], "label": "v5 + 라벨 스무딩 0.1",
+     "overrides": {"data": "artifacts/data/judge-v5/judge-v5-seed42.jsonl", "label_smoothing": 0.1}},
+    {"name": "exp-v5-soup", "kind": "soup", "from": "judge-v5", "axes": ["regularize"],
+     "label": "v5 시드 5개 가중치 평균"},
+    {"name": "exp-v5-ls10-soup", "kind": "soup", "from": "exp-v5-ls10", "axes": ["regularize"],
+     "label": "v5 + 스무딩 0.1, 가중치 평균"}
   ]
 }

@@ -7,6 +7,7 @@
     existing   이미 학습한 run. 다시 학습하지 않고 평가만 새로 한다(곡선이 없는 예전 eval.json)
     rule       기준선 1: 서비스의 검증 규칙 (학습 없음)
     embedding  기준선 2: 임베딩 + 선형 분류기
+    soup       `from` run의 시드별 모델 가중치를 평균해 모델 하나로 (soup.py)
 
 이미 끝난 실험은 건너뛴다(설정이 같고 결과가 다 있으면). 하나가 실패해도 기록하고 다음으로 간다.
 kind rule은 서비스 코드(backend/)를 읽으므로 컨테이너(ml/만 보인다)에서는 실패한다 — 호스트에서 따로:
@@ -33,7 +34,7 @@ from typing import Any
 
 from common import ARTIFACTS_DIR, ML_ROOT
 
-KINDS = ("train", "existing", "rule", "embedding")
+KINDS = ("train", "existing", "rule", "embedding", "soup")
 
 
 def load_grid(path: Path) -> dict[str, Any]:
@@ -45,6 +46,8 @@ def load_grid(path: Path) -> dict[str, Any]:
         kind = exp.get("kind", "train")
         if kind not in KINDS:
             raise SystemExit(f"{exp['name']}: 모르는 kind {kind!r}")
+        if kind == "soup" and not exp.get("from"):
+            raise SystemExit(f"{exp['name']}: kind soup에는 from(재료가 되는 run)이 있어야 합니다")
         if kind in ("rule", "embedding") and not exp.get("data"):
             raise SystemExit(f"{exp['name']}: kind {kind}에는 data가 있어야 합니다")
         if kind != "train" and exp.get("overrides"):
@@ -111,6 +114,12 @@ def steps_for(grid: dict[str, Any], exp: dict[str, Any], config_path: Path, run_
     elif kind == "embedding":
         data = exp["data"]
         steps.append([*py, "train_embedding.py", "--data", data, "--run-name", name, "--overwrite"])
+    elif kind == "soup":
+        source = ARTIFACTS_DIR / "runs" / exp["from"]
+        data = data_of(source)
+        if data is None:
+            raise FileNotFoundError(f"{source}에 끝난 학습이 없습니다")
+        steps.append([*py, "soup.py", "--run", exp["from"], "--out-run", name, "--overwrite"])
     elif kind == "rule":
         data = exp["data"]
     else:
@@ -155,7 +164,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     for index, exp in enumerate(chosen, start=1):
         name, kind = exp["name"], exp.get("kind", "train")
         run_dir = ARTIFACTS_DIR / "runs" / name
-        config = experiment_config(base, exp) if kind == "train" else {"kind": kind, "data": exp.get("data")}
+        if kind == "train":
+            config = experiment_config(base, exp)
+        else:  # 앞서 끝낸 실험의 표식과 같은 값이 나오게, 없는 항목은 넣지 않는다
+            config = {"kind": kind, "data": exp.get("data")}
+            if exp.get("from"):
+                config["from"] = exp["from"]
         digest = digest_of(config)
         config_path = out_dir / f"{name}.json"
         if kind == "train":

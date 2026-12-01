@@ -108,6 +108,7 @@ def test_shipped_grid_is_valid_and_every_experiment_builds_a_valid_training_conf
         {"name": "a", "kind": "rule", "axes": ["x"]},  # data 없음
         {"name": "a", "kind": "existing", "axes": ["x"], "overrides": {"lr": 1}},
         {"name": "a", "axes": []},
+        {"name": "a", "kind": "soup", "axes": ["x"]},  # from 없음
     ],
 )
 def test_load_grid_rejects_a_broken_experiment(tmp_path, broken):
@@ -184,3 +185,24 @@ def test_export_picks_the_seed_by_validation_loss_and_carries_the_threshold():
     info = ej.judge_info(base, seed_report(0.99, 0.01), "exp", "43", 0.01)
     assert info["threshold"] == 0.9 and info["source"] == {"run": "exp", "seed": 43}
     assert info["version"] == "judge:x" and info["labels"] == list(LABELS)  # 학습이 쓴 값은 그대로
+
+
+def test_soup_result_points_at_its_ingredients_and_refuses_mixed_data():
+    import soup
+
+    def seed(n, sha="abc"):
+        return {
+            "seed": n,
+            "version": f"judge:base:judge-v5:seed{n}",
+            "hyperparameters": {"lr": 2e-5},
+            "data": {"file": "d.jsonl", "sha256": sha},
+            "rows": {"train": 10},
+            "minutes": 1.5,
+        }
+
+    result = soup.soup_result([seed(42), seed(43)], "judge-v5", "exp-soup")
+    assert result["version"] == "judge:base:judge-v5:soup2" and result["seed"] == 0
+    assert result["soup"] == {"from_run": "judge-v5", "seeds": [42, 43]}
+    assert result["model_dir"] == "artifacts/runs/exp-soup/seed0/model" and result["minutes"] == 3.0
+    with pytest.raises(ValueError, match="데이터"):
+        soup.soup_result([seed(42), seed(43, sha="other")], "judge-v5", "exp-soup")

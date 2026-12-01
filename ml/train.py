@@ -3,7 +3,8 @@
 중간 과제 학습(`train_intermediate.py`)이 저장한 모델을 라벨 4개짜리 새 머리로 읽어, 합성 쌍
 (`python -m data.generate`의 결과)으로 학습한다. 설계는 docs/design/ml-judge-design-2026-11-25.md.
 
-    손실      라벨마다 이진 교차 엔트로피, 드문 라벨에 가중치(pos_weight). `loss: focal`이면 focal
+    손실      라벨마다 이진 교차 엔트로피, 드문 라벨에 가중치(pos_weight). `loss: focal`이면 focal.
+              label_smoothing > 0이면 학습 때 정답을 누그러뜨린다(점수가 0과 1에 몰리는 것을 줄인다)
     방법      method: full(전체 미세조정, 기본) · head(본체를 얼리고 머리만) · lora(어댑터만, 저장 때 합침)
               layer_decay < 1이면 아래 층일수록 학습률을 줄인다(전체 미세조정에서만)
     데이터 양  train_fraction < 1이면 학습 묶음의 초안을 그 비율만 쓴다(비율이 커지면 앞의 것을 품는다)
@@ -80,6 +81,7 @@ DEFAULTS: dict[str, Any] = {
     "layer_decay": 1.0,  # 층별 학습률: 한 층 내려갈 때마다 곱하는 값 (1이면 끔)
     "loss": "bce",  # bce | focal
     "focal_gamma": 2.0,
+    "label_smoothing": 0.0,  # 정답 0/1을 eps/2, 1-eps/2로 누그러뜨린다 (지나친 확신을 줄인다)
     "train_fraction": 1.0,  # 학습 묶음의 초안 가운데 쓸 비율
     "max_steps": None,  # 스텝 상한 (확인용)
     "amp": True,
@@ -112,6 +114,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--layer-decay", type=float, help="층별 학습률 감쇠 (1이면 끔)")
     p.add_argument("--loss", choices=LOSSES)
     p.add_argument("--focal-gamma", type=float)
+    p.add_argument("--label-smoothing", type=float, help="라벨 스무딩 (0 이상 0.5 미만, 0이면 끔)")
     p.add_argument("--train-fraction", type=float, help="학습 묶음의 초안 가운데 쓸 비율 (0 초과 1 이하)")
     p.add_argument("--max-steps", type=int)
     p.add_argument("--amp", action=argparse.BooleanOptionalAction)
@@ -159,6 +162,8 @@ def validate_config(cfg: dict[str, Any]) -> dict[str, Any]:
         raise SystemExit("layer_decay는 0 초과 1 이하입니다")
     if cfg["layer_decay"] < 1 and cfg["method"] != "full":
         raise SystemExit("layer_decay는 method가 full일 때만 씁니다")
+    if not 0 <= cfg["label_smoothing"] < 0.5:
+        raise SystemExit("label_smoothing은 0 이상 0.5 미만입니다")
     if cfg["lora_r"] < 1 or cfg["focal_gamma"] < 0:
         raise SystemExit("lora_r은 1 이상, focal_gamma는 0 이상입니다")
     if any(c in cfg["run_name"] for c in '/\\:*?"<>| '):
@@ -222,6 +227,11 @@ def take_fraction(rows: Sequence[dict[str, Any]], fraction: float) -> list[dict[
     groups = sorted({r["group_id"] for r in rows}, key=lambda g: hashlib.sha256(g.encode()).hexdigest())
     keep = set(groups[: max(1, math.ceil(len(groups) * fraction))])
     return [r for r in rows if r["group_id"] in keep]
+
+
+def smooth_target(value: float, eps: float) -> float:
+    """정답 하나를 누그러뜨린 값: 0 → eps/2, 1 → 1 − eps/2. 검증 손실에는 쓰지 않는다(학습 때만)."""
+    return value * (1 - eps) + eps / 2
 
 
 _LAYER = re.compile(r"(?:^|\.)layers?\.(\d+)\.")
@@ -378,6 +388,7 @@ def run_seed(cfg: dict[str, Any], seed: int, by_split: dict[str, list], seed_dir
             return ((1 - p_t) ** gamma * raw).mean()
     else:
         loss_fn = bce
+    smoothing = cfg["label_smoothing"]
     steps_per_epoch = math.ceil(len(train["ids"]) / cfg["batch"])
     total = steps_per_epoch * cfg["epochs"]
     if cfg["max_steps"]:
@@ -410,6 +421,8 @@ def run_seed(cfg: dict[str, Any], seed: int, by_split: dict[str, list], seed_dir
             batch, targets = collate(train, rows, device)
             with torch.autocast(device.type, dtype=torch.float16, enabled=amp):
                 logits = model(**batch).logits
+            if smoothing:  # 학습 손실에만. 검증 손실은 0/1 그대로 잰다
+                targets = smooth_target(targets, smoothing)
             loss = loss_fn(logits.float(), targets)  # 손실은 일반 정밀도로
             opt.zero_grad(set_to_none=True)
             scaler.scale(loss).backward()

@@ -35,10 +35,11 @@ AXIS_TITLES = {
     "loss": "손실 함수",
     "fraction": "학습 데이터 양",
     "v4": "규칙 기반 보강(v4·v5)과 조합",
+    "regularize": "지나친 확신 줄이기 (v5 기준)",
 }
 # 평균·표준편차를 내는 열
 METRICS = (
-    "recall", "fpr", "auroc", "rp_recall", "rp_fpr", "real_recall", "real_fpr",
+    "recall", "fpr", "auroc", "middle_share", "ece", "rp_recall", "rp_fpr", "real_recall", "real_fpr",
     "val_loss", "epochs_run", "best_epoch", "minutes", "peak_gb",
     *(f"recall_{name}" for name in LABELS),
 )  # fmt: skip
@@ -113,6 +114,8 @@ def seed_rows(grid: dict[str, Any], exp: dict[str, Any], runs_dir: Path) -> list
             "recall": test["violation_recall"],
             "fpr": test["false_positive_rate"],
             "auroc": test.get("auroc"),
+            "middle_share": test.get("middle_share"),
+            "ece": test.get("ece"),
             "rp_recall": passed.get("violation_recall"),
             "rp_fpr": passed.get("false_positive_rate"),
             "real_recall": (real.get(seed) or {}).get("violation_recall"),

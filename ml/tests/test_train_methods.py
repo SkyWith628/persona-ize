@@ -41,6 +41,8 @@ def test_defaults_keep_the_old_behaviour():
         ["--layer-decay", "0.8", "--method", "lora"],  # 층별 학습률은 전체 미세조정에서만
         ["--lora-r", "0"],
         ["--focal-gamma", "-1"],
+        ["--label-smoothing", "0.5"],
+        ["--label-smoothing", "-0.1"],
     ],
 )
 def test_config_rejects_bad_method_settings(extra):
@@ -90,3 +92,29 @@ def test_perfect_and_thinned_curves():
     thinned = ev.thin(many, limit=50)
     assert len(thinned) == 50 and thinned[0] == [0.0, 0.0] and thinned[-1] == [1.0, 1.0]
     assert ev.thin(many[:10]) == [[round(x, 5), round(y, 5)] for x, y in many[:10]]
+
+
+def test_label_smoothing_is_off_by_default_and_softens_both_ends():
+    assert tr.build_config(BASE)["label_smoothing"] == 0.0
+    assert tr.build_config([*BASE, "--label-smoothing", "0.1"])["label_smoothing"] == 0.1
+    assert tr.smooth_target(1.0, 0.1) == pytest.approx(0.95) and tr.smooth_target(0.0, 0.1) == pytest.approx(
+        0.05
+    )
+    assert tr.smooth_target(1.0, 0.0) == 1.0 and tr.smooth_target(0.0, 0.0) == 0.0
+
+
+def test_middle_share_and_calibration_error():
+    assert ev.middle_share([0.0, 0.01, 0.5, 0.99, 1.0]) == 0.2
+    assert ev.middle_share([]) is None
+
+    def pair(on):
+        return {"labels": {name: on for name in ev.LABELS}}
+
+    def scores(value):
+        return dict.fromkeys(ev.LABELS, value)
+
+    # 늘 0.9라고 말하는데 절반만 맞으면 오차 0.4
+    assert ev.calibration_error([pair(True), pair(False)], [scores(0.9), scores(0.9)]) == pytest.approx(0.4)
+    # 1.0과 0.0으로 말하고 다 맞으면 0
+    assert ev.calibration_error([pair(True), pair(False)], [scores(1.0), scores(0.0)]) == 0.0
+    assert ev.calibration_error([], []) is None

@@ -106,6 +106,38 @@ def thin(points: Sequence[tuple[float, float]], limit: int = 400) -> list[list[f
     return [[round(x, 5), round(y, 5)] for x, y in points]
 
 
+def middle_share(values: Sequence[float], low: float = 0.05, high: float = 0.95) -> float | None:
+    """점수가 양 끝(0·1 근처)이 아니라 가운데에 있는 비율. 0에 가까우면 모델이 늘 확신한다는 뜻이다."""
+    if not values:
+        return None
+    return round(sum(1 for v in values if low <= v <= high) / len(values), 4)
+
+
+def calibration_error(
+    rows: Sequence[dict[str, Any]], scores: Sequence[Scores], bins: int = 10
+) -> float | None:
+    """기대 보정 오차(ECE). 라벨마다의 점수를 구간으로 나눠 '말한 확률'과 '실제 비율'의 차이를 잰다.
+
+    0이면 점수 0.8인 것들 가운데 정말 80%가 맞는다는 뜻이다. 쌍 × 라벨 전부를 한데 모아 센다.
+    """
+    pairs = [
+        (s[name], 1.0 if r["labels"][name] else 0.0)
+        for r, s in zip(rows, scores, strict=True)
+        for name in LABELS
+    ]
+    if not pairs:
+        return None
+    total = 0.0
+    for index in range(bins):
+        low, high = index / bins, (index + 1) / bins
+        inside = [(p, y) for p, y in pairs if low <= p < high or (index == bins - 1 and p == 1.0)]
+        if inside:
+            confidence = sum(p for p, _ in inside) / len(inside)
+            accuracy = sum(y for _, y in inside) / len(inside)
+            total += len(inside) / len(pairs) * abs(confidence - accuracy)
+    return round(total, 5)
+
+
 def label_metrics(rows: Sequence[dict[str, Any]], scores: Sequence[Scores], threshold: float) -> dict:
     """라벨마다 정밀도·재현율·F1. 그 라벨의 점수가 문턱을 넘으면 붙인 것으로 본다."""
     out: dict[str, Any] = {}
@@ -193,6 +225,8 @@ def score_report(
         [max_score(s) for r, s in zip(test_rows, test_scores, strict=True) if not is_normal(r)],
     )
     report["test"]["auroc"] = auroc(curve)
+    report["test"]["middle_share"] = middle_share([max_score(s) for s in test_scores])
+    report["test"]["ece"] = calibration_error(test_rows, test_scores)
     report["test_curve"] = thin(curve)  # [오탐률, 재현율] 점들 (그림용)
     if subset is not None:
         picked = [(r, s) for r, s in zip(test_rows, test_scores, strict=True) if r["pair_id"] in subset]
@@ -215,7 +249,7 @@ def aggregate(reports: Sequence[dict[str, Any]]) -> dict[str, Any]:
     """시드별 보고서에서 머리 숫자의 평균과 표준편차."""
     out: dict[str, Any] = {}
     for part, prefix in (("test", ""), ("test_at_0.5", "at_0.5_")):
-        for key in ("violation_recall", "false_positive_rate", "auroc"):
+        for key in ("violation_recall", "false_positive_rate", "auroc", "middle_share", "ece"):
             values = [r[part][key] for r in reports if part in r and r[part].get(key) is not None]
             if values:
                 out[prefix + key] = mean_std(values)
