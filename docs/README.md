@@ -22,6 +22,7 @@
 | [ml-design-2026-11-24.md](design/ml-design-2026-11-24.md) | 학습 모델 도입 제안 (그림 원본: [ml-overview.drawio](design/ml-overview.drawio)) |
 | [ml-judge-design-2026-11-25.md](design/ml-judge-design-2026-11-25.md) | 학습 모델 ① 의미 보존 판정 모델 설계 (설계도 포함) |
 | [ml-judge-bench-2026-11-25.md](design/ml-judge-bench-2026-11-25.md) | 판정 모델 기반 모델 측정: GPU 메모리·학습 속도·CPU 판정 시간·KLUE-NLI 정확도 (후보 모델 5개) |
+| [ml-judge-integration-review-2026-12-01.md](design/ml-judge-integration-review-2026-12-01.md) | 판정 모델 연결·과적합 점검: 하네스와 맞물리는 곳의 위험, 학습·평가의 과적합 위험, 고칠 순서 |
 | [ml-prefilter-design-2026-11-25.md](design/ml-prefilter-design-2026-11-25.md) | 학습 모델 ② 그래프 수집 전 거르기 설계 (설계도 포함) |
 | [ml-style-sim-design-2026-11-25.md](design/ml-style-sim-design-2026-11-25.md) | 학습 모델 ③ 문체 유사도 모델 설계 (설계도 포함) |
 | [ml-condition-selector-design-2026-11-25.md](design/ml-condition-selector-design-2026-11-25.md) | 학습 모델 ④ 조건 선택기 설계 (설계도 포함) |
