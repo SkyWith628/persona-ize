@@ -9,6 +9,10 @@
 
 `--cases 파일`을 주면 그 파일을 사례 파일로 검사한다(검토 전 초안 `evals/eval_cases.draft.csv` 등).
 이때 사례 번호가 `evals/eval_cases.csv`와 겹치는지도 본다. 인자가 없으면 예전과 똑같이 돈다.
+
+`--bundle 폴더`는 다른 모델이 만든 평가 묶음(`characters.csv`·`conversations.json`·`eval_cases.csv`
+세 파일, docs/guides/external-model-data.md)을 저장소의 파일과 섞지 않고 따로 검사한다. 메시지 참조는
+그 폴더의 대화에서만 찾는다.
 """
 
 from __future__ import annotations
@@ -115,10 +119,10 @@ def split_items(value: str) -> list[str]:
     return [v.strip() for v in value.split(";") if v.strip()]
 
 
-def message_refs() -> set[str]:
-    """data/synthetic/*.json 의 모든 `대화방id:메시지id`."""
+def message_refs(files: list[Path] | None = None) -> set[str]:
+    """data/synthetic/*.json(또는 `files`)의 모든 `대화방id:메시지id`."""
     refs: set[str] = set()
-    for path in sorted(SYNTHETIC_DIR.glob("*.json")):
+    for path in files if files is not None else sorted(SYNTHETIC_DIR.glob("*.json")):
         try:
             data = load_dataset(path)
         except (DatasetError, ValueError):
@@ -217,6 +221,48 @@ def check_case_id_overlap(rows: list[dict[str, str]], name: str) -> list[str]:
     ]
 
 
+BUNDLE_FILES = ("characters.csv", "conversations.json", "eval_cases.csv")
+
+
+def check_bundle(folder: Path) -> int:
+    """다른 모델이 만든 평가 묶음 하나를 저장소 파일과 섞지 않고 검사한다."""
+    missing = [name for name in BUNDLE_FILES if not (folder / name).is_file()]
+    if missing:
+        print(f"{folder}: 파일 없음 {missing} (필요한 파일: {', '.join(BUNDLE_FILES)})")
+        return 1
+    conversations = folder / "conversations.json"
+    errors = check_json(conversations)
+    refs = message_refs([conversations])
+    characters, errs = read_rows(folder / "characters.csv", REQUIRED[CHARACTERS])
+    errors += errs
+    relations, errs = check_characters(characters)
+    errors += errs
+    names = {row["name"] for row in characters}
+    try:
+        data = load_dataset(conversations)
+    except (DatasetError, ValueError):
+        data = {}
+    for conv in data.get("conversations", []):
+        if conv.get("contact") not in names:
+            errors.append(
+                f"conversations.json: {conv.get('conversation_id')}의 contact "
+                f"'{conv.get('contact')}' 가 characters.csv 에 없음"
+            )
+    cases, errs = read_rows(folder / "eval_cases.csv", REQUIRED[EVAL_CASES])
+    errors += errs
+    if cases:
+        errors += [
+            e.replace("data/synthetic 에 없음", "conversations.json 에 없음")
+            for e in check_eval_cases(cases, relations, refs, "eval_cases.csv")
+        ]
+    if errors:
+        print("\n".join(errors))
+        print(f"\n{len(errors)}개 문제 ({folder})")
+        return 1
+    print(f"묶음 OK ({folder}: 등장인물 {len(characters)}, 사례 {len(cases)}, 메시지 {len(refs)})")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="접점 파일(CSV/JSON) 형식 검사")
     parser.add_argument(
@@ -225,7 +271,16 @@ def main(argv: list[str] | None = None) -> int:
         default=EVAL_CASES,
         help="사례 파일 (기본 evals/eval_cases.csv). 초안 파일을 같은 규칙으로 검사할 때 준다",
     )
-    cases_path: Path = parser.parse_args(argv).cases
+    parser.add_argument(
+        "--bundle",
+        type=Path,
+        default=None,
+        help="다른 모델이 만든 평가 묶음 폴더 (characters.csv·conversations.json·eval_cases.csv)만 검사",
+    )
+    parsed = parser.parse_args(argv)
+    if parsed.bundle is not None:
+        return check_bundle(parsed.bundle)
+    cases_path: Path = parsed.cases
 
     errors: list[str] = []
     for path in sorted(SYNTHETIC_DIR.glob("*.json")):
