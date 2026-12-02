@@ -11,6 +11,8 @@
 붙이면 사람의 판정과 견준 재현율·오탐률이 `against_labels`에 함께 적힌다.
 
 입력 CSV에는 `original`·`rewritten` 열과 `--id-column`(기본 item_id) 열이 있어야 한다. 입력은 고치지 않는다.
+입력이 `.jsonl`이면 판정 데이터(생성기 결과)로 읽는다 — id는 `pair_id`이고, 같은 파일을 `--labels`로 주면
+생성 계획이 정한 정답과 견준다(다른 회사 모델이 만든 시험 쌍: docs/guides/external-datagen-guide.md).
 결과는 `artifacts/runs/<run>/scored-<csv 이름>.json`. 모델 호출 없음(로컬 추론).
 """
 
@@ -30,6 +32,13 @@ from train_intermediate import utc_now, write_json_atomic
 
 
 def read_pairs(path: Path, id_column: str) -> list[dict[str, str]]:
+    if path.suffix == ".jsonl":
+        with path.open(encoding="utf-8") as f:
+            rows = [json.loads(line) for line in f if line.strip()]
+        missing = [c for c in ("pair_id", "original", "rewritten") if rows and c not in rows[0]]
+        if missing:
+            raise SystemExit(f"{path.name}에 칸이 없습니다: {missing}")
+        return [{"id": r["pair_id"], "original": r["original"], "rewritten": r["rewritten"]} for r in rows]
     with path.open(encoding="utf-8-sig", newline="") as f:
         rows = list(csv.DictReader(f))
     missing = [c for c in (id_column, "original", "rewritten") if rows and c not in rows[0]]
@@ -132,7 +141,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "주면 사람의 판정과 견준 재현율·오탐률을 함께 적는다",
     )
     p.add_argument("--run", required=True, help="train.py의 run-name. evaluate.py를 먼저 돌려 둔다")
-    p.add_argument("--csv", required=True, help="쌍이 든 CSV (ml/ 기준)")
+    p.add_argument("--csv", required=True, help="쌍이 든 CSV 또는 판정 데이터 JSONL (ml/ 기준)")
     p.add_argument("--id-column", default="item_id")
     p.add_argument("--batch", type=int, default=64)
     args = p.parse_args(sys.argv[1:] if argv is None else argv)

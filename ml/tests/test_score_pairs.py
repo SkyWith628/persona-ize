@@ -77,3 +77,17 @@ def test_summarize_counts_votes_per_pair_and_rate_per_seed():
     assert got["flagged_pairs"][0]["max_scores"]["fact_added"] == 0.9
     assert got["flagged_pairs"][0]["max_scores"]["fact_changed"] == 0.8
     assert got["skipped_too_long"] == ["p3"]  # 한 시드라도 판정하지 않은 쌍
+
+
+def test_read_pairs_reads_judge_data_jsonl_by_pair_id(tmp_path):
+    data = tmp_path / "external.jsonl"
+    rows = [
+        {"pair_id": "syn2-000001-n0", "original": "원문", "rewritten": "고친 문장", "labels": {}},
+        {"pair_id": "syn2-000001-c1", "original": "원문", "rewritten": "망친 문장", "labels": {}},
+    ]
+    data.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8")
+    assert [p["id"] for p in sp.read_pairs(data, "item_id")] == ["syn2-000001-n0", "syn2-000001-c1"]
+    bad = tmp_path / "bad.jsonl"
+    bad.write_text(json.dumps({"pair_id": "x", "original": "원문"}) + "\n", encoding="utf-8")
+    with pytest.raises(SystemExit):
+        sp.read_pairs(bad, "item_id")

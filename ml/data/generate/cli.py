@@ -12,12 +12,16 @@
 - `--only-splits validation,test`는 그 묶음의 초안만 만든다. 계획(어느 초안이 어느 묶음인가)은
   그대로라서, 평가용 묶음을 먼저 만들고 같은 명령에서 이 옵션을 떼어 학습 묶음을 이어 만들 수 있다.
 - 결과는 기본으로 `ml/artifacts/data/<설정 버전>/`에 쓴다 (git이 무시).
+- `--provider file --responses <jsonl> --source-name <이름>`은 다른 곳에서 받아 온 응답을 읽는다(모델 호출
+  없음). 응답이 있는 묶음만 만들고, 묶음 이름은 같은 설정의 anthropic 계획과 같다 — Claude가 만든 쌍과 묶음
+  단위로 짝지을 수 있다. 요청은 `python -m data.generate.external export`가 쓴다.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 import time
 from collections import Counter
@@ -50,6 +54,7 @@ MAX_FAILURES_IN_A_ROW = 5  # 잇달아 이만큼 실패하면 멈춘다. 돈만 
 TOKENS_PER_CHAR = (0.7, 1.5)  # 한글 1자가 몇 토큰인가의 아래·위
 CHARS_PER_TEXT = 70  # 초안이나 고친 문장 하나의 길이
 JSON_TOKENS_PER_PAIR = 40  # 키 이름·라벨 넷·따옴표
+SOURCE_NAME = re.compile(r"^[a-z0-9][a-z0-9.-]{0,39}$")  # 결과 줄의 source(external-<이름>)에 들어간다
 BUDGET_LINE = "실제 생성(--provider anthropic)은 예산 승인이 있어야 합니다. 승인 전에는 돌리지 않습니다."
 
 
@@ -85,6 +90,13 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p.add_argument("--max-calls", type=int, default=None, help="이번 실행에서 부를 수 있는 호출 수의 상한")
     p.add_argument("--yes-spend", action="store_true", help="실제 모델 호출에 돈이 드는 것을 알고 돌린다")
+    p.add_argument("--responses", type=Path, default=None, help="--provider file: 받아 온 응답 JSONL")
+    p.add_argument(
+        "--source-name",
+        default=None,
+        help="--provider file: 응답을 만든 모델의 짧은 이름 (소문자·숫자·.·-). "
+        "결과의 source가 external-<이름>",
+    )
     return p
 
 
@@ -101,6 +113,30 @@ def spend_guard(args: argparse.Namespace, config: dict[str, Any]) -> list[str]:
     if not (args.model or config["anthropic"].get("model")):
         problems.append("모델 이름이 없습니다 (--model 또는 설정 파일의 anthropic.model)")
     return problems
+
+
+def file_problems(args: argparse.Namespace) -> list[str]:
+    """--provider file에 빠진 것. 비어 있으면 통과."""
+    if args.provider != "file":
+        return []
+    problems = []
+    if args.responses is None:
+        problems.append("--responses <응답 JSONL>이 없습니다")
+    elif not args.responses.is_file():
+        problems.append(f"응답 파일이 없습니다: {args.responses}")
+    if not args.source_name or not SOURCE_NAME.match(args.source_name):
+        problems.append("--source-name이 없거나 모양이 다릅니다 (소문자·숫자·.·-, 40자 이하. 예: model-a)")
+    return problems
+
+
+def source_names(args: argparse.Namespace, config: dict[str, Any]) -> dict[str, str]:
+    """결과 줄의 source와 묶음 이름 앞부분. file은 묶음 이름을 anthropic 계획과 같게 둔다."""
+    if args.provider == "file":
+        return {
+            "source": f"external-{args.source_name}",
+            "id_prefix": config["sources"]["anthropic"]["id_prefix"],
+        }
+    return config["sources"][args.provider]
 
 
 def anthropic_settings(args: argparse.Namespace, config: dict[str, Any]) -> dict[str, Any]:
@@ -270,11 +306,14 @@ def generate(
     eval_key_set: frozenset[str],
     max_calls: int | None,
     only_splits: frozenset[str] | None = None,
+    only_groups: frozenset[str] | None = None,
 ) -> tuple[RunTotals, Counter[str]]:
     totals = RunTotals()
     usage: Counter[str] = Counter()
     failures_in_a_row = 0
     selected = select_groups(plan, only_splits)
+    if only_groups is not None:  # 응답 파일에 있는 묶음만 (file)
+        selected = tuple(g for g in selected if g.group_id in only_groups)
     pending: list[GroupSpec] = [g for g in selected if g.group_id not in done]
     out.parent.mkdir(parents=True, exist_ok=True)
     started = time.time()
@@ -350,7 +389,16 @@ def main(argv: list[str] | None = None) -> int:
     try:
         config = load_config(args.config)
         ratios = parse_ratios(args.split_ratios, config)
-        names = config["sources"][args.provider]
+        if args.provider == "file" and not args.dry_run:
+            problems = file_problems(args)
+            if problems:
+                print("응답 파일을 읽지 않았습니다. 아래가 빠졌습니다:", file=sys.stderr)
+                for problem in problems:
+                    print(f"  - {problem}", file=sys.stderr)
+                return EXIT_USAGE
+        if args.provider == "file" and not args.source_name:
+            args.source_name = "unnamed"
+        names = source_names(args, config)
         plan = build_plan(
             config, groups=args.groups, seed=args.seed, ratios=ratios, id_prefix=names["id_prefix"]
         )
@@ -388,6 +436,8 @@ def main(argv: list[str] | None = None) -> int:
         return EXIT_USAGE
 
     settings = anthropic_settings(args, config) if args.provider == "anthropic" else None
+    if args.provider == "file":
+        settings = {"responses": args.responses}
     fingerprint = {
         "config_version": config["version"],
         "config_digest": config_digest(config),
@@ -397,8 +447,8 @@ def main(argv: list[str] | None = None) -> int:
         "ratios": ratios,
         "provider": args.provider,
         "source": source,
-        "model": settings["model"] if settings else None,
-        "effort": settings["effort"] if settings else None,
+        "model": settings.get("model", args.source_name) if settings else None,
+        "effort": settings.get("effort") if settings else None,
     }
     changed = check_meta(out, fingerprint)
     mismatched = check_resume(plan, done, source)
@@ -427,7 +477,20 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.out is None:
         paths.artifact_dir("data", config["version"])
-    provider = make_provider(args.provider, settings=settings)
+    try:
+        provider = make_provider(args.provider, settings=settings)
+    except ValueError as exc:  # 응답 파일이 깨진 경우 (ResponseFileError)
+        print(f"응답 파일 오류: {exc}", file=sys.stderr)
+        return EXIT_USAGE
+    only_groups = getattr(provider, "group_ids", None) if args.provider == "file" else None
+    if only_groups is not None:
+        planned = {g.group_id for g in select_groups(plan, only_splits)}
+        unknown = sorted(only_groups - planned)
+        if unknown:
+            print(
+                f"주의: 응답 {len(unknown)}개는 이 계획(--groups·--seed·--only-splits)에 "
+                f"없는 묶음이라 건너뜁니다 (예: {unknown[:3]})"
+            )
     started = datetime.now(UTC).isoformat(timespec="seconds")
     totals, usage = generate(
         plan,
@@ -439,6 +502,7 @@ def main(argv: list[str] | None = None) -> int:
         eval_key_set=eval_key_set,
         max_calls=args.max_calls,
         only_splits=only_splits,
+        only_groups=only_groups,
     )
     write_meta(
         out,
