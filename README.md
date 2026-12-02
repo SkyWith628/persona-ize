@@ -132,12 +132,13 @@ curl -s -X POST localhost:8000/v1/rewrites -H "X-User-Id: me" -H "Idempotency-Ke
 
 Windows에 `make`가 없으면 Makefile의 명령을 그대로 실행한다.
 
-## 상태 (2026-11-25)
+## 상태 (2026-11-27)
 - 저장소: `github.com/SkyWith628/persona-ize` (공개).
 - 백엔드: 상대·페르소나, 첨삭 워크플로(LangGraph: 의도·보존 추출 → 검색 → 프롬프트 → 검증 → 재생성 1회 → 원문 유지), PostgreSQL(Alembic), C(pgvector 문체 kNN)·D(Graphiti 그래프 맥락) 검색, 말투 프로필(문장 어미·호칭 구간, 모델 호출 없음)과 설정 제안, 삭제(대화방·상대·계정), 사용량 제어, 세션 쿠키·Bearer·소셜 로그인, 회원관리, 대화 가져오기(카카오톡·텔레그램·붙여넣기, 개인정보 패턴 가림, 그래프 수집 상한), 운영 대시보드.
 - 화면: PC 웹 앱(`/`), 모바일 웹(`/m`), 운영 대시보드(`/admin`), 안내 문서 초안. 아이폰 앱·보조 키보드는 `apps/ios/`(CI에서 빌드·시뮬레이터까지, 실기기 미검증).
 - 검증: 백엔드 테스트 1,564개 · 화면 단위 테스트 227개. 11/24에 PC 화면으로 가입 → 가져오기 → 제안 → 첨삭 → 이력 → 계정 삭제를 실제 모델로 끝까지 확인했고, 모바일 웹은 폰 크기에서 전 탭을 확인했다.
 - 실측: Opus 5.5로 dev 16사례 × A/B/C/D × 3회 — 192회 중 190회 추천, 원문 유지 2건, 재생성 5건. 여기서 나온 규칙 둘을 고친 뒤 해당 세 사례는 36회 전부 추천([11/24 메모](evals/results/2026-11-24-dev16-repeat3.md)). 이전 측정은 `evals/results/`. 평가 사례는 20개(dev 16 · test 4), 블라인드 평가는 진행 중.
+- 실측(11/27, 운영과 같은 `rewrite-v5` + 말투 지문): 같은 16사례 × A/B/C/D × 3회 — 192회 전부 추천, 재생성 1건. 지연 p95는 네 조건 모두 목표 8초를 넘는다(A 8.4 ~ D 12.0초). 사고 깊이를 낮추면 C·D의 중앙값이 4.7·5.3초로 준다([11/27 메모](evals/results/2026-11-27-v5-voice-dev16-repeat3.md)). 평가 사례 초안 40개를 더해 60칸을 채웠다(검토 전).
 - 배포: 운영 모드 검사·보안 헤더·요청 제한, 운영용 Docker 구성(Caddy HTTPS, 백업), 배포·복원 스크립트, 스모크 테스트([docs/guides/deploy.md](docs/guides/deploy.md)).
 - 학습 모델(제안, 아직 만들거나 학습시킨 것 없음): 규칙 검증이 놓치는 "뜻이 달라진 경우"를 직접 학습한 작은 모델로 보완하는 [설계안](docs/design/ml-design-2026-11-24.md)과, 모델 네 개의 설계서([판정 모델](docs/design/ml-judge-design-2026-11-25.md) · [수집 전 거르기](docs/design/ml-prefilter-design-2026-11-25.md) · [문체 유사도](docs/design/ml-style-sim-design-2026-11-25.md) · [조건 선택기](docs/design/ml-condition-selector-design-2026-11-25.md)), 판정 모델 후보의 [비용 측정](docs/design/ml-judge-bench-2026-11-25.md)(GPU 메모리·학습 속도·CPU 판정 시간).
 - 문서: 11/25에 `docs/`를 쓰임새별 폴더로 나누고 구조 그림과 코드 지도를 넣었다. 예전 설계도와 회의 자료는 `docs/archive/`.
