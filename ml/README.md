@@ -55,6 +55,9 @@ ml/
 
 ### 합성 쌍 만들기
 
+> 다른 회사 모델로 **같은 계획·같은 프롬프트**의 쌍을 만들어 판정 모델을 재려면 `python -m data.generate.external`
+> (요청 파일 내보내기 → 붙여넣기 → 되가져오기). 순서는 [docs/guides/external-model-data.md](../docs/guides/external-model-data.md).
+
 `python -m data.generate`가 묶음(초안) 하나에 호출 한 번으로 정상 쌍과 위반 쌍을 만듭니다. 설정은 둘입니다.
 
 | 설정 | 묶음 나누기 | 구성 | 쓰임 |
