@@ -152,11 +152,11 @@ def test_template_has_one_blank_row_per_missing_slot(cov, tmp_path: Path) -> Non
 
 def test_main_writes_template_and_refuses_to_overwrite_its_input(cov, tmp_path: Path, capsys) -> None:
     out = tmp_path / "todo.csv"
-    assert cov.main(["--per-cell", "3", "--template", str(out)]) == 0
+    assert cov.main(["--per-cell", "4", "--template", str(out)]) == 0
     printed = capsys.readouterr().out
     assert "| 관계 \\ 상황 | 일정 지연 양해 | 거절 | 사과 | 부탁 | 일정 조율 | 합 | 모자람 |" in printed
-    assert "빈 행 40개 (E021~E060)" in printed
-    assert sum(1 for _ in out.open(encoding="utf-8")) == 41
+    assert "빈 행 20개 (E061~E080)" in printed
+    assert sum(1 for _ in out.open(encoding="utf-8")) == 21
 
     copy = tmp_path / "cases.csv"
     copy.write_bytes(CASES.read_bytes())
@@ -174,19 +174,20 @@ def test_columns_and_axes_match_the_validator(cov, validator) -> None:
         assert next(csv.reader(fp)) == cov.COLUMNS
 
 
-def test_current_cases_fill_every_cell_once(cov) -> None:
+def test_current_cases_fill_every_cell_three_times(cov) -> None:
+    # 2026-12-03: 초안 E021~E060을 확정본으로 옮겨 칸당 3개(60사례)가 됐다
     rows, columns = cov.load_rows(CASES)
-    assert len(rows) == 20
-    for per_cell, shortfall in ((1, 0), (2, 20), (3, 40), (6, 100)):
+    assert len(rows) == 60
+    for per_cell, shortfall, surplus in ((1, 0, 40), (3, 0, 0), (4, 20, 0), (6, 60, 0)):
         got = cov.tally(rows, RELATIONS, cov.SITUATIONS, per_cell)
-        assert {got.count(c) for c in got.cells()} == {1}
-        assert (got.total_shortfall, got.total_surplus, got.off_axis) == (shortfall, 0, [])
+        assert {got.count(c) for c in got.cells()} == {3}
+        assert (got.total_shortfall, got.total_surplus, got.off_axis) == (shortfall, surplus, [])
 
     text = cov.render(cov.tally(rows, RELATIONS, cov.SITUATIONS, 6), rows, [], columns, "eval_cases.csv")
-    assert "| 팀장 | 1 (-5) | 1 (-5) | 1 (-5) | 1 (-5) | 1 (-5) | 5 | 25 |" in text
-    assert "| 합 | 4 | 4 | 4 | 4 | 4 | 20 | 100 |" in text
-    assert "| dev | 16 | 80% |" in text
-    assert "| test | 4 | 20% |" in text
+    assert "| 팀장 | 3 (-3) | 3 (-3) | 3 (-3) | 3 (-3) | 3 (-3) | 15 | 15 |" in text
+    assert "| 합 | 12 | 12 | 12 | 12 | 12 | 60 | 60 |" in text
+    assert "| dev | 48 | 80% |" in text
+    assert "| test | 12 | 20% |" in text
     assert "검토 상태를 적는 열이 없다" in text
 
 
@@ -196,20 +197,20 @@ def test_current_cases_by_kind(cov) -> None:
     for row in rows:
         by_kind.setdefault(cov.case_kind(row), []).append(row["case_id"])
 
-    assert by_kind[cov.KIND_GRAPH_CROSS] == ["E010", "E018", "E019"]
-    assert by_kind[cov.KIND_GRAPH_SAME] == ["E004", "E009", "E011"]
-    assert by_kind[cov.KIND_NONE] == ["E001", "E003", "E014", "E016"]
-    assert len(by_kind[cov.KIND_HISTORY]) == 10
+    assert by_kind[cov.KIND_GRAPH_CROSS] == ["E010", "E018", "E019", "E022", "E042", "E052"]
+    assert by_kind[cov.KIND_GRAPH_SAME] == ["E004", "E009", "E011", "E035", "E036", "E038", "E039", "E041"]
+    assert len(by_kind[cov.KIND_NONE]) == 22
+    assert len(by_kind[cov.KIND_HISTORY]) == 24
     assert cov.KIND_UNSET not in by_kind
 
 
 def test_draft_file_continues_ids_within_the_cell_target(cov) -> None:
-    # 초안 파일은 본보기 4개에서 칸을 채우는 초안으로 늘었다(2026-11-30). 개수는 못 박지 않고
-    # 번호가 확정본에 이어지는지, 축 밖 값이 없는지, 어느 칸도 설계 목표(칸당 6)를 넘지 않는지만 본다.
+    # 초안 E021~E060은 2026-12-03에 확정본으로 옮겨 지금은 머리줄만 남았다. 개수는 못 박지 않고
+    # (다음 초안이 들어와도 되게) 번호가 확정본에 이어지는지, 축 밖 값이 없는지, 어느 칸도 설계
+    # 목표(칸당 6)를 넘지 않는지만 본다.
     cases, _ = cov.load_rows(CASES)
     drafts, columns = cov.load_rows(DRAFTS)
     assert columns == cov.COLUMNS
-    assert len(drafts) >= 1
     assert [d["case_id"] for d in drafts] == cov.next_case_ids(cases, len(drafts))
     per_cell: dict[tuple[str, str], int] = {}
     for row in [*cases, *drafts]:
@@ -224,7 +225,7 @@ def test_draft_file_continues_ids_within_the_cell_target(cov) -> None:
 
 def test_validator_default_run_is_unchanged(validator, capsys) -> None:
     assert validator.main([]) == 0
-    assert capsys.readouterr().out.startswith("접점 파일 OK (등장인물 4, 사례 20, ")
+    assert capsys.readouterr().out.startswith("접점 파일 OK (등장인물 4, 사례 60, ")
 
 
 def test_validator_checks_the_draft_file_with_the_same_rules(cov, validator, capsys) -> None:
@@ -242,7 +243,7 @@ def test_validator_reports_reused_ids_and_blank_template_rows(cov, validator, tm
 
     cases, _ = cov.load_rows(CASES)
     todo = tmp_path / "todo.csv"
-    cov.write_template(todo, cov.template_rows(cov.tally(cases, RELATIONS, cov.SITUATIONS, 2), cases))
+    cov.write_template(todo, cov.template_rows(cov.tally(cases, RELATIONS, cov.SITUATIONS, 4), cases))
     assert validator.main(["--cases", str(todo)]) == 1  # 빈 틀은 통과하지 못한다
     assert "todo.csv:2: original_text 비어 있음" in capsys.readouterr().out
 
