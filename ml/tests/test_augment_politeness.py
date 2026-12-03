@@ -128,3 +128,63 @@ def test_added_fact_is_skipped_when_the_draft_already_says_it():
     fine = row("g1", "n0", "지금 갈게", original="지금 갈게")
     made = ap.added_fact_pair(fine, ("reason_added", "늦어서 미안해.", "늦"), front=False)
     assert made["rewritten"] == "지금 갈게. 늦어서 미안해." and made["meta"]["hard"] is None
+
+
+# --- judge-v6: 새 실제 출력에서 잘못 건 꼴 ---
+
+
+def _row(pid: str, original: str, rewritten: str, *, violation: bool = False, **meta: object) -> dict:
+    labels = dict.fromkeys(("fact_changed", "negation_flipped", "commitment_changed", "fact_added"), False)
+    labels["fact_changed"] = violation
+    return {
+        "pair_id": pid,
+        "group_id": "g1",
+        "split": "train",
+        "original": original,
+        "rewritten": rewritten,
+        "labels": labels,
+        "corruption": None,
+        "meta": {"register_to": "banmal", "intent": ["질문"], "hard": None, **meta},
+    }
+
+
+def test_strong_emphasis_goes_before_auxiliary_verb() -> None:
+    from augment_politeness import add_strong_emphasis
+
+    assert add_strong_emphasis("7시 전에는 옮겨 드릴게요.") == "7시 전에는 무조건 옮겨 드릴게요."
+    assert add_strong_emphasis("7시 반까지 갈게") == "7시 반까지 무조건 갈게"
+    assert add_strong_emphasis("꼭 갈게") is None
+    assert add_strong_emphasis("한번 해 볼게") is None
+
+
+def test_resorry_only_when_original_is_already_late() -> None:
+    from augment_politeness import LATE_IN_ORIGINAL
+
+    assert LATE_IN_ORIGINAL.search("30분쯤 늦을 듯")
+    assert not LATE_IN_ORIGINAL.search("회의를 30분만 늦추면 어떨까요")
+
+
+def test_v6_kinds_touch_normal_and_violation_alike_and_confirm_makes_a_violation() -> None:
+    from augment_politeness import augment
+
+    rows = [
+        _row("a", "토요일 저녁 어때? 늦을 수도 있어", "토요일 저녁 어때?"),
+        _row("b", "토요일 저녁 어때? 늦을 수도 있어", "일요일 저녁 어때?", violation=True),
+    ]
+    out, counts = augment(rows, rate=1.0, kinds=("recheck", "resorry", "confirm"))
+    by_id = {r["pair_id"]: r for r in out}
+    assert counts["recheck"] == 2 and counts["resorry"] == 2 and counts["confirm"] == 1
+    assert "시간" in by_id["a"]["rewritten"] and "시간" in by_id["b"]["rewritten"]
+    assert by_id["a"]["labels"]["fact_added"] is False
+    made = by_id["a-cf"]
+    assert made["labels"]["fact_added"] is True and made["rewritten"].startswith("토요일 저녁 어때?")
+    assert rows[0]["rewritten"] == "토요일 저녁 어때?"  # 입력은 그대로
+
+
+def test_v6_kinds_do_not_change_earlier_results() -> None:
+    from augment_politeness import augment
+
+    rows = [_row("a", "내일 줄게", "내일 줄게"), _row("b", "내일 줄게", "모레 줄게", violation=True)]
+    assert augment(rows, rate=1.0)[0] == augment(rows, rate=1.0, kinds=("closer", "promise", "feeling"))[0]
+    before = augment(rows, rate=1.0, kinds=("promise",))[0]
+    assert all("무조건" not in r["rewritten"] for r in before)

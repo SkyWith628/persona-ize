@@ -72,6 +72,9 @@ PRICE_SOURCE = ".env.example 주석, 2026-11-11 기준"
 
 FAKE_PREFIX = "fake"
 FLAG_SIGNALS = ["fm24_no_examples", "fm25_evidence_unused", "fm32_register_warned", "fm33_fallback"]
+# 판정 모델 열 (run_eval.py JUDGE_FIELDS, 2026-12-01).
+# 예전 결과 파일에는 없다 — 그때는 표에 줄을 만들지 않는다
+JUDGE_SIGNALS = ["judge_regenerated", "judge_warned", "judge_kept_first"]
 # 점수 열에서 빼는 것: 시트의 고정 열과 merge가 붙이는 열
 NON_SCORE_COLUMNS = {*SHEET_FIXED_COLUMNS, "condition", "statuses"}
 DASH = "—"
@@ -235,7 +238,7 @@ def summarize_rows(
         s.unpriced_models = sorted(unpriced)
         s.cost_usd = None if unpriced else total
 
-    for name in FLAG_SIGNALS:
+    for name in [*FLAG_SIGNALS, *JUDGE_SIGNALS]:
         present = [r[name] for r in rows if name in r and r[name] != ""]
         s.signals[name] = sum(1 for v in present if v.strip().lower() == "true") if present else None
     if any("fm11_first_checks" in r for r in rows):
@@ -682,6 +685,14 @@ def signal_lines(summary: Summary) -> list[str]:
     )
     for check in sorted(summary.total.first_checks):
         body.append(row(f"fm11 종류: `{check}`", lambda s, c=check: str(s.first_checks.get(c, 0))))
+    judge_labels = [
+        ("judge_regenerated", "판정 모델 때문에 다시 생성"),
+        ("judge_warned", "판정 모델 경고"),
+        ("judge_kept_first", "판정에만 걸린 첫 결과를 추천"),
+    ]
+    for name, label in judge_labels:
+        if summary.total.signals.get(name) is not None:
+            body.append(row(label, lambda s, n=name: _num(s.signals.get(n))))
     return _table(["", *[s.condition for s in cols]], body)
 
 
@@ -783,6 +794,7 @@ CSV_FIELDS = [
     "fm13_attempts",
     "fm23_length_ratio_mean",
     *FLAG_SIGNALS,
+    *JUDGE_SIGNALS,
     "human_score_mean",
     "human_score_items",
 ]
@@ -821,7 +833,7 @@ def condition_csv_rows(summary: Summary) -> list[dict[str, str]]:
                 "fm11_first_checks": text(s.signals.get("fm11_first_checks")),
                 "fm13_attempts": text(s.signals.get("fm13_attempts")),
                 "fm23_length_ratio_mean": text(s.length_ratio_mean, "{:.2f}"),
-                **{name: text(s.signals.get(name)) for name in FLAG_SIGNALS},
+                **{name: text(s.signals.get(name)) for name in [*FLAG_SIGNALS, *JUDGE_SIGNALS]},
                 "human_score_mean": text(score, "{:.2f}"),
                 "human_score_items": text(summary.scores.items.get(s.condition) if summary.scores else None),
             }

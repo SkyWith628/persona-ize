@@ -238,3 +238,40 @@ def test_validator_reports_reused_ids_and_blank_template_rows(cov, validator, tm
     cov.write_template(todo, cov.template_rows(cov.tally(cases, RELATIONS, cov.SITUATIONS, 2), cases))
     assert validator.main(["--cases", str(todo)]) == 1  # 빈 틀은 통과하지 못한다
     assert "todo.csv:2: original_text 비어 있음" in capsys.readouterr().out
+
+
+def _bundle(tmp_path: Path) -> Path:
+    """다른 모델이 만든 평가 묶음의 모양: 저장소의 세 파일을 한 폴더에 옮긴 것."""
+    folder = tmp_path / "bundle"
+    folder.mkdir()
+    (folder / "characters.csv").write_text(
+        (ROOT / "evals" / "characters.csv").read_text(encoding="utf-8"), encoding="utf-8"
+    )
+    (folder / "conversations.json").write_text(
+        (ROOT / "data" / "synthetic" / "sample_conversations.json").read_text(encoding="utf-8"),
+        encoding="utf-8",
+    )
+    (folder / "eval_cases.csv").write_text(CASES.read_text(encoding="utf-8"), encoding="utf-8")
+    return folder
+
+
+def test_validator_checks_an_external_bundle_on_its_own(validator, tmp_path: Path, capsys) -> None:
+    folder = _bundle(tmp_path)
+    assert validator.main(["--bundle", str(folder)]) == 0
+    assert "묶음 OK" in capsys.readouterr().out
+
+
+def test_validator_bundle_refs_come_only_from_the_bundle(validator, tmp_path: Path, capsys) -> None:
+    folder = _bundle(tmp_path)
+    cases = (folder / "eval_cases.csv").read_text(encoding="utf-8").replace("c1:m02;c1:m03", "c9:m02")
+    (folder / "eval_cases.csv").write_text(cases, encoding="utf-8")
+    chars = (folder / "characters.csv").read_text(encoding="utf-8").replace("최유진,", "최유나,")
+    (folder / "characters.csv").write_text(chars, encoding="utf-8")
+    assert validator.main(["--bundle", str(folder)]) == 1
+    out = capsys.readouterr().out
+    assert "메시지 'c9:m02' 가 conversations.json 에 없음" in out
+    assert "contact '최유진' 가 characters.csv 에 없음" in out
+
+    (folder / "conversations.json").unlink()
+    assert validator.main(["--bundle", str(folder)]) == 1
+    assert "파일 없음" in capsys.readouterr().out

@@ -871,3 +871,32 @@ async def test_layer_diff_compares_every_pair_without_calling_the_model_or_keepi
     assert all(r["result_similarity"] == "" and 0 < float(r["prompt_similarity"]) < 1 for r in rows)
     case = next(x for x in run_eval.load_cases(run_eval.DEFAULT_CASES, "all") if x["case_id"] == "E001")
     assert case["original_text"] not in raw and "팀장님" not in raw  # 숫자와 관계 이름뿐이다
+
+
+# ---- 판정 모델 열 (2026-12-01, backlog D2) -------------------------------------------------------
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    ("mode", "outputs", "expected"),
+    [
+        ("off", ["ADDED"], ("", False, False, False)),
+        ("warn", ["ADDED"], ("fact_added", False, True, False)),
+        ("enforce", ["ADDED", "GOOD"], ("fact_added", True, False, False)),
+        ("enforce", ["ADDED", "ADDED"], ("fact_added", True, True, True)),
+    ],
+)
+async def test_judge_signals_read_what_the_workflow_wrote(mode: str, outputs: list[str], expected) -> None:
+    """워크플로가 실제로 남긴 문장에서 라벨·재생성·경고·보관을 되찾는다 (문구가 바뀌면 여기서 걸린다)."""
+    from tests import test_workflow_judge as tj
+
+    wf, _, args = tj.make([getattr(tj, name) for name in outputs], tj.FakeJudge(), mode)
+    signals = run_eval.judge_signals(await wf.run(*args))
+    assert list(signals) == run_eval.JUDGE_FIELDS
+    assert tuple(signals.values()) == expected
+
+
+def test_judge_flags_are_parsed_by_the_eval_arguments() -> None:
+    args = run_eval.parse_args(["--judge-mode", "enforce", "--judge-dir", "/models/judge"])
+    assert (args.judge_mode, args.judge_dir) == ("enforce", "/models/judge")
+    assert run_eval.parse_args([]).judge_mode is None  # 주지 않으면 .env를 따른다

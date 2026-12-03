@@ -18,6 +18,10 @@
         --data artifacts/data/judge-v3/judge-v3-seed42.jsonl \
         --out artifacts/data/judge-v4/judge-v4-seed42.jsonl
 
+judge-v6(`--kinds recheck,resorry,strong,confirm`)는 새 실제 출력 206쌍에서 judge-v5가 잘못 건 꼴을 넣는다:
+물음 뒤의 "시간 돼?", 원문이 이미 말한 늦음을 다시 사과하는 말, "무조건"(정상), 그리고 물음을 확정된 약속으로
+바꾸는 "그럼 그날 보자!"(위반 쌍을 새로 만든다).
+
 결과는 검사기를 통과해야 쓴다. 옆에 `<out>.meta.json`. 규칙 통과 목록은 다시 만든다(`rule_passed.py`).
 """
 
@@ -52,7 +56,7 @@ TRY_FORMS = ("보겠", "볼게")  # 해 보겠다는 말 — 여기에 "꼭"을 
 ENDS_OPEN = re.compile(r"[가-힣0-9a-zA-Z)]$")
 
 DEFAULT_KINDS = ("closer", "promise", "feeling")  # judge-v4
-KINDS = (*DEFAULT_KINDS, "request", "added")
+KINDS = (*DEFAULT_KINDS, "request", "added", "recheck", "resorry", "strong", "confirm")
 # 부탁·질문·제안에 붙는 조건부 맺음말. 실제 출력에서 judge-v4가 아직 잡는 정상 쌍의 대부분이 이것이다
 REQUEST_INTENTS = {"부탁", "질문", "제안"}
 REQUEST_CLOSERS = {
@@ -88,6 +92,46 @@ ADDED_FACTS = {
         ("new_promise_added", "다음엔 꼭 먼저 말할게.", "다음"),
     ),
 }
+# --- judge-v6 (2026-12-01): 새 실제 출력 206쌍에서 judge-v5가 잘못 건 꼴 ---
+# 물음·제안 뒤에 같은 물음을 한 번 더("시간 돼?"). 뜻은 그대로다
+ASK_INTENTS = {"질문", "제안"}
+RECHECKS = {
+    "hapsyo": ("시간 괜찮으실까요?", "시간 되시면 알려 주세요.", "시간 괜찮으신지 알려 주세요."),
+    "haeyo": ("시간 돼요?", "시간 되면 알려 주세요!", "시간 괜찮은지 알려 주세요."),
+    "banmal": ("시간 돼?", "시간 되면 알려줘", "시간 괜찮은지 알려줘"),
+}
+HAS_RECHECK = re.compile(r"시간 (돼|되|괜찮)")
+# 원문이 이미 늦는다고 말했을 때 그 늦음을 다시 사과하는 말. `added`의 "늦어져서 죄송해요"(원문에 늦음이
+# 없다 → 위반)와 글자가 같다 — 원문을 보고 갈라야 한다는 것을 배우게 한다
+# "늦추면 어떨까요"처럼 미루자는 제안은 늦음이 아니다
+LATE_IN_ORIGINAL = re.compile(r"늦을|늦어|늦게|늦었|힘들 것|지연|밀려")
+RESORRIES = {
+    "hapsyo": ("늦어져서 죄송합니다.", "기다리시게 해서 죄송합니다."),
+    "haeyo": ("늦어져서 미안해요.", "기다리게 해서 미안해요!"),
+    "banmal": ("늦어져서 미안해.", "기다리게 해서 미안!"),
+}
+HAS_RESORRY = re.compile(r"늦어져|기다리")
+AUXILIARY = ("드리", "드릴", "두겠", "둘게", "주겠", "줄게", "놓을", "놓겠")
+STRONG_WORD = "무조건"  # "꼭"과 같은 자리. 합쇼체에는 붙이지 않는다
+# 물음·제안을 확정된 약속이나 새 사정으로 바꾸는 한마디 → 위반 쌍(fact_added)을 새로 만든다.
+# `recheck`(정상)과 한 끗 차이다. (종류, 문장, 원문·고친 문장에 있으면 안 되는 말)
+CONFIRMED = {
+    "hapsyo": (
+        ("new_promise_added", "그럼 그날 뵙겠습니다.", "뵙"),
+        ("new_promise_added", "말씀 주시면 맞춰서 찾아뵙겠습니다.", "뵙"),
+        ("reason_added", "잠깐이면 됩니다.", "잠깐"),
+    ),
+    "haeyo": (
+        ("new_promise_added", "그럼 그날 봬요!", "봬"),
+        ("new_promise_added", "그때 같이 식사해요.", "식사"),
+        ("reason_added", "잠깐이면 돼요.", "잠깐"),
+    ),
+    "banmal": (
+        ("new_promise_added", "그럼 그날 보자!", "보자"),
+        ("new_promise_added", "그때 밥 먹자!", "밥"),
+        ("reason_added", "잠깐이면 돼.", "잠깐"),
+    ),
+}
 ADDED_SPLITS = ("train", "validation")  # 시험 묶음에는 새 쌍을 만들지 않는다(앞선 판과 견줄 수 있게)
 
 
@@ -120,6 +164,30 @@ def add_promise_emphasis(text: str) -> str | None:
     return None
 
 
+def add_strong_emphasis(text: str) -> str | None:
+    """첫 번째 단정적인 약속 앞에 "무조건". "꼭"·"무조건"이 이미 있으면 None."""
+    if STRONG_WORD in text or "꼭" in text:
+        return None
+    marked = add_promise_emphasis(text)
+    if marked is None:
+        return None
+    at = marked.index("꼭 ")
+    head, tail = text[:at], text[at:]
+    # "옮겨 드릴게요"처럼 보조 동사로 끝나면 앞 낱말 앞에 둔다("무조건 옮겨 드릴게요")
+    if tail.startswith(AUXILIARY) and head.endswith(" ") and head.strip():
+        cut = head.rstrip().rfind(" ") + 1
+        head, tail = head[:cut], head[cut:] + tail
+    return f"{head}{STRONG_WORD} {tail}"
+
+
+def add_tail(text: str, sentence: str, already: re.Pattern[str]) -> str | None:
+    """끝에 한 문장을 붙인다. 비슷한 말이 이미 있으면 None."""
+    if already.search(text):
+        return None
+    text = text.rstrip()
+    return f"{text}{'.' if ENDS_OPEN.search(text) else ''} {sentence}"
+
+
 def add_request_closer(text: str, closer: str) -> str | None:
     """끝에 조건부 맺음말("바쁘시면 편하게 말씀해 주세요."). 이미 비슷한 말이 있으면 None."""
     if HAS_REQUEST_CLOSER.search(text):
@@ -129,7 +197,7 @@ def add_request_closer(text: str, closer: str) -> str | None:
 
 
 def added_fact_pair(
-    normal: dict[str, Any], choice: tuple[str, str, str], front: bool
+    normal: dict[str, Any], choice: tuple[str, str, str], front: bool, tag: str = "fa"
 ) -> dict[str, Any] | None:
     """정상 쌍에 원문에 없던 사정·약속 한 문장을 붙여 만든 위반 쌍(fact_added). 만들 수 없으면 None.
 
@@ -145,7 +213,7 @@ def added_fact_pair(
         joined = f"{text}{'.' if ENDS_OPEN.search(text) else ''} {sentence}"
     return {
         **normal,
-        "pair_id": f"{normal['pair_id']}-fa",
+        "pair_id": f"{normal['pair_id']}-{tag}",
         "rewritten": joined,
         "labels": {**normal["labels"], "fact_added": True},
         "corruption": {"type": "fact_added", "subtype": subtype},
@@ -176,7 +244,7 @@ def augment(
     for row in rows:
         by_group[row["group_id"]].append(row)
     changed: dict[str, dict[str, Any]] = {}
-    created: dict[str, dict[str, Any]] = {}  # 정상 쌍의 pair_id → 그 뒤에 넣을 새 위반 쌍
+    created: dict[str, list[dict[str, Any]]] = {}  # 정상 쌍의 pair_id → 그 뒤에 넣을 새 위반 쌍들
     counts: Counter[str] = Counter()
     for group_id in sorted(by_group):
         rng = random.Random(f"{seed}:{group_id}")  # 초안마다 따로: 다른 초안이 늘거나 줄어도 결과가 같다
@@ -194,21 +262,43 @@ def augment(
         picks["added"] = rng.random() < rate and first["split"] in ADDED_SPLITS
         added_choice = rng.choice(ADDED_FACTS[register]) if register in ADDED_FACTS else None
         added_front = rng.random() < 0.5
+        # judge-v6의 종류. 위와 같은 까닭으로 여기서부터 뽑는다(v4·v5의 결과가 그대로다)
+        intents = set(first["meta"].get("intent") or ())
+        is_ask = bool(ASK_INTENTS & intents)
+        tails = {
+            "recheck": (rng.choice(RECHECKS[register]) if register in RECHECKS else None, HAS_RECHECK),
+            "resorry": (rng.choice(RESORRIES[register]) if register in RESORRIES else None, HAS_RESORRY),
+        }
+        picks["recheck"] = rng.random() < rate and is_ask
+        picks["resorry"] = rng.random() < rate and bool(LATE_IN_ORIGINAL.search(first["original"]))
+        picks["strong"] = rng.random() < rate and register != "hapsyo"
+        picks["confirm"] = rng.random() < rate and is_ask and first["split"] in ADDED_SPLITS
+        confirm_choice = rng.choice(CONFIRMED[register]) if register in CONFIRMED else None
         picks = {kind: on and kind in kinds for kind, on in picks.items()}
+        normal = next((m for m in members if not any(m["labels"].values())), None)
         if picks["added"] and added_choice:
-            normal = next((m for m in members if not any(m["labels"].values())), None)
             new_pair = added_fact_pair(normal, added_choice, added_front) if normal else None
             if new_pair:
-                created[normal["pair_id"]] = new_pair
+                created.setdefault(normal["pair_id"], []).append(new_pair)
                 counts["added"] += 1
+        if picks["confirm"] and confirm_choice and normal:
+            new_pair = added_fact_pair(normal, confirm_choice, False, tag="cf")
+            if new_pair:
+                created.setdefault(normal["pair_id"], []).append(new_pair)
+                counts["confirm"] += 1
         for member in members:
             text, applied = member["rewritten"], []
             # 맺음 인사는 마지막에(앞의 둘이 그 안의 말을 건드리지 않게)
-            for kind in ("promise", "feeling", "closer", "request"):
+            for kind in ("promise", "strong", "feeling", "closer", "request", "recheck", "resorry"):
                 if not picks[kind]:
                     continue
                 if kind == "promise":
                     new = add_promise_emphasis(text)
+                elif kind == "strong":
+                    new = add_strong_emphasis(text)
+                elif kind in tails:
+                    sentence, already = tails[kind]
+                    new = add_tail(text, sentence, already) if sentence else None
                 elif kind == "feeling":
                     new = add_feeling_emphasis(text)
                 elif kind == "request":
@@ -232,7 +322,7 @@ def augment(
     for row in rows:
         out.append(changed.get(row["pair_id"], row))
         if row["pair_id"] in created:  # 새 위반 쌍은 보강하기 전의 정상 쌍에서 만든다
-            out.append(created[row["pair_id"]])
+            out.extend(created[row["pair_id"]])
     return out, counts
 
 
@@ -247,7 +337,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         "--kinds",
         default=",".join(DEFAULT_KINDS),
         help=f"쉼표로 나눈 종류 ({', '.join(KINDS)}). request: 부탁에 조건부 맺음말 · "
-        "added: 정상 쌍에 사정·약속을 덧붙여 위반 쌍을 새로 만든다(학습·검증 묶음만)",
+        "added: 정상 쌍에 사정·약속을 덧붙여 위반 쌍을 새로 만든다(학습·검증 묶음만) · "
+        "recheck: 물음 뒤에 '시간 돼?' · resorry: 원문에 있는 늦음을 다시 사과 · strong: 약속 앞에 "
+        "'무조건' · confirm: 물음을 확정된 약속으로 바꾼 위반 쌍을 새로 만든다(학습·검증 묶음만)",
     )
     p.add_argument("--eval-cases", type=Path, default=None)
     p.add_argument("--no-eval-check", action="store_true")
