@@ -17,9 +17,9 @@
 | 3 무엇을 만들었나 | `backend/app/web/js/views/compose.js` | — | 첨삭 화면. 상대를 고르고 초안을 넣으면 API를 부른다 |
 | 3 무엇을 만들었나 | `backend/app/api/routes/rewrites.py` | `create_rewrite` 87–96 | 첨삭 요청 API(`POST /v1/rewrites`). 인증된 사용자로만 받는다 |
 | 4 고정 워크플로 | `backend/app/services/rewrite_service.py` | `RewriteService._rewrite` 353–432 | 사용량 예약 → 조건(A/B/C/D)에 맞는 검색기 고르기 → 워크플로 실행 → 이력 저장 |
-| 4 고정 워크플로 | `backend/app/ai/workflow.py` | `RewriteWorkflow._build_graph` 218–236 | LangGraph 상태 그래프: 분석 → 검색 → 프롬프트 조립 → 생성 → 검증 → 추천/원문 유지 |
-| 4 고정 워크플로 | `backend/app/ai/workflow.py` | `_after_validate` 159–171 | 갈림길 둘 중 하나. 다음 단계를 모델이 아니라 코드가 정한다(재생성 1회, 실패 시 원문 유지) |
-| 4 고정 워크플로 | `backend/app/ai/workflow.py` | `RewriteWorkflow.run` 238–248 | 그래프 실행 진입점. 추적·체크포인터 없이 돈다(원문이 밖으로 나가지 않게) |
+| 4 고정 워크플로 | `backend/app/ai/workflow.py` | `RewriteWorkflow._build_graph` 241–259 | LangGraph 상태 그래프: 분석 → 검색 → 프롬프트 조립 → 생성 → 검증 → 추천/원문 유지 |
+| 4 고정 워크플로 | `backend/app/ai/workflow.py` | `_after_validate` 172–184 | 갈림길 둘 중 하나. 다음 단계를 모델이 아니라 코드가 정한다(재생성 1회, 실패 시 원문 유지) |
+| 4 고정 워크플로 | `backend/app/ai/workflow.py` | `RewriteWorkflow.run` 261–271 | 그래프 실행 진입점. 추적·체크포인터 없이 돈다(원문이 밖으로 나가지 않게) |
 
 ## 조건 A/B/C/D — 프롬프트에 무엇을 넣나
 
@@ -50,10 +50,10 @@
 |---|---|---|---|
 | 7 세 겹 안전장치 | `backend/app/ai/preserve.py` | `extract_preserved_items` 295–378 | 원문에서 날짜·시각·수량·부정·약속을 규칙으로 뽑는다 |
 | 7 세 겹 안전장치 | `backend/app/ai/validation.py` | `validate_output` 20–104 | 첫째 겹: 뽑은 항목이 고친 문장에 그대로 있는지 규칙으로 본다 |
-| 7 세 겹 안전장치 | `backend/app/ai/workflow.py` | `RewriteWorkflow._validate` 347–401 | 규칙 검증과 판정 모델을 차례로 부르고 재생성·원문 유지를 정한다 |
-| 7 세 겹 안전장치 | `backend/app/ai/workflow.py` | `RewriteWorkflow._judge_flags` 498–515 | 둘째 겹: 규칙을 통과한 결과만 판정 모델에 보낸다(호칭은 떼고) |
+| 7 세 겹 안전장치 | `backend/app/ai/workflow.py` | `RewriteWorkflow._validate` 370–435 | 규칙 검증과 판정 모델을 차례로 부르고 재생성·원문 유지를 정한다 |
+| 7 세 겹 안전장치 | `backend/app/ai/workflow.py` | `RewriteWorkflow._judge_flags` 535–552 | 둘째 겹: 규칙을 통과한 결과만 판정 모델에 보낸다(호칭은 떼고) |
 | 7 세 겹 안전장치 | `backend/app/ai/judge.py` | `TransformersJudge.assess` 143–151 | 학습한 분류 모델로 라벨 넷(사실 변경·부정 뒤집힘·약속 변경·사실 추가)을 판정 |
-| 7 세 겹 안전장치 | `backend/app/ai/workflow.py` | `RewriteWorkflow._fallback` 464–494 | 셋째 겹: 다시 만들어도 실패하면 원문을 그대로 돌려준다. 자동 전송은 없다 |
+| 7 세 겹 안전장치 | `backend/app/ai/workflow.py` | `RewriteWorkflow._fallback` 500–531 | 셋째 겹: 다시 만들어도 실패하면 원문을 그대로 돌려준다. 자동 전송은 없다 |
 
 ## 판정 모델 학습
 
@@ -73,13 +73,13 @@
 | 9 합성 대 실제 | `ml/step0/make_sheet.py` | `main` 219–247 | 실제 첨삭 출력에서 읽을 쌍을 모은다(조건은 가린다) |
 | 9 합성 대 실제 | `ml/score_pairs.py` | `against_labels` 100–124 | 실제 출력 쌍을 판정 모델로 채점해 정답과 견준다(재현율·오탐률) |
 | 9 합성 대 실제 | `ml/augment_address.py` | `augment` 78–110 | 보강 v3: 고친 문장에 이름이 든 호칭을 붙인 정상 쌍 |
-| 9 합성 대 실제 | `ml/augment_politeness.py` | `augment` 164–236 | 보강 v4·v5: 맺음 인사·강조를 붙인 정상 쌍, 사정을 덧붙인 위반 쌍 |
+| 9 합성 대 실제 | `ml/augment_politeness.py` | `augment` 232–326 | 보강 v4·v5: 맺음 인사·강조를 붙인 정상 쌍, 사정을 덧붙인 위반 쌍 |
 | 9 합성 대 실제 | `ml/run_experiments.py` | `main` 142–214 | 비교 실험 24개를 차례로(학습 → 평가 → 실제 출력 채점) |
 
 ## 평가와 시연
 
 | 발표 페이지 | 파일명 | 실행 라인 | 설명 |
 |---|---|---|---|
-| 10 평가 결과 | `evals/run_eval.py` | `run` 389–407 | 같은 사례를 조건 A/B/C/D로 돌려 CSV로 남긴다(판정 모델 끔·켬 포함) |
-| 10 평가 결과 | `evals/summarize.py` | `summarize_rows` 193–252 | 조건별 보존 통과율·지연·토큰·비용 어림 집계 |
+| 10 평가 결과 | `evals/run_eval.py` | `run` 432–454 | 같은 사례를 조건 A/B/C/D로 돌려 CSV로 남긴다(판정 모델 끔·켬 포함) |
+| 10 평가 결과 | `evals/summarize.py` | `summarize_rows` 196–255 | 조건별 보존 통과율·지연·토큰·비용 어림 집계 |
 | 11 시연 | `scripts/demo_check.py` | `main` 1019–1050 | 가입부터 계정 삭제까지 시연 흐름 30단계를 모델 호출 없이 확인 |
