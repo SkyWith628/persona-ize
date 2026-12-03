@@ -98,11 +98,12 @@ docker compose up -d backend
 | 판정 모델을 서비스에서 부르는 곳 | `backend/app/ai/judge.py` |
 | 판정 모델 학습·평가·비교 실험 | [ml/README.md](../../ml/README.md) |
 | 학습 데이터 만들기(합성)와 규칙 기반 보강 | `ml/data/generate/` · `ml/augment_address.py` · `ml/augment_politeness.py` |
-| 발표 자료의 주장과 코드 위치 대응표 | `(제출 전에 채움 — 코드 정리 페이지)` |
+| 발표 자료의 주장과 코드 위치 대응표 | [코드 정리 페이지](code-map.md) |
+| 코랩 A100에서 판정 모델을 다시 학습 | [ml/colab/train_judge_a100.ipynb](../../ml/colab/train_judge_a100.ipynb) |
 | API 목록 | [api.md](api.md) |
 
 학습 데이터·학습 기록·비교 실험 결과(표와 그림)를 내려받는 곳: `(제출 전에 채움)`
-코랩 A100 기준 학습 시간: `(제출 전에 채움)`
+코랩 A100 기준 학습 시간: `(제출 전에 채움 — 노트북이 드라이브에 남기는 colab-timings.json에서)`
 
 ## 7. 테스트
 
