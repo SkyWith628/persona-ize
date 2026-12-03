@@ -47,6 +47,7 @@ services:
     volumes:
       - ./backend:/app
       - hf-cache:/root/.cache/huggingface   # e5 모델(~470MB)을 컨테이너 재생성 뒤에도 재사용
+      - ./models:/models:ro                 # 판정 모델 폴더(저장소 밖, 570MB). 쓰려면 .env에 JUDGE_MODE·JUDGE_MODEL_DIR=/models/judge
     depends_on:
       postgres:
         condition: service_healthy

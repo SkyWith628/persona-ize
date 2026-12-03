@@ -20,6 +20,7 @@ CSRF를 건너뛰는 것은 **세션을 Bearer 헤더로 찾았을 때뿐**이�
 from __future__ import annotations
 
 import asyncio
+import logging
 import os
 from collections.abc import Iterable
 from dataclasses import dataclass, field
@@ -129,6 +130,22 @@ def _build_repos(
     )
 
 
+def _build_judge(settings: Settings):  # noqa: ANN202
+    """판정 모델. 꺼져 있으면 None이고 torch를 올리지 않는다. 켰는데 폴더가 틀리면 시작에서 멈춘다."""
+    if settings.judge_mode == "off":
+        return None
+    from app.ai.judge import TransformersJudge
+
+    judge = TransformersJudge(settings.judge_model_dir, threshold=settings.judge_threshold)
+    logging.getLogger(__name__).info(
+        "meaning judge loaded mode=%s version=%s threshold=%.4f",
+        settings.judge_mode,
+        judge.version,
+        judge.threshold,
+    )
+    return judge
+
+
 def _build_graph(settings: Settings, embedder: Any, contacts: ContactRepo, conversations: ConversationRepo):  # noqa: ANN202
     """NEO4J_URI가 있으면 (store, ingest, context_retriever), 없으면 (None, None, None).
 
@@ -195,6 +212,8 @@ def build_state(settings: Settings) -> AppState:
         prompt_version=settings.prompt_version,
         register_warnings=settings.register_warnings,  # 설정·원문에 없는 호칭이 결과에 있으면 경고
         register_post_check=settings.register_post_check,  # 반말/존댓말이 설정과 다르면 한 번 다시
+        judge=_build_judge(settings),  # 규칙 검증을 통과한 결과를 판정 모델이 한 번 더 본다 (기본 꺼짐)
+        judge_mode=settings.judge_mode,
     )
     import_service = ImportService(
         contacts,

@@ -42,6 +42,15 @@ C/D 조건은 과거 대화가 필요하다. `--dataset`(기본 data/synthetic/s
 - `fm32_register_warned`: 말투 경고가 붙었다(`REGISTER_POST_CHECK`가 켜져 있을 때만 생긴다).
 - `fm33_fallback`: 원문 유지로 끝났다 — 멀쩡한 결과를 버린 것인지 표본으로 읽어 본다.
 
+판정 모델 열 (2026-12-01, backlog D2) — `--judge-mode warn|enforce --judge-dir <모델 폴더>`로 켠다(덮어쓰기,
+기본은 .env의 JUDGE_MODE). 꺼져 있으면 열은 비거나 거짓이다. 숫자와 참/거짓·라벨 이름뿐이다
+- `judge_labels`: 판정 모델이 문턱을 넘겼다고 본 라벨(`fact_added;negation_flipped`) — 시도 전체, 경고 포함.
+- `judge_regenerated`: 1차가 판정 모델에 걸려 다시 만들었다(enforce). 재생성 비용이 판정 모델 몫이다.
+- `judge_warned`: 추천 결과에 판정 모델 경고가 붙었다(warn, 또는 enforce에서 막지 않은 라벨·보관한 1차).
+- `judge_kept_first`: 다시 쓴 결과를 쓸 수 없어 판정에만 걸린 첫 결과를 추천했다(enforce).
+fake 프로바이더는 초안을 그대로 돌려주므로 판정 모델도 거의 걸지 않는다 —
+효과는 `--provider anthropic`으로만 잰다.
+
 말투 지문 (2026-11-18): `--voice`를 주면 C·D 입력에 서비스와 같은 방법으로 `voice_block`을 채운다
 (`--prompt rewrite-v5`와 함께 써야 프롬프트에 들어간다). 주지 않으면 입력은 예전 그대로다.
 
@@ -74,6 +83,7 @@ from suggestion_accuracy import (  # noqa: E402
     read_table,
 )
 
+from app.ai.judge import LABEL_NOTES, LABELS  # noqa: E402
 from app.ai.prompt import fit_examples  # noqa: E402
 from app.api.deps import AppState, build_state  # noqa: E402
 from app.core.config import Settings  # noqa: E402
@@ -108,6 +118,8 @@ SIGNAL_FIELDS = [
     "fm32_register_warned",
     "fm33_fallback",
 ]
+# 판정 모델 열. 값은 `judge_signals`가 만든다.
+JUDGE_FIELDS = ["judge_labels", "judge_regenerated", "judge_warned", "judge_kept_first"]
 
 # 관계 유형별 기본 페르소나는 app.services.synthetic_loader.DEFAULT_PERSONAS (시연 준비와 공유).
 
@@ -160,6 +172,15 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--voice",
         action="store_true",
         help="C·D 입력에 말투 지문(voice_block)을 채운다 — 서비스의 VOICE_FINGERPRINT와 같은 값",
+    )
+    p.add_argument(
+        "--judge-mode",
+        choices=["off", "warn", "enforce"],
+        default=None,
+        help="JUDGE_MODE 덮어쓰기 (의미 보존 판정 모델, judge_* 열)",
+    )
+    p.add_argument(
+        "--judge-dir", default=None, help="JUDGE_MODEL_DIR 덮어쓰기 (ml/export_judge.py가 만든 폴더)"
     )
     args = p.parse_args(argv)
     if args.apply_suggestion == "matching" and args.gold is None:
@@ -330,6 +351,28 @@ def failure_signals(
     }
 
 
+def judge_signals(result: RewriteResult) -> dict[str, object]:
+    """판정 모델이 이 결과에 한 일 (backlog D2). 라벨 이름과 참/거짓만 넣는다.
+
+    워크플로는 판정을 문장으로만 남긴다(재생성 위반 `meaning_changed`의 설명, 추천 경고). 라벨은 그 문장에
+    들어간 `LABEL_NOTES`로 되찾는다 — 문구를 바꾸면 이 함수도 같이 본다(테스트가 잡는다).
+    """
+    judged = [v.detail for a in result.attempt_log for v in a.violations if v.check == "meaning_changed"] + [
+        v.detail for v in result.validation.violations if v.check == "meaning_changed"
+    ]
+    warned = [w for w in result.warnings if "판정 모델" in w]
+    text = " ".join(judged + warned)
+    first = result.attempt_log[0] if result.attempt_log else None
+    return {
+        "judge_labels": ";".join(name for name in LABELS if LABEL_NOTES[name] in text),
+        "judge_regenerated": result.attempts > 1
+        and first is not None
+        and any(v.check == "meaning_changed" for v in first.violations),
+        "judge_warned": bool(warned),
+        "judge_kept_first": any("첫 결과를 추천" in w for w in warned),
+    }
+
+
 async def voice_block_for(
     state: AppState, user_id: str, contact: Contact, as_of: datetime | None
 ) -> str | None:
@@ -396,6 +439,10 @@ async def run(args: argparse.Namespace) -> Path:
         overrides["embedding_provider"] = args.embedding
     if args.invalidation:
         overrides["graph_invalidation_mode"] = args.invalidation
+    if getattr(args, "judge_mode", None):
+        overrides["judge_mode"] = args.judge_mode
+    if getattr(args, "judge_dir", None):
+        overrides["judge_model_dir"] = args.judge_dir
     settings = Settings(**overrides)  # type: ignore[arg-type]  # .env도 읽는다
     if args.provider == "anthropic" and settings.llm_provider != "anthropic":
         raise SystemExit("설정 오류")
@@ -455,6 +502,7 @@ async def _run_with_state(state: AppState, args: argparse.Namespace) -> Path:
         "context_hit",
         "warning_hit",
         *SIGNAL_FIELDS,
+        *JUDGE_FIELDS,
         "validator_version",
         "persona_formality",
         "persona_address_term",
@@ -572,6 +620,7 @@ async def _run_with_state(state: AppState, args: argparse.Namespace) -> Path:
                         "context_hit": keyword_hit(expected_context, context_text),
                         "warning_hit": keyword_hit(expected_context, " | ".join(result.warnings)),
                         **failure_signals(result, inp.draft_text, fitted, cond),
+                        **judge_signals(result),
                         "validator_version": getattr(result, "validator_version", ""),
                         "persona_formality": persona.formality,
                         "persona_address_term": persona.address_term or "",

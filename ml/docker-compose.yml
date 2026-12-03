@@ -1,0 +1,27 @@
+# GPU 학습 환경. 저장소 맨 위에서 쓴다(ml/ 안에서라면 -f 없이).
+#   docker compose -f ml/docker-compose.yml build
+#   docker compose -f ml/docker-compose.yml run --rm train                          # GPU 점검
+#   docker compose -f ml/docker-compose.yml run --rm train python bench/step2_forward.py
+#   docker compose -f ml/docker-compose.yml run --rm train bash                     # 셸
+#
+# name을 gpu-train으로 고정한 이유: 예전 폴더(dev/gpu-train)에서 만든 이미지와
+# 모델을 내려받아 둔 볼륨(gpu-train_hf-cache)을 그대로 이어 쓰기 위해서다.
+name: gpu-train
+
+services:
+  train:
+    build: .
+    image: gpu-train:cu132
+    gpus: all
+    ipc: host            # 기본 /dev/shm 64MB로는 DataLoader 워커가 죽는다
+    working_dir: /work
+    command: ["python", "bench/check_gpu.py"]
+    volumes:
+      - .:/work                          # ml/ 폴더 (스크립트·데이터·결과물)
+      - hf-cache:/cache/huggingface      # 내려받은 모델·데이터셋을 다시 받지 않게
+    environment:
+      HF_HOME: /cache/huggingface
+      PYTHONPATH: /work                  # 어느 폴더의 스크립트든 `from common import ...`
+
+volumes:
+  hf-cache:

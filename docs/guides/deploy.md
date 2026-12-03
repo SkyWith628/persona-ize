@@ -178,6 +178,14 @@ scripts/ops/compose.sh run --rm --no-deps backend python -m app.tools.create_use
 - Caddy 접근 로그에는 콜백 주소의 `code`·`state` 값이 `REDACTED`로 남는다(`docker/caddy/Caddyfile`).
 - 실제 Google·Kakao 왕복은 앱 키가 없어 확인하지 못했다(가짜 제공자로만 검증) — 처음 켤 때 직접 로그인해 본다.
 
+### 7-2단계 — 의미 보존 판정 모델 켜기 (선택)
+기본은 꺼져 있다. 모델 폴더(`ml/export_judge.py`가 만든 것, 약 570MB)는 이미지·저장소에 들어 있지 않으므로 서버에
+따로 옮긴다 — 예) `scp -r models/judge 서버:~/persona-ize/models/judge`. `docker-compose.prod.yml`이 서버의
+`${JUDGE_MODELS_DIR:-./models}`를 컨테이너의 `/models`에 읽기 전용으로 연결한다. 그다음 `.env.production`에
+`JUDGE_MODE=warn`(또는 `enforce`), `JUDGE_MODEL_DIR=/models/judge`, `BACKEND_MEM_LIMIT=3g`를 적고
+`scripts/ops/compose.sh up -d`로 backend를 다시 만든다. 시작 로그에 `meaning judge loaded`가 보이면 켜진 것이다.
+폴더나 `judge.json`이 없으면 backend가 시작하지 않는다(`JUDGE_MODE=off`로 되돌리면 뜬다).
+
 비밀번호를 잊은 사용자는 운영자가 서버에서 재설정한다(이메일이 없어 자가 재설정이 없다):
 `scripts/ops/run.sh scripts/reset_password.py --username <이름>`
 

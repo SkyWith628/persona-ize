@@ -8,6 +8,12 @@
       "port": 8000
     },
     {
+      "name": "ml-monitor",
+      "runtimeExecutable": ".venv/Scripts/python.exe",
+      "runtimeArgs": ["-m", "http.server", "8765", "--bind", "127.0.0.1", "--directory", "ml"],
+      "port": 8765
+    },
+    {
       "name": "backend-mac",
       "runtimeExecutable": ".venv/bin/python",
       "runtimeArgs": ["-m", "uvicorn", "app.main:app", "--app-dir", "backend", "--port", "8000"],

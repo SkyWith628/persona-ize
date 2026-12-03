@@ -93,6 +93,7 @@ export const CHECK_LABEL = {
   preserve_missing: "지켜야 할 내용이 빠짐",
   fact_added: "원문에 없는 사실이 추가됨",
   negation_changed: "가능·불가가 뒤바뀜",
+  meaning_changed: "판정 모델이 뜻이 달라졌다고 봄",
   forbidden_phrase: "금지 표현 사용",
   evidence_unknown: "참고 표현 표시가 맞지 않음",
   empty: "모델 응답 없음 (장애·시간 초과)",

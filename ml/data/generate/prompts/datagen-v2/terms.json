@@ -1,0 +1,37 @@
+{
+  "registers": {
+    "banmal": "반말 (해체: ~해, ~야, ~할게)",
+    "haeyo": "해요체 (~해요, ~할게요)",
+    "hapsyo": "합쇼체 (~합니다, ~하겠습니다)"
+  },
+  "features": {
+    "date": "요일 또는 날짜 하나 이상",
+    "time": "시각 하나 이상 (오전·오후 또는 몇 시)",
+    "quantity": "수량·금액·횟수 하나 이상",
+    "person": "상대가 아닌 제3자의 이름 하나 이상",
+    "negation": "하지 않았다는 부정 문장 (안 ~, ~지 않았다, 못 ~)",
+    "impossible": "어떤 일이 안 된다·어렵다는 말",
+    "possible": "어떤 일이 된다·가능하다는 말",
+    "promise": "내가 무엇을 하겠다는 단정적인 약속 (~할게요, ~하겠습니다)",
+    "tentative": "해 보겠다는 정도의 말 (~해볼게요, ~할 수 있을 것 같아요). 단정적인 약속은 넣지 않는다"
+  },
+  "no_features": "따로 없음. 상황에 맞게 자유롭게 쓴다",
+  "promise_deadline": {
+    "true": "약속에 기한이 붙는다: 약속 문장 안에 언제까지인지(날짜나 시각)를 넣는다",
+    "false": "약속에 기한이 붙지 않는다: 약속 문장 안에 날짜·시각·수량·사람을 넣지 않는다"
+  },
+  "address_none": "없음 (호칭을 붙이지 않는다)",
+  "restyled": {
+    "true": "만든다",
+    "false": "만들지 않는다 (null)"
+  },
+  "value_names": {
+    "date": "요일·날짜",
+    "time": "시각",
+    "quantity": "수량",
+    "person": "사람"
+  },
+  "corruption_line": "{slot}. subtype={subtype} / 기대 라벨: {labels}{target}{minimal}",
+  "target_note": " / 뺄 값: {value}",
+  "minimal_note": " / 거의 같게 (faithful을 글자 그대로 옮기고 이 한 곳만 바꾼다. 말투는 [고칠 말투])"
+}

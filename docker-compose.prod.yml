@@ -104,6 +104,10 @@ services:
     read_only: ${BACKEND_READ_ONLY:-true}
     tmpfs:
       - /tmp:size=128m,mode=1777
+    volumes:
+      # 의미 보존 판정 모델 폴더(ml/export_judge.py가 만든다, 약 570MB — 이미지·저장소에 넣지 않는다).
+      # 쓰려면 env 파일에 JUDGE_MODE·JUDGE_MODEL_DIR=/models/judge. 꺼져 있으면 읽지 않는다
+      - ${JUDGE_MODELS_DIR:-./models}:/models:ro
     cap_drop:
       - ALL
     security_opt:
