@@ -378,6 +378,38 @@ function setBusy(busy) {
   renderBanner();
 }
 
+// ---------- 화면 키보드 ----------
+
+/** 화면 키보드를 띄우는 입력칸 (체크 상자·슬라이더·고르기 칸은 빼고). */
+const TEXT_ENTRY = "textarea, input:not([type]), input[type='text'], input[type='email'], input[type='password'], "
+  + "input[type='search'], input[type='tel'], input[type='url'], input[type='number']";
+const touchScreen = () => window.matchMedia("(pointer: coarse)").matches;
+
+/**
+ * 터치 기기에서 글 입력칸에 있던 포커스를 놓아 화면 키보드를 닫는다. 닫았으면 true.
+ * 요청을 보내는 버튼을 누른 뒤 키보드가 결과·상태 표시를 가리지 않게 한다 (마우스 화면은 그대로 둔다).
+ */
+function closeKeyboard() {
+  const el = document.activeElement;
+  if (!(el instanceof HTMLElement) || !el.matches(TEXT_ENTRY) || !touchScreen()) return false;
+  el.blur();
+  return true;
+}
+
+/**
+ * `.grow` 입력칸은 글에 맞춰 늘어난다 — 안쪽 스크롤 대신 화면이 스크롤된다. 키보드가 떠 있어도 칸 위아래가
+ * 보이게 지금 보이는 높이(visualViewport)의 절반에서 멈춘다. CSS의 min-height보다 줄지 않는다.
+ */
+function grow(area) {
+  if (!(area instanceof HTMLTextAreaElement) || !area.classList.contains("grow") || !area.isConnected) return;
+  const room = Math.round((window.visualViewport?.height ?? window.innerHeight) * 0.5);
+  const y = window.scrollY; // 잠깐 줄였다 늘리는 동안 문서가 짧아져 스크롤이 끌려 올라가지 않게
+  area.style.height = "auto";
+  const wanted = area.scrollHeight + (area.offsetHeight - area.clientHeight); // 테두리까지
+  area.style.height = `${Math.min(wanted, Math.max(room, 112))}px`;
+  if (window.scrollY !== y) window.scrollTo(0, y);
+}
+
 /**
  * 화면의 요청 하나를 실행한다. 처리 중에는 중복 탭을 막고 실패 사유를 상태 표시에 남긴다.
  * action은 클릭 처리 안에서 바로 시작되므로(첫 await 전까지 동기) 클립보드 쓰기가 허용된다.
@@ -385,7 +417,9 @@ function setBusy(busy) {
 function run(action) {
   if (ui.busy) return;
   const epoch = session.epoch;
-  const focused = document.activeElement;
+  // 입력칸에서 바로 보낸 요청(키보드의 '이동'·버튼)은 키보드를 닫고, 끝난 뒤에도 그 칸으로 돌려보내지 않는다
+  // (포커스를 돌려주면 키보드가 다시 떠 결과와 상태 표시를 가린다).
+  const focused = closeKeyboard() ? null : document.activeElement;
   notify("");
   setBusy(true);
   let pending;
@@ -1110,11 +1144,16 @@ const compose = {
   wire() {
     $("c-condition").append(...options(CONDITIONS.map((item) => [item.value, item.label])));
     $("c-condition").value = "auto";
-    $("c-draft").addEventListener("input", () => this.invalidate());
+    $("c-draft").addEventListener("input", () => { grow($("c-draft")); this.invalidate(); });
     $("c-situation").addEventListener("input", () => this.invalidate());
+    // 한 줄 칸이라 Enter는 할 일이 없다 → 키보드의 '완료'로 닫는다.
+    $("c-situation").addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && !event.isComposing) { event.preventDefault(); event.target.blur(); }
+    });
     $("c-condition").addEventListener("change", () => { this.invalidate(); this.renderWho(); });
     $("c-contact").addEventListener("change", (event) => this.choose(event.target.value));
     $("c-go").addEventListener("click", () => this.rewrite());
+    $("c-to-contacts").addEventListener("click", () => showTab("contacts"));
     this.renderCondition();
   },
 
@@ -1131,6 +1170,7 @@ const compose = {
     Object.assign(this, { contact: "", recents: "", result: null, requested: "auto", edited: "", fixing: false,
       usage: null, answered: false });
     $("c-draft").value = "";
+    grow($("c-draft"));
     $("c-situation").value = "";
     $("c-condition").value = "auto";
     fill($("c-result"));
@@ -1198,6 +1238,7 @@ const compose = {
   renderWho() {
     const none = session.contacts.length === 0;
     $("c-empty").hidden = !none;
+    $("c-to-contacts").hidden = !none;
     $("c-pick").hidden = none;
     fill($("c-recents"), ...Recents.pick(this.recents, session.contacts).map((item) => h("button", {
       type: "button", class: "chip", "aria-pressed": String(item.id === this.contact), text: item.alias,
@@ -1273,6 +1314,7 @@ const compose = {
     const rewrite = this.result;
     const view = rewrite.result.status === "recommended" ? this.recommendation(rewrite) : this.kept(rewrite);
     fill(box, ...view);
+    grow($("c-edited"));
     if (reveal) {
       const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       box.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
@@ -1285,8 +1327,8 @@ const compose = {
     const empty = () => !this.edited.trim();
     const copy = h("button", { type: "button", class: "btn primary", text: "복사하기", disabled: empty(), onclick: () => this.copy(rewrite) });
     const body = this.fixing
-      ? h("textarea", { id: "c-edited", rows: "4", "aria-label": "추천 문장 고치기", value: this.edited,
-        oninput: (event) => { this.edited = event.target.value; copy.disabled = empty(); } })
+      ? h("textarea", { id: "c-edited", class: "grow", rows: "4", "aria-label": "추천 문장 고치기", value: this.edited,
+        oninput: (event) => { this.edited = event.target.value; copy.disabled = empty(); grow(event.target); } })
       : h("p", { id: "c-edited", class: "result-text", lang: "ko", text: this.edited });
     const chips = preservedChips(result);
     const plain = this.requested === "auto" && rewrite.condition === "A" && !this.hasPersona;
@@ -1369,6 +1411,7 @@ const compose = {
       // 초안을 바꾸면 invalidate가 추천을 닫는다. 피드백은 그 전에 보낼지 정해 둔다.
       const first = !this.answered;
       $("c-draft").value = text;
+      grow($("c-draft"));
       this.invalidate();
       if (first) await this.sendFeedback(rewrite, true, text);
       notify("추천 문장을 초안 칸에 옮겼어요.");
@@ -2436,6 +2479,12 @@ function accountRoot() {
 function init() {
   $("login-form").addEventListener("submit", (event) => { event.preventDefault(); signIn(); });
   $("login-user").addEventListener("input", syncLoginButtons);
+  // 키보드의 '다음': 아이디 칸에서 Enter는 (비밀번호가 비었으면) 로그인 대신 비밀번호 칸으로 간다.
+  $("login-user").addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" || event.isComposing || $("login-pass").value) return;
+    event.preventDefault();
+    $("login-pass").focus();
+  });
   $("login-pass").addEventListener("input", syncLoginButtons);
   $("to-signup").addEventListener("click", () => setGateMode("signup"));
   $("to-login").addEventListener("click", () => setGateMode("login"));
@@ -2471,6 +2520,16 @@ function init() {
   // 뒤로-앞으로 캐시에서 되살아난 화면은 세션을 다시 확인한다 (만료됐으면 로그인 화면으로 돌아간다).
   window.addEventListener("pageshow", (event) => {
     if (event.persisted && session.user) api("GET", "/v1/auth/me").catch(() => {});
+  });
+
+  // 키보드가 뜨고 지거나 화면이 돌면 늘어나는 입력칸의 상한도 바뀐다.
+  // (주소창이 접힐 때의 작은 변화는 넘긴다)
+  let seen = window.visualViewport?.height ?? 0;
+  window.visualViewport?.addEventListener("resize", () => {
+    const now = window.visualViewport.height;
+    if (Math.abs(now - seen) < 80) return;
+    seen = now;
+    for (const area of document.querySelectorAll("textarea.grow")) grow(area);
   });
 
   compose.wire();
