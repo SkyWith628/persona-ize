@@ -1,0 +1,22 @@
+{
+ "base": "artifacts/runs/intermediate-v1/skt__A.X-Encoder-base/model",
+ "data": "artifacts/data/judge-v7/judge-v7-seed42.jsonl",
+ "run_name": "judge-v7",
+ "seeds": [
+  42,
+  43,
+  44,
+  45,
+  46
+ ],
+ "epochs": 5,
+ "patience": 1,
+ "batch": 32,
+ "eval_batch": 128,
+ "max_len": 256,
+ "lr": 2e-05,
+ "warmup": 0.06,
+ "weight_decay": 0.01,
+ "clip": 1.0,
+ "pos_weight_cap": 10.0
+}
