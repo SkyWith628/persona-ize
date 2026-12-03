@@ -303,6 +303,7 @@ function money(value) {
 
 export function renderCost(root, overview) {
   const { tokens, graph, limits } = overview;
+  const judge = overview.judge ?? { enforced: 0, regenerated: 0 };
   const rewriteCost = tokens.estimated_cost_usd;
   const graphCost = graph.estimated_cost_usd;
   const graphUsed = graph.enabled || graph.ingested_messages > 0;
@@ -316,6 +317,21 @@ export function renderCost(root, overview) {
       el("span", { class: "muted", text: `입력 ${num(tokens.input)} · 출력 ${num(tokens.output)} 토큰 ` }),
       money(rewriteCost),
     ),
+    // 판정 모델을 enforce로 켠 적이 있는 기간에만 보인다. 금액은 위 첨삭 금액에 이미 들어 있다.
+    judge.enforced > 0 || judge.regenerated > 0
+      ? row(
+          "그중 판정 모델이 다시 만들게 한 요청",
+          el("span", {
+            class: "muted",
+            text:
+              `${num(judge.regenerated)}건` +
+              (percent(judge.regeneration_rate) ? ` (${percent(judge.regeneration_rate)})` : "") +
+              ` · 첫 결과 유지 ${num(judge.kept_first)}건 · ` +
+              `입력 ${num(judge.input_tokens)} · 출력 ${num(judge.output_tokens)} 토큰 `,
+          }),
+          money(judge.estimated_cost_usd),
+        )
+      : null,
     graphUsed
       ? row(
           "사건 정리 (그래프 수집)",
