@@ -314,6 +314,10 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--fpr", type=float, default=0.01, help="맞출 오탐률 (기본 0.01)")
     p.add_argument("--rule-passed", help="규칙을 통과한 pair_id 목록 파일 (ml/ 기준, 한 줄에 하나)")
     p.add_argument("--batch", type=int, default=64)
+    p.add_argument(
+        "--out",
+        help="결과 파일 (ml/ 기준). 비우면 artifacts/runs/<run>/eval.json — 다른 데이터로 잴 때는 따로 준다",
+    )
     return p
 
 
@@ -390,8 +394,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         "seeds": seeds,
         "updated_iso": utc_now(),
     }
-    run_dir.mkdir(parents=True, exist_ok=True)
-    write_json_atomic(run_dir / "eval.json", out)
+    out_path = ML_ROOT / args.out if args.out else run_dir / "eval.json"
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    write_json_atomic(out_path, out)
+    print(f"결과: {out_path}", flush=True)
     print(json.dumps({k: out[k] for k in ("summary", "warnings")}, ensure_ascii=False, indent=1), flush=True)
     return 0
 

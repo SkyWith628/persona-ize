@@ -757,6 +757,12 @@
 - 길게 써 달라는 요청(설정 `length=longer`·조정 `longer`)에서는 `fact_added`를 막지 않고 경고만 한다. 다른 라벨과 규칙의 `fact_added`는 그대로 막는다. 효과는 아직 재지 않았다.
 - 평가: `run_eval.py --judge-mode/--judge-dir`, 결과 열 `judge_*`, `summarize.py` 신호 표에 판정 모델 줄. 운영 구성에 모델 폴더 볼륨(`JUDGE_MODELS_DIR`, 기본 `./models`)과 `deploy.md` 7-2단계.
 
+## 2026-12-02 첨삭 모델은 고정하고, 데이터를 만든 모델을 바꿔 교차 검증한다
+- 하니스의 효과(A/B/C/D, 판정 모델)는 첨삭 모델을 통제변수로 묶고 쟀다. "그 모델이 만든 데이터에서만 되는 것 아니냐"에 답하려고 다른 회사 모델 둘로 데이터를 다시 만든다. 순서는 `docs/guides/external-model-data.md`.
+- 트랙 1(먼저): 판정 모델 시험 쌍을 같은 계획·같은 프롬프트로 다른 모델이 만든다(`ml/data/generate/external.py`, 요청 60개 = 쌍 180개). 정답은 계획이 정하고 어긋난 쌍은 버리므로 만든 모델이 정답을 매기지 않는다. 문턱은 Claude 검증 묶음에서 맞춘다(`evaluate.py --out`).
+- 트랙 2(시간이 되면): 같은 등장인물로 다른 모델이 사례 20개·대화 4방을 새로 쓴다(`evals/external/<tag>/`, `validate_data_files.py --bundle`). 조건 사이의 방향이 같은지만 본다.
+- 읽는 법을 미리 정한다(제안): 트랙 1에서 Claude 대비 재현율 하락이 10%p 안쪽이면 "생성 모델 버릇에 크게 기대지 않는다", 넘으면 학습 쌍을 여러 모델로 섞는 것이 다음 일.
+
 ## 2026-12-02 판정 모델의 `commitment_changed`는 늘 경고만 한다 (backlog D5)
 - 12/1 실측에서 `commitment_changed`는 14회 모두 잘못 걸었다("사러 가야지"·"꼭"·"무조건"). `enforce`에서도 이 라벨은 다시 쓰지 않고 경고만 붙인다(`workflow._ALWAYS_RELAXED`). 다른 라벨과 규칙 검증은 그대로 막는다.
 - 약속의 가능/불가 뒤집힘은 규칙(`validation.py`)이 먼저 막으므로 놓치는 것은 '약속의 세기'뿐이다. 되돌리려면 집합에서 빼면 된다.
