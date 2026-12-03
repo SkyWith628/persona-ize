@@ -67,3 +67,13 @@ def test_cli_writes_blank_sheets_and_keeps_filled_ones(
     assert split_sheet.main(args) == 1  # 적은 칸이 있으면 덮어쓰지 않는다
     assert "step0_sheet_r1.csv" in capsys.readouterr().err
     assert make_sheet.read_csv(written[0])[0]["reviewer"] == "kim"
+
+
+def test_limit_picks_a_fixed_subset_before_splitting() -> None:
+    sheets = split_sheet.split(rows(580), reviewers=3, shared=25, limit=100)
+    seen = Counter(row["item_id"] for sheet in sheets for row in sheet)
+    assert len(seen) == 100 and Counter(seen.values()) == {3: 25, 1: 75}
+    again = split_sheet.split(list(reversed(rows(580))), reviewers=3, shared=25, limit=100)
+    assert {r["item_id"] for s in again for r in s} == set(seen)
+    with pytest.raises(ValueError):
+        split_sheet.split(rows(10), reviewers=3, shared=20, limit=15)

@@ -4,7 +4,15 @@ from __future__ import annotations
 
 import pytest
 
-from app.tools.blind_sheet import build_sheet, merge_scores
+from app.tools.blind_sheet import (
+    LEGACY_RUBRIC_COLUMNS,
+    build_pairs,
+    build_sheet,
+    merge_many,
+    merge_pairs,
+    merge_scores,
+    rater_copies,
+)
 from app.tools.synthetic_csv import ConversionError, convert, map_columns, parse_sent_at
 
 CHARACTERS = {"박지현": "superior", "김준호": "family"}
@@ -147,7 +155,7 @@ def test_build_sheet_merges_identical_candidates_hides_conditions_and_is_reprodu
     # E001: A, B=C → 2줄 + 원문 1줄 / E003: B 1줄 + (C=원문) 1줄 → 총 5줄
     assert len(build.sheet_rows) == 5
     assert all(
-        set(r) >= {"item_id", "case_id", "original_text", "candidate_text", "격식", "메모"}
+        set(r) >= {"item_id", "case_id", "original_text", "candidate_text", "관계_적합", "수정_부담", "메모"}
         for r in build.sheet_rows
     )
     assert not any("condition" in r for r in build.sheet_rows)  # 시트에는 조건이 없다
@@ -175,7 +183,7 @@ def test_merge_scores_attaches_conditions_and_averages_numeric_columns() -> None
         s["사실_의심(Y/N)"] = "Y" if "양해" in r["candidate_text"] else "N"
         s["메모"] = "ok"
         scored.append(s)
-    long_rows, summary = merge_scores(scored, build.key_rows)
+    long_rows, summary = merge_scores(scored, build.key_rows, LEGACY_RUBRIC_COLUMNS)
     assert sum(1 for r in long_rows if r["condition"] == "B") == 2  # E001 B(=C 합침), E003 B
     by_cond = {s["condition"]: s for s in summary}
     assert by_cond["A"]["격식"] == "2.00" and by_cond["A"]["사실_의심_비율"] == "1.00"
@@ -183,6 +191,56 @@ def test_merge_scores_attaches_conditions_and_averages_numeric_columns() -> None
     assert "메모" not in by_cond["B"]  # 숫자가 아닌 열은 평균 안 냄
     with pytest.raises(ValueError, match="키에 없는"):
         merge_scores([{**scored[0], "item_id": "zzzzzz"}], build.key_rows)
+
+
+def test_rater_copies_keep_items_but_change_order_and_merge_many_tags_raters() -> None:
+    build = build_sheet(RESULTS * 3, CASES, seed=3)  # 같은 문장이라 합쳐진다 → 5줄
+    copies = rater_copies(build.sheet_rows * 4, raters=3, seed=7)  # 20줄이면 순서가 갈린다
+    ids = [[r["item_id"] for r in c] for c in copies]
+    assert all(sorted(i) == sorted(ids[0]) for i in ids) and len({tuple(i) for i in ids}) == 3
+    scored = []
+    for n, score in (("r1", "5"), ("r2", "3")):
+        scored.append((n, [{**r, "관계_적합": score, "자연스러움": "4"} for r in build.sheet_rows]))
+    long_rows, summary = merge_many(scored, build.key_rows)
+    assert {r["rater"] for r in long_rows} == {"r1", "r2"}
+    by_cond = {s["condition"]: s for s in summary}
+    assert by_cond["A"]["관계_적합"] == "4.00" and by_cond["A"]["items"] == "2"  # 평가자 둘의 평균
+    with pytest.raises(ValueError):
+        rater_copies([], raters=0)
+
+
+def test_pairs_hide_sides_skip_identical_texts_and_count_choices() -> None:
+    results = [
+        {"case_id": "E001", "condition": c, "repeat": rep, "result_text": t}
+        for c, rep, t in [
+            ("A", "1", "내일 오전까지 보내드릴게요."),
+            ("C", "1", "팀장님, 내일 오전까지 보내드리겠습니다."),
+            ("A", "2", "같은 문장"),
+            ("C", "2", "같은 문장"),
+            ("B", "1", "B는 쌍에 안 들어간다"),
+        ]
+    ] + [
+        {"case_id": "E003", "condition": c, "repeat": "1", "result_text": t}
+        for c, t in [("A", "차 좀 빌려줄 수 있어요?"), ("C", "차 좀 빌려줄 수 있어? ㅋㅋ")]
+    ]
+    build = build_pairs(results, CASES, seed=1, style_by_relation={"동생": "편한 반말·장난 (ㅋㅋ)"})
+    assert len(build.key_rows) == 3 and len(build.sheet_rows) == 2  # 같은 문장 쌍은 시트에 없다
+    assert not any("side" in k or "condition" in k for r in build.sheet_rows for k in r)
+    e003 = next(r for r in build.sheet_rows if r["case_id"] == "E003")
+    assert e003["평소_말투"] == "편한 반말·장난 (ㅋㅋ)"
+    key = {k["pair_id"]: k for k in build.key_rows}
+    assert {k["side_1"] for k in build.key_rows if k["same_text"] == "N"} <= {"A", "C"}
+
+    def pick(row: dict[str, str], cond: str) -> str:
+        return "1" if key[row["pair_id"]]["side_1"] == cond else "2"
+
+    r1 = [{**r, "고른_것(1/2/=)": pick(r, "C")} for r in build.sheet_rows]
+    r2 = [{**r, "고른_것(1/2/=)": v} for r, v in zip(build.sheet_rows, ["=", ""], strict=True)]
+    long_rows, counts = merge_pairs([("r1", r1), ("r2", r2)], build.key_rows)
+    assert counts == {"A": 0, "C": 2, "tie": 1, "blank": 1, "same_text": 1}
+    assert {r["rater"] for r in long_rows} == {"r1", "r2"}
+    with pytest.raises(ValueError, match="1·2·="):
+        merge_pairs([("r1", [{**r1[0], "고른_것(1/2/=)": "C"}])], build.key_rows)
 
 
 def test_persona_from_aliases_sets_address_for_close_and_formal_relations_only() -> None:

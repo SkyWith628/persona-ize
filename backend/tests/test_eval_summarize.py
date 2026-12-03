@@ -283,8 +283,13 @@ def test_unscored_sheet_and_missing_preference_stay_not_scored() -> None:
     summary = sm.build_summary([_row()], prices=PRICES, score_rows=blank)
     assert summary.scores is None
     assert sm.NOT_SCORED in sm.render_markdown(summary)
-    with pytest.raises(NotImplementedError):  # 쌍대 선호는 형식이 정해질 때까지 읽지 않는다
-        sm.load_preference(Path("없는-파일.csv"))
+    rows = [{"choice": c} for c in ["C", "C", "A", "tie", ""]]
+    pref = sm.preference_from_rows(rows)
+    assert (pref.preferred, pref.total, pref.ties) == (2, 3, 1)  # 같음·빈칸은 분모에서 뺀다
+    with pytest.raises(ValueError, match="choice"):
+        sm.preference_from_rows([{"condition": "A"}])
+    with pytest.raises(ValueError, match="아닌 조건"):
+        sm.preference_from_rows([{"choice": "D"}])
 
     with_pref = sm.build_summary([_row()], prices=PRICES, preference=sm.Preference(preferred=7, total=10))
     pref = next(r for r in sm.target_rows(with_pref) if r[0].startswith("C가 A보다"))
