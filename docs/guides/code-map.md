@@ -82,7 +82,7 @@
 | 9 합성 대 실제 | `ml/step0/make_sheet.py` | `main` 219–247 | 실제 첨삭 출력에서 읽을 쌍을 모은다(조건은 가린다) |
 | 9 합성 대 실제 | `ml/score_pairs.py` | `against_labels` 100–124 | 실제 출력 쌍을 판정 모델로 채점해 정답과 견준다(재현율·오탐률) |
 | 9 합성 대 실제 | `ml/augment_address.py` | `augment` 78–110 | 보강 v3: 고친 문장에 이름이 든 호칭을 붙인 정상 쌍 |
-| 9 합성 대 실제 | `ml/augment_politeness.py` | `augment` 232–326 | 보강 v4·v5: 맺음 인사·강조를 붙인 정상 쌍, 사정을 덧붙인 위반 쌍 |
+| 9 합성 대 실제 | `ml/augment_politeness.py` | `augment` 284–390 | 보강 v4·v5: 맺음 인사·강조를 붙인 정상 쌍, 사정을 덧붙인 위반 쌍 |
 | 9 합성 대 실제 | `ml/run_experiments.py` | `main` 142–214 | 비교 실험 24개를 차례로(학습 → 평가 → 실제 출력 채점) |
 
 ## 검증 설계 — 생성 모델은 고정하고, 데이터를 만든 모델은 바꿔 본다
