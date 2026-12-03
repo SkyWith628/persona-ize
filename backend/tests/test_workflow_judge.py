@@ -205,6 +205,22 @@ async def test_longer_requests_still_block_other_labels() -> None:
     assert [v.check for v in r.attempt_log[0].violations] == ["meaning_changed"]
 
 
+class CommitmentJudge(FakeJudge):
+    def assess(self, original: str, rewritten: str) -> list[JudgeFlag]:
+        self.calls.append((original, rewritten))
+        return [JudgeFlag("commitment_changed", 0.99)] if "늦어져" in rewritten else []
+
+
+# commitment_changed는 오탐만 냈다(12/1 실측 14/14) — 늘 경고만 한다 (backlog D5, 12-02 결정)
+@pytest.mark.anyio
+async def test_commitment_changed_only_warns() -> None:
+    wf, provider, args = make([ADDED, GOOD], CommitmentJudge(), "enforce")
+    r = await wf.run(*args)
+    assert (r.status, r.attempts, r.result_text) == ("recommended", 1, ADDED.rewritten_text)
+    assert len(provider.prompts) == 1  # 다시 쓰지 않았다
+    assert len(r.warnings) == 1 and r.warnings[0].startswith("판정 모델이")
+
+
 @pytest.mark.anyio
 async def test_shorter_requests_are_not_relaxed() -> None:
     wf, _, (inp, contact, persona) = make([ADDED, GOOD], FakeJudge(), "enforce")

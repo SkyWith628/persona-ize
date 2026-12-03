@@ -49,6 +49,7 @@ ml/
   run_experiments.py               비교 실험을 차례로: 실험마다 학습 → 평가 → 실제 출력 채점 (끝난 것은 건너뜀)
   collect_results.py               비교 실험의 결과를 표로 (results.csv · summary.csv · summary.md, 호스트에서)
   plot_results.py                  비교 실험의 그림 (발표용 PNG, 컨테이너에서)
+  colab/train_judge_a100.ipynb     코랩 A100에서 중간 과제 → 판정 모델 → 평가 → 내보내기 (학습 자료는 드라이브에서)
   configs/                         학습 설정
   artifacts/                       모델 파일, 학습 기록 (git이 무시)
 ```

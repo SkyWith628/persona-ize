@@ -35,6 +35,8 @@ LangGraph `StateGraph`로 짠 상태 그래프다. 단계는 상태에서 필요
 - 길이를 늘려 달라는 요청(설정 `length=longer` 또는 조정 `longer`)에서는 `fact_added`를 막지 않고 경고만
   한다 — 길게 쓰면 인사·맺음말이 붙고, 판정 모델은 그런 첨삭을 학습 자료에서 본 적이 없다. 날짜·수량처럼
   글자로 잡히는 덧붙임은 규칙(`validation.py`)이 그대로 막는다.
+- `commitment_changed`는 요청과 상관없이 막지 않고 경고만 한다(2026-12-02 결정, backlog D5) — 12/1 실측에서
+  14회 모두 잘못 걸었다("사러 가야지"·"꼭"·"무조건"). 약속의 가능/불가 뒤집힘은 규칙이 막는다.
 """
 
 from __future__ import annotations
@@ -111,6 +113,8 @@ _WARN_JUDGE = "판정 모델이 원문과 뜻이 달라졌을 수 있다고 봤�
 _WARN_JUDGE_HELD = "다시 쓴 결과를 쓸 수 없어 첫 결과를 추천합니다. " + _WARN_JUDGE
 # 길이를 늘려 달라는 요청에서 막지 않고 경고만 하는 판정 라벨 (모듈 머리말)
 _RELAXED_WHEN_LONGER = frozenset({"fact_added"})
+# 요청과 상관없이 막지 않고 경고만 하는 판정 라벨 (모듈 머리말, 12-02 결정)
+_ALWAYS_RELAXED = frozenset({"commitment_changed"})
 _WARN_ADDRESS_LEAK = "설정과 원문에 없는 호칭 {terms}이(가) 결과에 들어 있습니다. 보내기 전에 확인하세요."
 
 
@@ -181,10 +185,13 @@ def _after_validate(state: WorkflowState) -> str:
 
 
 def _relaxed_labels(state: WorkflowState) -> frozenset[str]:
-    """이번 요청에서 막지 않고 경고만 할 판정 라벨. 길이를 늘려 달라고 했으면 `fact_added`."""
+    """이번 요청에서 막지 않고 경고만 할 판정 라벨.
+
+    `commitment_changed`는 늘. 길이를 늘려 달라고 했으면 `fact_added`도.
+    """
     persona = state.get("persona_used")
     longer = state["inp"].adjust == "longer" or (persona is not None and persona.length == "longer")
-    return _RELAXED_WHEN_LONGER if longer else frozenset()
+    return _ALWAYS_RELAXED | _RELAXED_WHEN_LONGER if longer else _ALWAYS_RELAXED
 
 
 def _register_mismatch(persona: PersonaSettings | None, text: str) -> bool | None:
