@@ -229,3 +229,27 @@ def test_signup_then_email_login_gives_the_fields_the_screen_reads(client: TestC
     assert client.post("/v1/auth/logout").status_code == 204
     again = client.post("/v1/auth/login", json={"username": "MINA@example.com", "password": "long-enough-pw"})
     assert again.status_code == 200 and again.json()["username"] == out["username"]
+
+
+def test_mobile_keyboard_rules_stay_in_step() -> None:
+    """화면 키보드: 글을 쓰는 동안 탭 바를 숨기는 CSS와, 요청 때 키보드를 닫는 JS가 같은 입력칸을 본다.
+
+    한쪽에만 입력 종류를 더하면 탭 바는 숨는데 키보드는 안 닫히는(또는 그 반대) 칸이 생긴다.
+    """
+    script, css = _read("mobile.js"), _read("mobile.css")
+
+    entry = re.search(r"const TEXT_ENTRY = ((?:\"[^\"]*\"\s*\+?\s*)+);", script)
+    assert entry, "mobile.js의 TEXT_ENTRY가 없다"
+    js_types = set(re.findall(r"input\[type='([a-z]+)'\]", entry.group(1)))
+    assert "textarea" in entry.group(1) and "input:not([type])" in entry.group(1)
+
+    hiding = re.search(r"body:has\(#app :is\((.*?)\):focus\) \.tabbar \{ display: none; \}", css, re.S)
+    assert hiding, "mobile.css에 글 쓰는 동안 탭 바를 숨기는 규칙이 없다"
+    css_types = set(re.findall(r'input\[type="([a-z]+)"\]', hiding.group(1)))
+    assert "textarea" in hiding.group(1) and "input:not([type])" in hiding.group(1)
+    assert js_types == css_types
+
+    # 요청을 보낼 때 키보드를 닫고, 그 칸으로 포커스를 돌려주지 않는다 (돌려주면 키보드가 다시 뜬다)
+    assert "const focused = closeKeyboard() ? null : document.activeElement;" in script
+    # 스크롤로 보여 주는 칸이 제목 막대·탭 바에 가리지 않는다
+    assert "scroll-padding-top" in css and "scroll-padding-bottom" in css

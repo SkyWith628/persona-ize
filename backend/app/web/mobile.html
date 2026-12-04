@@ -61,12 +61,12 @@
       <h2 class="card-title">로그인</h2>
       <div class="field">
         <label for="login-user">아이디 또는 이메일</label>
-        <input id="login-user" name="username" type="text" autocomplete="username" autocapitalize="none"
+        <input id="login-user" name="username" type="text" enterkeyhint="next" autocomplete="username" autocapitalize="none"
                autocorrect="off" spellcheck="false" maxlength="254" required>
       </div>
       <div class="field">
         <label for="login-pass">비밀번호</label>
-        <input id="login-pass" name="password" type="password" autocomplete="current-password" maxlength="128" required>
+        <input id="login-pass" name="password" type="password" enterkeyhint="go" autocomplete="current-password" maxlength="128" required>
       </div>
       <button id="login-go" type="submit" class="btn primary" disabled>로그인</button>
       <button id="to-signup" type="button" class="btn" hidden>이메일로 가입</button>
@@ -198,6 +198,7 @@
           <section class="card" aria-labelledby="c-who-title">
             <h2 id="c-who-title" class="card-title">누구에게 보내나요?</h2>
             <p id="c-empty" class="row-text" hidden>상대 탭에서 상대를 먼저 등록해 주세요.</p>
+            <button id="c-to-contacts" type="button" class="btn" hidden>상대 추가하러 가기</button>
             <div id="c-pick" class="group" hidden>
               <div id="c-recents" class="chips" role="group" aria-label="최근 상대"></div>
               <div class="field inline">
@@ -210,7 +211,7 @@
 
           <section class="card" aria-labelledby="c-draft-title">
             <h2 id="c-draft-title" class="card-title">초안</h2>
-            <textarea id="c-draft" rows="4" maxlength="2000" aria-label="메시지 초안" aria-describedby="c-count"
+            <textarea id="c-draft" class="grow" rows="4" maxlength="2000" aria-label="메시지 초안" aria-describedby="c-count"
                       placeholder="보낼 메시지 초안을 적어 주세요"></textarea>
             <p id="c-count" class="note count">0 / 2,000자</p>
             <button id="c-go" type="button" class="btn primary" disabled>상대에게 맞게</button>
@@ -228,7 +229,7 @@
             <p id="c-condition-desc" class="note"></p>
             <div class="field">
               <label for="c-situation">상황 (선택)</label>
-              <input id="c-situation" type="text" maxlength="500" placeholder="예: 일정 지연 양해" autocomplete="off">
+              <input id="c-situation" type="text" enterkeyhint="done" maxlength="500" placeholder="예: 일정 지연 양해" autocomplete="off">
             </div>
           </details>
         </section>
@@ -257,7 +258,7 @@
       <p id="confirm-message"></p>
       <div id="confirm-field" class="field" hidden>
         <label id="confirm-label" for="confirm-input"></label>
-        <input id="confirm-input" type="text" maxlength="500" autocomplete="off">
+        <input id="confirm-input" type="text" enterkeyhint="done" maxlength="500" autocomplete="off">
       </div>
       <div class="dialog-actions">
         <button id="confirm-cancel" type="button" class="btn">취소</button>
