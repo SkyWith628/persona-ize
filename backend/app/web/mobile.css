@@ -236,6 +236,8 @@ input[type="text"], input[type="password"], input[type="email"], select, textare
   font-size: 1rem; /* 16px보다 작으면 iOS가 입력할 때 화면을 확대한다 */
 }
 textarea { min-height: 112px; padding: 12px 14px; resize: vertical; line-height: 1.5; display: block; }
+/* 글에 맞춰 늘어나는 칸(mobile.js grow): 손잡이 대신 높이가 따라온다 */
+textarea.grow { resize: none; overflow-y: auto; }
 textarea.mono { font-family: var(--mono); font-size: 1rem; min-height: 132px; }
 ::placeholder { color: var(--muted); opacity: 0.8; }
 input:focus-visible, select:focus-visible, textarea:focus-visible { outline-offset: 0; border-color: var(--accent); }
@@ -449,6 +451,27 @@ dialog p { font-size: 0.95rem; color: var(--muted); }
 .dialog-actions { display: flex; gap: 8px; margin-top: 4px; }
 .dialog-actions .btn { flex: 1; }
 
+/* ---------- 화면 키보드 ----------
+   스크롤로 칸을 보여 줄 때(포커스·scrollIntoView) 위의 제목 막대와 아래 탭 바에 가리지 않게 여백을 둔다. */
+
+html:has(> body.signed-in) {
+  scroll-padding-top: calc(var(--topbar-h) + env(safe-area-inset-top) + 12px);
+  scroll-padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 12px);
+}
+
+/* 글을 쓰는 동안(키보드가 떠 있는 동안) 아래 탭 바를 숨긴다. 그대로 두면 안드로이드는 키보드 바로 위에 탭 바가
+   남아 입력할 자리를 먹고, iOS는 고정 막대가 화면 가운데로 떠다닌다. 칸을 벗어나면 다시 나온다. */
+@media (max-width: 767px) {
+  body:has(#app :is(textarea, input:not([type]), input[type="text"], input[type="email"], input[type="password"],
+    input[type="search"], input[type="tel"], input[type="url"], input[type="number"]):focus) .tabbar { display: none; }
+  body.signed-in:has(#app :is(textarea, input:not([type]), input[type="text"], input[type="email"],
+    input[type="password"], input[type="search"], input[type="tel"], input[type="url"], input[type="number"]):focus)
+    .banner { bottom: 0; padding-bottom: calc(6px + env(safe-area-inset-bottom)); }
+
+  /* 입력칸이 있는 대화상자는 위쪽에 띄운다 — 가운데면 키보드가 아래 절반을 덮는다 */
+  dialog:has(.field:not([hidden])) { margin-top: calc(env(safe-area-inset-top) + 10vh); margin-bottom: auto; }
+}
+
 /* ---------- 넓은 화면: 탭을 위로 ---------- */
 
 @media (min-width: 768px) {
@@ -460,6 +483,7 @@ dialog p { font-size: 0.95rem; color: var(--muted); }
   .topbar { top: var(--tabbar-h); border-bottom: 0; background: var(--bg); -webkit-backdrop-filter: none; backdrop-filter: none; }
   .topbar h1 { font-size: 1.6rem; }
   #app .column { padding-bottom: 96px; }
+  html:has(> body.signed-in) { scroll-padding-top: calc(var(--tabbar-h) + var(--topbar-h) + 12px); scroll-padding-bottom: 24px; }
   .signed-in .banner { bottom: 0; }
   .banner { left: 50%; right: auto; transform: translateX(-50%); width: min(720px, calc(100vw - 32px)); bottom: 16px; border: 1px solid var(--line); border-radius: var(--radius); }
   .signed-in .banner { bottom: 16px; }
