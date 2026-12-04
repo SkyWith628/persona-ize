@@ -103,5 +103,5 @@
 | 10 평가 결과 | `evals/run_eval.py` | `run` 432–454 | 같은 사례를 조건 A/B/C/D로 돌려 CSV로 남긴다(판정 모델 끔·켬 포함) |
 | 10 평가 결과 | `evals/run_eval.py` | `judge_signals` 354–373 | 판정 모델 켬·끔 비교: 판정 결과를 `judge_*` 열로 남긴다 |
 | 10 평가 결과 | `evals/results/2026-12-01-judge-on-off.md` | — | 판정 모델 켬(`enforce`)·끔(`warn`) 240회씩 실측 기록 |
-| 10 평가 결과 | `evals/summarize.py` | `summarize_rows` 196–255 | 조건별 보존 통과율·지연·토큰·비용 어림 집계 |
+| 10 평가 결과 | `evals/summarize.py` | `summarize_rows` 197–256 | 조건별 보존 통과율·지연·토큰·비용 어림 집계 |
 | 11 시연 | `scripts/demo_check.py` | `main` 1019–1050 | 가입부터 계정 삭제까지 시연 흐름 30단계를 모델 호출 없이 확인 |

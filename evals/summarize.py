@@ -31,8 +31,9 @@
   + `statuses`)을 읽는다. 점수 열은 숫자로만 채워진 루브릭 열이다(`--score-columns`로 고를 수 있다). 루브릭이
   아직 v0이라 어느 열이 "스타일 5점"인지 정해지지 않았다 — 평균은 고른 열 전체의 평균이고 표에 열 이름을
   적는다.
-- "C가 A보다 선호"(쌍대 선호)는 기록 형식이 아직 없다(`merge` 출력에 선호 열이 없다). `Preference`를 받는
-  자리만 있고 읽는 코드는 없다 — 형식이 정해지면 `load_preference`를 채운다.
+- "C가 A보다 선호"(쌍대 선호)는 `--preference`로 `make_blind_sheet.py merge-pairs`의 `*-pairs-merged.csv`를
+  준다. 비율 = C를 고른 판정 / (C + A를 고른 판정). "같음"과 빈칸은 분모에서 빼고 건수만 적는다. 판정 단위는
+  (쌍 × 평가자)다.
 """
 
 from __future__ import annotations
@@ -272,19 +273,33 @@ class HumanScores:
 
 @dataclass
 class Preference:
-    """쌍대 선호(C 대 A). 기록 형식이 정해지면 `load_preference`가 만든다."""
+    """쌍대 선호(C 대 A). `load_preference`가 `*-pairs-merged.csv`에서 만든다."""
 
     preferred: int  # C를 고른 수
-    total: int  # 판정 수
+    total: int  # C 또는 A를 고른 판정 수 (같음·빈칸 제외)
+    ties: int = 0  # "같음"으로 고른 수
 
     @property
     def rate(self) -> float | None:
         return self.preferred / self.total if self.total else None
 
 
-def load_preference(path: Path) -> Preference:
-    """쌍대 선호 기록을 읽는다 — 형식이 아직 없다(루브릭 v0, `make_blind_sheet.py merge`에 선호 열 없음)."""
-    raise NotImplementedError("쌍대 선호 기록 형식이 정해지지 않았다 (evals/style_rubric.md v0)")
+def load_preference(path: Path, target: str = "C", base: str = "A") -> Preference:
+    """`make_blind_sheet.py merge-pairs`의 긴 형식(`choice` 열: 고른 조건 또는 tie, 빈칸은 안 고름)."""
+    return preference_from_rows(read_rows(path), target=target, base=base)
+
+
+def preference_from_rows(rows: list[dict[str, str]], target: str = "C", base: str = "A") -> Preference:
+    if rows and "choice" not in rows[0]:
+        raise ValueError(
+            "선호 파일에 choice 열이 없다 — make_blind_sheet.py merge-pairs의 *-pairs-merged.csv를 준다"
+        )
+    choices = [r.get("choice", "").strip() for r in rows]
+    other = {c for c in choices if c and c not in (target, base, "tie")}
+    if other:
+        raise ValueError(f"선호 파일에 {base}·{target} 아닌 조건이 있다: {sorted(other)}")
+    preferred = choices.count(target)
+    return Preference(preferred=preferred, total=preferred + choices.count(base), ties=choices.count("tie"))
 
 
 def _is_number(value: str) -> bool:
@@ -543,13 +558,14 @@ def target_rows(summary: Summary) -> list[list[str]]:
             [
                 "C가 A보다 선호",
                 f"{TARGETS['c_over_a']:.0%} 이상",
-                f"{_pct(pref.rate)} ({pref.preferred}/{pref.total})",
+                f"{_pct(pref.rate)} ({pref.preferred}/{pref.total}"
+                + (f", 같음 {pref.ties}건 제외)" if pref.ties else ")"),
                 _verdict(pref.rate, TARGETS["c_over_a"]),
             ]
         )
     else:
         out.append(
-            ["C가 A보다 선호", f"{TARGETS['c_over_a']:.0%} 이상", f"{NOT_SCORED} (기록 형식 미정)", "미측정"]
+            ["C가 A보다 선호", f"{TARGETS['c_over_a']:.0%} 이상", f"{NOT_SCORED} (`--preference`)", "미측정"]
         )
 
     retrieval = [s for s in summary.conditions if s.recall_mean is not None]
@@ -884,6 +900,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument(
         "--score-columns", default="", help="점수로 읽을 루브릭 열, 쉼표 구분 (기본: 숫자 열 전부)"
     )
+    p.add_argument("--preference", type=Path, default=None, help="make_blind_sheet.py merge-pairs의 결과")
     p.add_argument(
         "--price",
         action="append",
@@ -915,6 +932,7 @@ def main(argv: list[str] | None = None) -> int:
             score_rows=read_rows(args.scores) if args.scores else None,
             score_columns=[c.strip() for c in args.score_columns.split(",") if c.strip()] or None,
             conditions=[c.strip() for c in args.conditions.split(",") if c.strip()] or None,
+            preference=load_preference(args.preference) if args.preference else None,
         )
     except (OSError, ValueError) as exc:
         print(f"오류: {exc}", file=sys.stderr)

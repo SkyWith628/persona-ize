@@ -1131,7 +1131,13 @@ def limit_lines(report: Report) -> list[str]:
         )
     if summary.scores is None:
         lines.append("- 사람 채점 전이다 — 스타일 점수가 없다.")
-    lines.append("- 쌍대 선호(C 대 A)는 기록 형식이 아직 없어 측정하지 못했다.")
+    if summary.preference is None:
+        lines.append("- 쌍대 선호(C 대 A)는 채점 전이다 (`--preference`).")
+    else:
+        lines.append(
+            '- 쌍대 선호(C 대 A)의 판정 단위는 (쌍 × 평가자)이고 "같음"은 분모에서 뺐다 — 쌍마다 '
+            "독립인 표본이 아니다."
+        )
     lines.append("- 지연은 측정한 날의 모델 쪽 부하에 따라 달라진다.")
     return lines
 
@@ -1167,6 +1173,7 @@ def build_report(
     score_rows: list[dict[str, str]] | None = None,
     score_columns: list[str] | None = None,
     conditions: list[str] | None = None,
+    preference: sm.Preference | None = None,
     replaced: int | None = None,
     case_rows: list[dict[str, str]] | None = None,
     relations: list[str] | None = None,
@@ -1180,6 +1187,7 @@ def build_report(
         score_rows=score_rows,
         score_columns=score_columns,
         conditions=conditions,
+        preference=preference,
     )
     names = [s.condition for s in summary.conditions]
     rows = [r for r in rows if r.get("condition", "") in names]
@@ -1448,6 +1456,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument(
         "--score-columns", default="", help="점수로 읽을 루브릭 열, 쉼표 구분 (기본: 숫자 열 전부)"
     )
+    p.add_argument("--preference", type=Path, default=None, help="make_blind_sheet.py merge-pairs의 결과")
     p.add_argument("--cases", type=Path, default=DEFAULT_CASES, help="사례 파일 (관계·상황·needs_graph)")
     p.add_argument("--characters", type=Path, default=DEFAULT_CHARACTERS, help="관계 축 (relation 열)")
     p.add_argument("--price", action="append", default=[], metavar="모델=입력:출력", help="단가 덮어쓰기")
@@ -1497,6 +1506,7 @@ def main(argv: list[str] | None = None) -> int:
             score_rows=sm.read_rows(args.scores) if args.scores else None,
             score_columns=[c.strip() for c in args.score_columns.split(",") if c.strip()] or None,
             conditions=[c.strip() for c in args.conditions.split(",") if c.strip()] or None,
+            preference=sm.load_preference(args.preference) if args.preference else None,
             replaced=replaced if args.replace else None,
             case_rows=case_rows,
             relations=relations,
