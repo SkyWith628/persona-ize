@@ -253,6 +253,20 @@ class TokensSummary(BaseModel):
     estimated_cost_usd: float | None
 
 
+class JudgeSummary(BaseModel):
+    """판정 모델(JUDGE_MODE=enforce)이 다시 만들게 한 요청. 꺼져 있던 기간이면 전부 0이다."""
+
+    enforced: int = Field(0, description="판정 모델을 enforce로 켠 채 만든 결과 수")
+    regenerated: int = Field(0, description="규칙은 통과했지만 판정 모델에 걸려 다시 만든 요청 수")
+    regeneration_rate: float | None = Field(None, description="regenerated / enforced. enforced가 0이면 null")
+    kept_first: int = Field(0, description="다시 만든 것을 쓰지 못해 첫 결과를 경고와 함께 추천한 요청 수")
+    input_tokens: int = Field(
+        0, description="다시 만든 요청의 입력 토큰 (1차+2차 합계 — 시도별로 나누지 않는다)"
+    )
+    output_tokens: int = 0
+    estimated_cost_usd: float | None = Field(None, description="위 토큰의 환산 금액. 단가가 없으면 null")
+
+
 class GraphJobs(BaseModel):
     pending: int = 0
     running: int = 0
@@ -292,6 +306,7 @@ class OverviewOut(BaseModel):
     rewrites: RewritesSummary
     latency_ms: LatencySummary
     fallback_reasons: list[ReasonCount]
+    judge: JudgeSummary = Field(default_factory=JudgeSummary)
     feedback: FeedbackSummary
     tokens: TokensSummary
     graph: GraphSummary
@@ -438,6 +453,20 @@ def build_overview(
             ReasonCount(check=check, count=n)
             for check, n in _merge_counts([(safe_code(c), n) for c, n in raw.fallback_reasons])
         ],
+        judge=JudgeSummary(
+            enforced=raw.judge_enforced,
+            regenerated=raw.judge_regenerated,
+            regeneration_rate=_rate(raw.judge_regenerated, raw.judge_enforced),
+            kept_first=raw.judge_kept_first,
+            input_tokens=raw.judge_regen_input_tokens,
+            output_tokens=raw.judge_regen_output_tokens,
+            estimated_cost_usd=estimate_token_cost(
+                raw.judge_regen_input_tokens,
+                raw.judge_regen_output_tokens,
+                settings.cost_rewrite_input_per_mtok,
+                settings.cost_rewrite_output_per_mtok,
+            ),
+        ),
         feedback=FeedbackSummary(
             total=raw.feedback_total,
             accepted=raw.feedback_accepted,

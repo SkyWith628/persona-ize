@@ -188,3 +188,75 @@ def test_v6_kinds_do_not_change_earlier_results() -> None:
     assert augment(rows, rate=1.0)[0] == augment(rows, rate=1.0, kinds=("closer", "promise", "feeling"))[0]
     before = augment(rows, rate=1.0, kinds=("promise",))[0]
     assert all("무조건" not in r["rewritten"] for r in before)
+
+
+# --- judge-v7: 늦음을 글자가 아니라 뜻으로 가른다 ---
+
+# 처음 보는 원문 580쌍에서 "늦어져서 미안해요"가 붙어 잘못 걸린 원문의 꼴(이름·숫자는 바꿨다)
+DELAYED_WITHOUT_THE_WORD = (
+    "계정 3개 오늘 퇴근 전까지 만들어준다 했는데 승인이 아직 안 남 내일 오전에 줄게",
+    "답 좀만 기다려줘 수요일에 배포 끝나봐야 알 것 같아 금요일까진 꼭 말해줄게",
+    "본문은 내일 오전까지 드릴 수 있는데 영상은 9일 월요일까지 드려도 될까요 죄송합니다",
+    "빌린 5만원 이번 주엔 못 갚는다 월급이 21일이라 그날 바로 보낼게",
+    "8만원 오늘 보낸다 했잖아 5만원만 먼저 보냈어 나머지 3만원은 내일 아침에 보낼게",
+    "초안 10시까지는 못 드릴 것 같습니다 수치가 아직 안 맞아서요 11시 반까지 드리겠습니다",
+)
+
+
+def test_delay_is_read_by_meaning_not_by_the_word() -> None:
+    for text in DELAYED_WITHOUT_THE_WORD:
+        assert "늦" not in text and ap.delay_in_original(text), text
+    for text in (
+        "내일 오전까지 보낼게",  # 그냥 약속
+        "추천서 2부 금요일 오후 4시까지 부탁드려도 될까요",  # 상대에게 하는 부탁
+        "저녁 아직 안 먹었는데 우유 하나만 사다 줘 설거지는 내가 할게",  # 새 때가 없다
+        "토요일 모임은 못 갈 것 같아 미안",  # 거절 — 미룬 것이 아니다
+    ):
+        assert not ap.delay_in_original(text), text
+    # 거절·'아직 안'은 늦음일 수도 있는 말이다 — 위반으로도 정상으로도 만들지 않는다
+    assert ap.DELAY_HINT.search("토요일 모임은 못 갈 것 같아 미안")
+    assert not ap.DELAY_HINT.search("내일 오전까지 보낼게")
+
+
+def test_late_apology_is_not_a_violation_when_the_original_may_mean_delay() -> None:
+    late = ("reason_added", "늦어서 미안해.", "늦")
+    promise = ("new_promise_added", "다음엔 꼭 먼저 말할게.", "다음")
+    delayed = row("g1", "n0", "그날 바로 보낼게", original=DELAYED_WITHOUT_THE_WORD[3])
+    assert ap.added_fact_pair(delayed, late, front=False) is not None  # 예전(v5·v6) 동작 그대로
+    assert ap.added_fact_pair(delayed, late, front=False, late_by_meaning=True) is None
+    # 늦음과 상관없는 문장과, 늦음이 없는 원문은 그대로 위반 쌍이 된다
+    assert ap.added_fact_pair(delayed, promise, front=False, late_by_meaning=True) is not None
+    plain = row("g1", "n0", "지금 갈게", original="지금 갈게")
+    assert ap.added_fact_pair(plain, late, front=False, late_by_meaning=True) is not None
+
+
+def test_delaysorry_adds_a_normal_late_apology_to_every_delayed_draft() -> None:
+    delayed, plain = DELAYED_WITHOUT_THE_WORD[3], "내일 오전까지 보낼게"
+    rows = [
+        _row("a", delayed, "그날 바로 보낼게요"),
+        _row("b", delayed, "다음 달에 보낼게요", violation=True),
+        {**_row("c", plain, "내일 오전까지 보낼게요"), "group_id": "g2"},
+    ]
+    out, counts = ap.augment(rows, rate=0.0, kinds=("delaysorry",))  # 뽑지 않고 전부에 붙인다
+    by_id = {r["pair_id"]: r for r in out}
+    assert counts["delaysorry"] == 2 and len(out) == 3
+    assert ap.HAS_RESORRY.search(by_id["a"]["rewritten"]) and ap.HAS_RESORRY.search(by_id["b"]["rewritten"])
+    assert not any(by_id["a"]["labels"].values()) and by_id["b"]["labels"]["fact_changed"]
+    assert by_id["a"]["meta"]["politeness_aug"] == ["delaysorry"]
+    assert by_id["c"] == rows[2]  # 늦음이 없는 원문은 그대로
+    assert out == ap.augment(rows, rate=0.0, kinds=("delaysorry",))[0]  # 다시 돌려도 같다
+
+
+def test_v7_options_do_not_change_earlier_results() -> None:
+    rows = [
+        _row("a", DELAYED_WITHOUT_THE_WORD[0], "내일 오전에 줄게"),
+        _row("b", DELAYED_WITHOUT_THE_WORD[0], "모레 줄게", violation=True),
+    ]
+    v6 = ("request", "added", "recheck", "resorry", "strong", "confirm")
+    assert ap.augment(rows, rate=1.0, kinds=v6)[0] == ap.augment(rows, rate=1.0, kinds=v6)[0]
+    with_new = ap.augment(rows, rate=1.0, kinds=(*v6, "delaysorry"))[0]
+    old = ap.augment(rows, rate=1.0, kinds=v6)[0]
+    # 새 종류는 뒤에 문장을 더할 뿐, 앞선 종류가 고른 것은 그대로다
+    assert [r["pair_id"] for r in with_new] == [r["pair_id"] for r in old]
+    for new, was in zip(with_new, old, strict=True):
+        assert new["rewritten"].startswith(was["rewritten"].rstrip())

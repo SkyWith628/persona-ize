@@ -1,4 +1,4 @@
-# 심사위원용 실행 안내 (초안, 2026-12-01)
+# 심사위원용 실행 안내 (초안, 2026-12-03)
 
 처음 보는 PC에서 이 저장소를 받아 실행하고 확인하는 순서입니다. **API 키 없이** 화면과 흐름 전체를 볼 수 있고,
 키가 있으면 실제 모델의 첨삭까지 볼 수 있습니다.
@@ -74,7 +74,8 @@ docker compose up -d backend
 
 ## 5. 의미 보존 판정 모델 켜기 (선택)
 
-규칙 검증을 통과한 첨삭을 직접 학습한 모델이 한 번 더 보는 단계입니다. 기본은 꺼져 있습니다.
+규칙 검증을 통과한 첨삭을 직접 학습한 모델이 한 번 더 보는 단계입니다(발표 7·8장). 기본은 꺼져 있고(`JUDGE_MODE=off`),
+발표 시연은 경고만 붙이는 `warn`으로 합니다. 오탐률이 아직 높아 기본으로 켜지 않은 까닭은 발표 10장에 있습니다.
 
 1. 모델 파일을 내려받아 저장소의 `models/judge/`에 풉니다(570MB). 내려받는 곳: `(제출 전에 채움)`
    폴더 안에 `config.json` · `model.safetensors` · `tokenizer.json` · `tokenizer_config.json` · `judge.json`이 있어야 합니다.
@@ -98,11 +99,15 @@ docker compose up -d backend
 | 판정 모델을 서비스에서 부르는 곳 | `backend/app/ai/judge.py` |
 | 판정 모델 학습·평가·비교 실험 | [ml/README.md](../../ml/README.md) |
 | 학습 데이터 만들기(합성)와 규칙 기반 보강 | `ml/data/generate/` · `ml/augment_address.py` · `ml/augment_politeness.py` |
-| 발표 자료의 주장과 코드 위치 대응표 | `(제출 전에 채움 — 코드 정리 페이지)` |
+| 판정 모델 켬·끔 실측(발표 10장) | [evals/results/2026-12-01-judge-on-off.md](../../evals/results/2026-12-01-judge-on-off.md) |
+| 평가 하네스 — 생성 모델을 고정하고 조건·판정 모드만 바꿔 돈다(발표 9-2장) | `evals/run_eval.py` |
+| 다른 회사 모델로 만든 시험 쌍으로 교차 검증(발표 9-2장) | [external-model-data.md](external-model-data.md) · `ml/data/generate/external.py` |
+| 발표 자료의 주장과 코드 위치 대응표 | [코드 정리 페이지](code-map.md) |
+| 코랩 A100에서 판정 모델을 다시 학습 | [ml/colab/train_judge_a100.ipynb](../../ml/colab/train_judge_a100.ipynb) |
 | API 목록 | [api.md](api.md) |
 
 학습 데이터·학습 기록·비교 실험 결과(표와 그림)를 내려받는 곳: `(제출 전에 채움)`
-코랩 A100 기준 학습 시간: `(제출 전에 채움)`
+코랩 A100 기준 학습 시간: `(제출 전에 채움 — 노트북이 드라이브에 남기는 colab-timings.json에서)`
 
 ## 7. 테스트
 

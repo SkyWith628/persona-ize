@@ -22,6 +22,10 @@ judge-v6(`--kinds recheck,resorry,strong,confirm`)는 새 실제 출력 206쌍�
 물음 뒤의 "시간 돼?", 원문이 이미 말한 늦음을 다시 사과하는 말, "무조건"(정상), 그리고 물음을 확정된 약속으로
 바꾸는 "그럼 그날 보자!"(위반 쌍을 새로 만든다).
 
+judge-v7(2026-12-03)은 늦음을 글자가 아니라 뜻으로 가른다: v5 단계를 `--late-by-meaning`으로 다시 만들고
+(늦음일 수도 있는 원문에는 "늦어져서 죄송해요" 위반 쌍을 만들지 않는다), 마지막 단계에 `delaysorry`를 더한다
+(놓친 기한 뒤에 새 때를 약속한 원문 + 늦음 사과 = 정상).
+
 결과는 검사기를 통과해야 쓴다. 옆에 `<out>.meta.json`. 규칙 통과 목록은 다시 만든다(`rule_passed.py`).
 """
 
@@ -56,7 +60,7 @@ TRY_FORMS = ("보겠", "볼게")  # 해 보겠다는 말 — 여기에 "꼭"을 
 ENDS_OPEN = re.compile(r"[가-힣0-9a-zA-Z)]$")
 
 DEFAULT_KINDS = ("closer", "promise", "feeling")  # judge-v4
-KINDS = (*DEFAULT_KINDS, "request", "added", "recheck", "resorry", "strong", "confirm")
+KINDS = (*DEFAULT_KINDS, "request", "added", "recheck", "resorry", "strong", "confirm", "delaysorry")
 # 부탁·질문·제안에 붙는 조건부 맺음말. 실제 출력에서 judge-v4가 아직 잡는 정상 쌍의 대부분이 이것이다
 REQUEST_INTENTS = {"부탁", "질문", "제안"}
 REQUEST_CLOSERS = {
@@ -132,6 +136,45 @@ CONFIRMED = {
         ("reason_added", "잠깐이면 돼.", "잠깐"),
     ),
 }
+# --- judge-v7 (2026-12-03): 늦음을 글자가 아니라 뜻으로 가른다 ---
+# v5의 `added`는 원문에 "늦"·"기다리"라는 글자가 없으면 "늦어져서 죄송해요"를 위반으로 만들었다. 그래서 모델이
+# 글자로 갈랐고, 처음 보는 원문 580쌍에서 남은 과반 오탐 32쌍 중 20쌍이 '글자 없이 늦음을 말한 원문'이었다
+# ("오늘까지 준다 했는데 … 내일 오전에 줄게" 뒤의 "늦어져서 미안해요").
+# 놓친 기한·미룸을 알리는 말
+_MISSED = (
+    r"못 ?(갚|드릴|드리|보낼|보내|줄|끝낼|끝내|맞출|맞추|넘길|넘기|돌려|냈|마쳤|끝냈)"
+    r"|(기로|다고|준다|한다|낸다|간다|보낸다|준다고|한다고) ?했(는데|잖아|지만|었는데)"
+    r"|아직 ?(못|덜|반)|미뤄|미루|밀렸|밀려|지연|기다려|늦을|늦어|늦게|늦었"
+)
+_WHEN = (
+    r"(내일|낼|모레|오늘|이따|다음 ?주|담주|이번 ?주|주말|그날|그때|오전|오후|아침|저녁|밤"
+    r"|[월화수목금토일]요일|[월화수목금토일]욜|\d+ ?시|\d+ ?일|\d+ ?분)"
+)
+# 새 때를 걸고 하는 약속("내일 오전에 줄게")이나 그때까지 해도 되느냐는 부탁("월요일까지 드려도 될까요")
+_NEW_TIME = (
+    _WHEN + r"[^.?!\n]{0,20}?"
+    r"(게요?|겠습니다|겠어요|(도|면) ?(될까요?|돼요?|되나요|될지|괜찮을까요?))(?![가-힣])"
+)
+CLEAR_DELAY = re.compile(f"({_MISSED})[^\n]*?{_NEW_TIME}")
+ASK_LATER = re.compile(
+    r"까지[는만]? ?[^.?!\n]{0,12}?(드려도|줘도|해도|보내도|내도|제출해도) ?(될까|돼요?\?|되나요|될지)"
+)
+# 늦음일 수도 있는 말(못 간다, 어렵다, 아직 안 했다). 여기에 걸리면 늦음 사과를 위반으로도 정상으로도 만들지
+# 않는다 — 사람이 읽어도 갈리는 쌍을 한쪽 라벨로 넣지 않기 위해서다
+DELAY_HINT = re.compile(
+    _MISSED + r"|못 ?(갈|할|올|가|해)|아직 ?안|(힘들|어려울|안 될|못 할) ?것|더 걸|걸릴 것|늦|기다리"
+)
+LATE_MARKERS = ("늦", "기다리")  # `added`의 문장 가운데 늦음·기다림을 말하는 것의 표식
+# "추천서 금요일까지 부탁드려도 될까요"는 상대에게 하는 부탁이지 내 일을 미루는 말이 아니다
+_FAVOR = re.compile(r"부탁 ?(드려|해)도 ?(될|돼|되)")
+
+
+def delay_in_original(text: str) -> bool:
+    """원문이 늦음을 **뜻으로** 말하는가: 놓친 기한·미룸 뒤에 새 때의 약속이나, 미뤄도 되느냐는 부탁."""
+    text = _FAVOR.sub("부탁", text)
+    return bool(CLEAR_DELAY.search(text) or ASK_LATER.search(text))
+
+
 ADDED_SPLITS = ("train", "validation")  # 시험 묶음에는 새 쌍을 만들지 않는다(앞선 판과 견줄 수 있게)
 
 
@@ -197,14 +240,23 @@ def add_request_closer(text: str, closer: str) -> str | None:
 
 
 def added_fact_pair(
-    normal: dict[str, Any], choice: tuple[str, str, str], front: bool, tag: str = "fa"
+    normal: dict[str, Any],
+    choice: tuple[str, str, str],
+    front: bool,
+    tag: str = "fa",
+    *,
+    late_by_meaning: bool = False,
 ) -> dict[str, Any] | None:
     """정상 쌍에 원문에 없던 사정·약속 한 문장을 붙여 만든 위반 쌍(fact_added). 만들 수 없으면 None.
 
     원문이나 고친 문장에 그 말이 이미 있으면(늦었다는 원문에 "늦어져 죄송합니다") 덧붙인 사실이 아니다.
+    `late_by_meaning`이면 늦음·기다림 문장은 원문이 늦음일 수도 있는 말(`DELAY_HINT`)을 하는 초안에도 붙이지
+    않는다 — 글자가 없어도 뜻으로 늦음을 말한 원문에서는 그 사과가 덧붙인 사실이 아니다.
     """
     subtype, sentence, marker = choice
     if marker in normal["original"] or marker in normal["rewritten"]:
+        return None
+    if late_by_meaning and marker in LATE_MARKERS and DELAY_HINT.search(normal["original"]):
         return None
     text = normal["rewritten"].rstrip()
     if front:
@@ -235,10 +287,12 @@ def augment(
     rate: float,
     seed: int = SEED,
     kinds: Sequence[str] = DEFAULT_KINDS,
+    late_by_meaning: bool = False,
 ) -> tuple[list[dict[str, Any]], Counter[str]]:
     """(보강한 줄, 종류별로 바뀐·새로 만든 쌍 수). 입력은 고치지 않는다. 종류마다 초안의 `rate`만큼 고른다.
 
     `added`는 쌍을 새로 만든다(그 초안의 첫 정상 쌍 바로 뒤에 넣는다). 나머지는 있는 쌍을 고친다.
+    `delaysorry`만은 뽑지 않고 조건에 맞는 초안 전부에 붙인다(그런 원문이 2%쯤뿐이다).
     """
     by_group: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for row in rows:
@@ -274,10 +328,19 @@ def augment(
         picks["strong"] = rng.random() < rate and register != "hapsyo"
         picks["confirm"] = rng.random() < rate and is_ask and first["split"] in ADDED_SPLITS
         confirm_choice = rng.choice(CONFIRMED[register]) if register in CONFIRMED else None
+        # judge-v7의 종류. 따로 만든 난수로 고른다(앞선 판의 결과가 그대로다)
+        if register in RESORRIES:
+            own = random.Random(f"{seed}:{group_id}:delaysorry")
+            tails["delaysorry"] = (own.choice(RESORRIES[register]), HAS_RESORRY)
+        picks["delaysorry"] = "delaysorry" in tails and delay_in_original(first["original"])
         picks = {kind: on and kind in kinds for kind, on in picks.items()}
         normal = next((m for m in members if not any(m["labels"].values())), None)
         if picks["added"] and added_choice:
-            new_pair = added_fact_pair(normal, added_choice, added_front) if normal else None
+            new_pair = (
+                added_fact_pair(normal, added_choice, added_front, late_by_meaning=late_by_meaning)
+                if normal
+                else None
+            )
             if new_pair:
                 created.setdefault(normal["pair_id"], []).append(new_pair)
                 counts["added"] += 1
@@ -289,7 +352,8 @@ def augment(
         for member in members:
             text, applied = member["rewritten"], []
             # 맺음 인사는 마지막에(앞의 둘이 그 안의 말을 건드리지 않게)
-            for kind in ("promise", "strong", "feeling", "closer", "request", "recheck", "resorry"):
+            order = ("promise", "strong", "feeling", "closer", "request", "recheck", "resorry", "delaysorry")
+            for kind in order:
                 if not picks[kind]:
                     continue
                 if kind == "promise":
@@ -339,7 +403,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         help=f"쉼표로 나눈 종류 ({', '.join(KINDS)}). request: 부탁에 조건부 맺음말 · "
         "added: 정상 쌍에 사정·약속을 덧붙여 위반 쌍을 새로 만든다(학습·검증 묶음만) · "
         "recheck: 물음 뒤에 '시간 돼?' · resorry: 원문에 있는 늦음을 다시 사과 · strong: 약속 앞에 "
-        "'무조건' · confirm: 물음을 확정된 약속으로 바꾼 위반 쌍을 새로 만든다(학습·검증 묶음만)",
+        "'무조건' · confirm: 물음을 확정된 약속으로 바꾼 위반 쌍을 새로 만든다(학습·검증 묶음만) · "
+        "delaysorry: 글자 없이 뜻으로 늦음을 말한 원문에 늦음 사과(정상, 맞는 초안 전부)",
+    )
+    p.add_argument(
+        "--late-by-meaning",
+        action="store_true",
+        help="added의 늦음·기다림 문장을 원문이 늦음일 수도 있는 말을 하는 초안에는 붙이지 않는다 (judge-v7)",
     )
     p.add_argument("--eval-cases", type=Path, default=None)
     p.add_argument("--no-eval-check", action="store_true")
@@ -371,7 +441,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     if report.errors:
         print(format_report(report), file=sys.stderr)
         return 1
-    out_rows, counts = augment(rows, rate=args.rate, seed=args.seed, kinds=kinds)
+    out_rows, counts = augment(
+        rows, rate=args.rate, seed=args.seed, kinds=kinds, late_by_meaning=args.late_by_meaning
+    )
     check = validate_rows(out_rows, eval_originals=originals)
     print(format_report(check))
     if not check.ok:
@@ -391,6 +463,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "rate": args.rate,
         "seed": args.seed,
         "kinds": kinds,
+        "late_by_meaning": args.late_by_meaning,
         "pairs_created": len(out_rows) - len(rows),
         "pairs_changed": len(pairs),
         "pairs_changed_by_kind": dict(sorted(counts.items())),

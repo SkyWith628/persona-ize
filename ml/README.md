@@ -43,12 +43,13 @@ ml/
   data_report.py                   생성 결과 점검: 서로 닮은 초안, 토큰 길이 분포 (모델 호출 없음)
   merge_data.py                    따로 만든 파일에서 묶음을 골라 하나로 합치고 다시 검사 (호스트에서, 모델 호출 없음)
   augment_address.py               고친 문장에 이름이 든 호칭을 규칙으로 붙이는 보강 (호스트에서, 모델 호출 없음)
-  augment_politeness.py            고친 문장에 맺음 인사·강조 부사를 붙이고(v4), 조건부 맺음말과 '덧붙은 사정' 위반 쌍을 만드는(v5), 새 출력의 오탐 꼴을 넣는(v6) 보강 (호스트에서)
+  augment_politeness.py            고친 문장에 맺음 인사·강조 부사를 붙이고(v4), 조건부 맺음말과 '덧붙은 사정' 위반 쌍을 만드는(v5), 새 출력의 오탐 꼴을 넣는(v6), 늦음을 뜻으로 가르는(v7 — `--late-by-meaning`, `delaysorry`) 보강 (호스트에서)
   score_pairs.py                   저장된 판정 모델로 정답 없는 쌍(실제 첨삭 출력)을 채점, 사람 판정과 대조
   export_judge.py                  학습한 모델 하나를 서비스가 읽는 폴더(models/judge)로 내보낸다 — 문턱을 judge.json에 적는다
   run_experiments.py               비교 실험을 차례로: 실험마다 학습 → 평가 → 실제 출력 채점 (끝난 것은 건너뜀)
   collect_results.py               비교 실험의 결과를 표로 (results.csv · summary.csv · summary.md, 호스트에서)
   plot_results.py                  비교 실험의 그림 (발표용 PNG, 컨테이너에서)
+  colab/train_judge_a100.ipynb     코랩 A100에서 중간 과제 → 판정 모델 → 평가 → 내보내기 (학습 자료는 드라이브에서)
   configs/                         학습 설정
   artifacts/                       모델 파일, 학습 기록 (git이 무시)
 ```

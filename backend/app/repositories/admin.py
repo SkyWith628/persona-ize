@@ -97,6 +97,40 @@ _FALLBACK_REASONS = text(
     """
 )
 
+# 판정 모델(JUDGE_MODE=enforce) 때문에 다시 만든 요청. 열을 늘리지 않고 저장된 결과에서 가른다:
+# 판정 방식은 validator_version의 '+enforce:' 꼬리, 다시 만든 것은 1차 시도의 위반이 meaning_changed이고
+# 시도가 둘 이상인 것. 2차를 쓰지 못해 1차를 경고와 함께 추천한 것(kept_first)은 추천인데 마지막 시도가
+# 실패로 적힌 것이다. 토큰은 그 요청의 1차+2차 합계다(시도별로 나눠 저장하지 않는다).
+# 위반의 check만 읽는다 — detail·rewritten_text(문장)는 읽지 않는다.
+_JUDGE = text(
+    """
+    SELECT count(*) FILTER (WHERE t.enforced) AS enforced,
+           count(*) FILTER (WHERE t.regen) AS regenerated,
+           count(*) FILTER (WHERE t.regen AND t.status = 'recommended' AND t.last_passed = 'false')
+               AS kept_first,
+           coalesce(sum(t.tok_in) FILTER (WHERE t.regen), 0) AS input,
+           coalesce(sum(t.tok_out) FILTER (WHERE t.regen), 0) AS output
+    FROM (
+        SELECT rr.status AS status,
+               coalesce(res.payload->>'validator_version', '') LIKE :enforce_mark AS enforced,
+               CASE WHEN jsonb_typeof(res.payload->'attempt_log') = 'array'
+                    THEN jsonb_array_length(res.payload->'attempt_log') >= 2
+                         AND coalesce(res.payload->'attempt_log'->0->'violations'
+                                      @> CAST(:judge_violation AS jsonb), false)
+                    ELSE false END AS regen,
+               res.payload->'attempt_log'->-1->>'passed' AS last_passed,
+               CASE WHEN jsonb_typeof(res.token_usage->'input_tokens') = 'number'
+                    THEN (res.token_usage->>'input_tokens')::numeric ELSE 0 END AS tok_in,
+               CASE WHEN jsonb_typeof(res.token_usage->'output_tokens') = 'number'
+                    THEN (res.token_usage->>'output_tokens')::numeric ELSE 0 END AS tok_out
+        FROM rewrite_requests rr
+        JOIN rewrite_results res ON res.request_id = rr.id
+        WHERE rr.created_at >= :start AND rr.created_at < :end
+    ) AS t
+    """
+)
+_JUDGE_PARAMS = {"enforce_mark": "%+enforce:%", "judge_violation": '[{"check": "meaning_changed"}]'}
+
 _FEEDBACK = text(
     """
     SELECT count(*) AS total,
@@ -258,6 +292,12 @@ class OverviewRaw:
     graph_pending: int
     graph_jobs: dict[str, int]
     graph_held: int = 0
+    # 판정 모델(enforce) — `_JUDGE`
+    judge_enforced: int = 0
+    judge_regenerated: int = 0
+    judge_kept_first: int = 0
+    judge_regen_input_tokens: int = 0
+    judge_regen_output_tokens: int = 0
 
 
 @dataclass(frozen=True)
@@ -353,6 +393,7 @@ class AdminRepo:
             groups = (await s.execute(_REWRITE_GROUPS, {**span, "offset": offset_hours})).all()
             latency = (await s.execute(_LATENCY, span)).one()
             reasons = (await s.execute(_FALLBACK_REASONS, span)).all()
+            judge = (await s.execute(_JUDGE, {**span, **_JUDGE_PARAMS})).one()
             feedback = (await s.execute(_FEEDBACK, span)).one()
             feedback_reasons = (await s.execute(_FEEDBACK_REASONS, span)).all()
             tokens = (await s.execute(_TOKENS, days)).one()
@@ -392,6 +433,11 @@ class AdminRepo:
             graph_pending=int(graph_messages.pending),
             graph_held=int(graph_messages.held),
             graph_jobs={str(j.status): int(j.n) for j in graph_jobs},
+            judge_enforced=int(judge.enforced),
+            judge_regenerated=int(judge.regenerated),
+            judge_kept_first=int(judge.kept_first),
+            judge_regen_input_tokens=int(judge.input),
+            judge_regen_output_tokens=int(judge.output),
         )
 
     async def list_users(self, limit: int, offset: int) -> tuple[int, list[UserLine]]:
