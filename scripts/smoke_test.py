@@ -13,6 +13,7 @@
 → 그래프 수집 상태 → 계정 삭제 → 삭제 뒤 세션 무효. 단계마다 OK/실패를 찍고, 하나라도 실패하면 종료 코드 1.
 
 만든 계정은 끝에서 지운다(중간에 실패해도 지우려고 시도한다). 내용은 전부 합성 문장이다.
+승인제 서버(`/v1/auth/providers`의 requires_approval)에서는 계정을 만들지 않고 헬스·화면·가입 설정만 본다.
 
 비용: 서버가 실제 모델(LLM_PROVIDER=anthropic)이면 첨삭 2회와 그래프 수집 3건(메시지당 haiku 호출)이 실제로
 나간다. 줄이려면 --no-import(B 첨삭 한 번만), --skip-model(모델 호출 없음), --health-only(헬스·화면만).
@@ -240,6 +241,10 @@ class Smoke:
         self.password = secrets.token_urlsafe(18)
         self.registered = False
         self.deleted = False
+        # 승인제 서버(AUTH_SIGNUP_REQUIRES_APPROVAL=true): 가입하면 세션 없이 승인 대기 계정만 생기고
+        # 스스로 지울 수도 없다 — 계정을 만드는 단계는 건너뛴다.
+        self.approval_required = False
+        self.pending_account = False
         self.failures = 0
         self.warnings = 0
         self.passed = 0
@@ -324,13 +329,25 @@ class Smoke:
         if data.get("invite_required") and not self.args.invite_code:
             raise StepError("초대 코드가 필요한 서버입니다. --invite-code 를 주세요.")
         keys = ("allow_register", "invite_required", "require_consent", "app_env")
-        return " ".join(f"{k}={data[k]}" for k in keys if k in data)
+        text = " ".join(f"{k}={data[k]}" for k in keys if k in data)
+        providers = self.client.request("GET", "/v1/auth/providers")
+        if providers.status == 200:
+            info = providers.json()
+            if isinstance(info, dict) and info.get("requires_approval"):
+                self.approval_required = True
+                text += " requires_approval=True"
+        return text
 
     def register(self) -> str:
         body: dict[str, Any] = {"username": self.username, "password": self.password, "consent": True}
         if self.args.invite_code:
             body["invite_code"] = self.args.invite_code
         res = self.client.request("POST", "/v1/auth/register", body)
+        if res.status == 202:
+            # 설정을 못 읽었는데 승인제였다 — 세션이 없어 뒤 단계를 못 가고, 대기 계정은 관리자가 지운다.
+            self.pending_account = True
+            self.warn("가입", f"승인 대기 계정 {self.username}이 남았습니다 — /admin 회원 관리에서 지우세요")
+            return f"승인 대기(202) — 계정이 필요한 단계를 건너뜁니다 ({self.username})"
         data = self.expect(res, 201)
         self.registered = True
         self.client.csrf = data["csrf_token"]
@@ -495,7 +512,10 @@ class Smoke:
         args = self.args
         if not self.run("가입 설정 /v1/auth/config", self.auth_config):
             return
-        if not self.run("가입", self.register):
+        if self.approval_required:
+            print("       승인제 서버(requires_approval) — 가입·첨삭·계정 삭제 단계를 건너뜁니다.")
+            return
+        if not self.run("가입", self.register) or self.pending_account:
             return
         self.run("내 정보", self.me)
         self.run("CSRF 검사", self.csrf_enforced)
