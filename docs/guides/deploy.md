@@ -837,7 +837,7 @@ curl -s -o /dev/null -w '%{http_code}\n' -X POST "$BASE/v1/auth/logout" -H "Auth
 | 헤더 인증 거부 | `curl -s -o /dev/null -w '%{http_code}\n' -H 'X-User-Id: demo' "$BASE/v1/contacts"` | 401 |
 | 마이그레이션 | 16.8의 세 줄 | `0012`, 6, 두 표 있음 |
 | 스모크(전체 흐름) | 6단계의 `deploy.sh` 출력 | "스모크 통과 — …" — 승인제를 켜기 **전**에 통과한 것 |
-| 스모크(지금 상태) | `python3 scripts/smoke_test.py --base-url "$BASE" --health-only` | 통과. 승인제가 켜진 뒤에는 `--health-only`만 통과한다(전체를 돌리면 "가입"에서 실패하고 `smoke-…` 계정이 승인 대기로 남는다) |
+| 스모크(지금 상태) | `python3 scripts/smoke_test.py --base-url "$BASE" --health-only` | 통과. 승인제가 켜진 뒤에는 전체를 돌려도 계정을 만들지 않고 헬스·화면·가입 설정만 본다(2026-12-04부터) |
 | 승인 흐름 | 16.8의 화면 또는 ①~⑥ | 가입 202 `pending` → 로그인 403 `account_pending` → 승인 → 로그인 200 |
 | 관리자 | 브라우저 `$BASE/admin` → 회원 관리 | 관리자 한 명(`ADMIN_USERNAMES`의 그 아이디), 승인 대기 0, 시험 계정(`approval-check`·`smoke-…`) 없음 |
 | 백업 | (서버) `scripts/ops/backup.sh && scripts/ops/backup.sh --list` | 새 덤프 하나 |
@@ -916,9 +916,8 @@ persona-ize-prod_neo4j-data` — ⚠ 새 스택의 데이터가 사라진다). �
   번호 다음으로 다시 매긴다(`down_revision`도). 번호가 겹친 브랜치는 운영 DB에 닿기 전에 고친다.
 - **배포는 main(태그)에서만 한다.** 브랜치 빌드를 운영 서버에 올리지 않는다 — 시험은 14장의 로컬 구성이나 따로 띄운 서버에서.
 - **코드는 git으로만 올린다**(rsync 금지). 서버에서 `git status`가 깨끗하고 `.deploy/history.log`에 커밋이 남아야 한다.
-- 이 서버의 다음 업데이트: 승인제가 켜져 있는 동안 `scripts/ops/deploy.sh`의 스모크는 실패로 끝나고, 돌릴 때마다
-  `smoke-…` 계정이 승인 대기로 하나씩 남는다(16.7). 스모크 테스트가 승인제를 알기 전까지는 `scripts/ops/deploy.sh --no-smoke`
-  (태그 배포면 `git fetch --tags && git checkout <태그>` 뒤 `--no-pull --no-smoke`) 다음에 16.8의 `--health-only` 스모크와
-  16.9의 표를 본다. 실수로 돌렸으면 `/admin`의 회원 관리에서 `smoke-…` 계정을 지운다.
-- 남은 일(이 절의 범위 밖): 스모크 테스트가 승인제를 알게 하기, 아이폰 앱이 가입 때 `consent`를 보내게 하기(그 뒤
+- 이 서버의 다음 업데이트: 2026-12-04부터 스모크 테스트가 승인제를 안다 — `/v1/auth/providers`의 `requires_approval`이
+  참이면 계정을 만들지 않고 헬스·화면·가입 설정만 보고 통과한다(가입이 202로 돌아와도 실패가 아니라 주의로 남기고 멈춘다).
+  그래서 `scripts/ops/deploy.sh`를 그대로 돌리면 된다. 그 전에 남은 `smoke-…` 승인 대기 계정은 `/admin`의 회원 관리에서 지운다.
+- 남은 일(이 절의 범위 밖): 아이폰 앱이 가입 때 `consent`를 보내게 하기(그 뒤
   `REQUIRE_CONSENT=true`). 앱이 가입 응답 202(승인 대기)를 안내로 보여 주는 것은 PR #12에서 끝났다.
