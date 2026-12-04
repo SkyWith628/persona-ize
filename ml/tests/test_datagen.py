@@ -433,7 +433,7 @@ def test_repo_eval_cases_are_readable():
     if not paths.DEFAULT_EVAL_CASES.is_file():
         pytest.skip("컨테이너에서는 evals/가 안 보인다")
     originals = paths.load_eval_originals(paths.DEFAULT_EVAL_CASES)
-    assert len(originals) == 20 and all(o.strip() for o in originals)
+    assert len(originals) == 60 and all(o.strip() for o in originals)
 
 
 # ---------------------------------------------------------------- 검사기가 잡는 것

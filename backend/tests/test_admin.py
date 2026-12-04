@@ -362,11 +362,12 @@ async def _add_rewrite(
     latency_ms: int = 100,
     checks: list[str] | None = None,
     token_usage: dict[str, int] | None = None,
+    payload_patch: dict[str, Any] | None = None,
 ) -> UUID:
     """rewrite_requests + rewrite_results 한 쌍을 직접 넣는다 (저장소의 save와 같은 열)."""
     request_id = uuid4()
     usage = token_usage if token_usage is not None else {"input_tokens": 0, "output_tokens": 0}
-    payload = _payload(status, checks or [], latency_ms, usage)
+    payload = {**_payload(status, checks or [], latency_ms, usage), **(payload_patch or {})}
     await conn.execute(
         """
         INSERT INTO rewrite_requests
@@ -1187,6 +1188,15 @@ def test_isolated_window_gives_exact_numbers(pg_url: str) -> None:
     }
     assert empty["latency_ms"] == {"p50": None, "p95": None}
     assert empty["fallback_reasons"] == []
+    assert empty["judge"] == {
+        "enforced": 0,
+        "regenerated": 0,
+        "regeneration_rate": None,
+        "kept_first": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "estimated_cost_usd": 0.0,
+    }
     assert empty["feedback"] == {
         "total": 0,
         "accepted": 0,
@@ -1302,6 +1312,90 @@ def test_isolated_window_gives_exact_numbers(pg_url: str) -> None:
     text = json.dumps([out, one], ensure_ascii=False)
     assert all(secret not in text for secret in SECRETS.values())
     assert registered not in text and stub not in text
+
+
+def test_overview_counts_judge_regenerations(pg_url: str) -> None:
+    """판정 모델(enforce)에 걸려 다시 만든 요청 수·첫 결과 유지 수·그 요청의 토큰을 저장된 결과에서 가른다."""
+    pytest.importorskip("sqlalchemy")
+    from app.db.session import create_engine, create_session_factory
+    from app.repositories.admin import AdminRepo
+
+    def at(hour: int) -> datetime:
+        return datetime(2002, 5, 3, hour, tzinfo=UTC)
+
+    owner = f"adm-judge-{uuid4().hex[:8]}"
+    settings = _settings(cost_rewrite_input_per_mtok=5.0, cost_rewrite_output_per_mtok=25.0)
+    admin = AdminIdentity(user_id=str(uuid4()), username="boss")
+    enforce = {"validator_version": "rules-x+enforce:judge-v5"}
+
+    def log(*attempts: tuple[bool, list[str]]) -> list[dict[str, Any]]:
+        return [
+            AttemptRecord(
+                attempt=i,
+                passed=passed,
+                violations=[Violation(check=c, detail=f"{SECRETS['violation']} 판정") for c in checks],  # type: ignore[arg-type]
+                rewritten_text=f"{SECRETS['attempt']} 시도",
+            ).model_dump(mode="json")
+            for i, (passed, checks) in enumerate(attempts, start=1)
+        ]
+
+    ok: tuple[bool, list[str]] = (True, [])
+    judge: tuple[bool, list[str]] = (False, ["meaning_changed"])
+    rule: tuple[bool, list[str]] = (False, ["fact_added"])
+    small = {"i": 7, "o": 7}
+    # (결과에 덮어쓸 값, 토큰) — 상태는 모두 추천
+    cases: list[tuple[dict[str, Any], dict[str, int]]] = [
+        # 다시 만들어 2차가 통과
+        ({**enforce, "attempt_log": log(judge, ok)}, {"i": 1000, "o": 100}),
+        # 다시 만들었지만 2차도 걸려 첫 결과를 추천
+        ({**enforce, "attempt_log": log(judge, judge)}, {"i": 2000, "o": 200}),
+        # 1차는 규칙 실패, 2차만 판정 모델에 걸림 → 판정 모델이 다시 만들게 한 것이 아니다
+        ({**enforce, "attempt_log": log(rule, judge)}, small),
+        # enforce였지만 걸리지 않음
+        ({**enforce, "attempt_log": log(ok)}, small),
+        # 판정 모델 없이 규칙 실패로 다시 만든 것, warn 방식
+        ({"attempt_log": log(rule, ok)}, small),
+        ({"validator_version": "rules-x+warn:judge-v5"}, small),
+        # 저장 모양이 깨진 옛 결과도 집계를 막지 않는다
+        ({"attempt_log": "broken", "validator_version": None}, small),
+    ]
+
+    async def _go():  # noqa: ANN202
+        engine = create_engine(pg_url)
+        service = AdminService(settings, AdminRepo(create_session_factory(engine)), graph_store=None)
+        conn = await _connect(pg_url)
+        try:
+            contact = await _add_contact(conn, owner, "friend", at(0))
+            for hour, (patch, tok) in enumerate(cases, start=1):
+                await _add_rewrite(
+                    conn,
+                    user_id=owner,
+                    contact_id=contact,
+                    at=at(hour),
+                    token_usage={"input_tokens": tok["i"], "output_tokens": tok["o"]},
+                    payload_patch=patch,
+                )
+            return await service.overview(admin, 1, now=at(12))
+        finally:
+            try:
+                await conn.execute("DELETE FROM contacts WHERE user_id = $1", owner)
+                await conn.execute("DELETE FROM admin_access_log WHERE admin_user_id = $1", admin.user_id)
+            finally:
+                await conn.close()
+                await engine.dispose()
+
+    out = _run(_go()).model_dump(mode="json", by_alias=True)
+    assert out["rewrites"]["total"] == len(cases)
+    assert out["judge"] == {
+        "enforced": 4,
+        "regenerated": 2,
+        "regeneration_rate": 0.5,
+        "kept_first": 1,
+        "input_tokens": 3000,
+        "output_tokens": 300,
+        "estimated_cost_usd": 0.0225,
+    }
+    assert all(secret not in json.dumps(out, ensure_ascii=False) for secret in SECRETS.values())
 
 
 def test_build_overview_keeps_unexpected_codes_countable() -> None:
