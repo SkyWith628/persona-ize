@@ -128,13 +128,6 @@ class EmailInUseError(VersionConflictError):
     code = "email_in_use"
 
 
-class OAuthStateError(DomainError):
-    """소셜 로그인 state가 없거나 맞지 않거나 이미 썼다."""
-
-    status_code = 400
-    code = "oauth_failed"
-
-
 class LastAdminError(VersionConflictError):
     """이 일을 하면 **활성 관리자**가 0명이 된다 (권한 내리기·정지·삭제, 본인 탈퇴 포함).
 

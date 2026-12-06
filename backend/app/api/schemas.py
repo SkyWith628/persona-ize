@@ -223,11 +223,6 @@ class UsageOut(BaseModel):
     token_limit: int
 
 
-class ErrorOut(BaseModel):
-    code: str
-    message: str
-
-
 class ConversationCreate(StoredBody):
     contact_id: UUID
     title: str | None = Field(None, max_length=200)

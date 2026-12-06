@@ -12,7 +12,6 @@ from __future__ import annotations
 
 import os
 import random
-from collections.abc import MutableMapping
 from pathlib import Path
 from typing import Any
 
@@ -64,13 +63,6 @@ def uses_token_type_ids(config: Any) -> bool:
     쓰는 법: `tokenizer(..., return_token_type_ids=uses_token_type_ids(config))`
     """
     return (getattr(config, "type_vocab_size", 0) or 0) >= 2
-
-
-def drop_token_type_ids(encoding: MutableMapping[str, Any], config: Any) -> MutableMapping[str, Any]:
-    """모델이 문장 번호를 받지 않으면 토크나이저 결과에서 그 값을 뺀다(받은 것을 고쳐 돌려준다)."""
-    if not uses_token_type_ids(config):
-        encoding.pop("token_type_ids", None)
-    return encoding
 
 
 # ---------------------------------------------------------------- 함정 2: GPU 메모리 상한

@@ -236,7 +236,7 @@ enc = tokenizer(a, b, return_token_type_ids=uses_token_type_ids(model.config), .
 
 1. **문장 번호(`token_type_ids`).** RoBERTa는 번호를 0 하나만 알아서(`type_vocab_size=1`) 토크나이저가 준
    값을 그대로 넘기면 GPU에서 `device-side assert`로 멈춥니다. ModernBERT(A.X Encoder)와 KF-DeBERTa도
-   넘기지 않습니다. → `uses_token_type_ids(config)` / `drop_token_type_ids(enc, config)`
+   넘기지 않습니다. → `uses_token_type_ids(config)`
 2. **GPU 메모리 상한.** Windows에서는 전용 메모리가 넘쳐도 오류 없이 공유 메모리로 넘어가 수십 배
    느려집니다. → `cap_gpu_memory()`가 (비어 있는 양 − 0.5GB)로 상한을 걸어 넘치면 바로 메모리 부족 오류가
    나게 합니다.
