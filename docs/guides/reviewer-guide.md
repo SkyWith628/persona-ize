@@ -19,7 +19,7 @@
 ## 1. 띄우기 (명령 셋)
 
 ```bash
-git clone <저장소 주소> persona-ize     # (제출 전에 채움)
+git clone https://github.com/SkyWith628/persona-ize.git persona-ize
 cd persona-ize
 cp .env.example .env                    # Windows PowerShell: Copy-Item .env.example .env
 docker compose up -d --build            # 첫 빌드 4~6분. 데이터베이스 준비(마이그레이션)까지 자동
