@@ -8,7 +8,7 @@
 - 사용량: 모델을 부르기 전에 한도 확인 → 요청 수 예약 → "진행 중" 등록을 **한 번에 하나씩** 한다
   (`_admit`, 프로세스 안 잠금). 토큰은 호출이 끝나야 기록되므로, 그 사이에 들어온 요청은
   "기록된 토큰 + 진행 중 요청 수 × 요청당 추정"으로 본다 — 동시에 수십 건을 보내 한도를 몇 배씩
-  넘기지 못하게 (2026-11-11 검토). 서버 프로세스가 여럿이면 프로세스 사이의 경합은 남는다.
+  넘기지 못하게. 서버 프로세스가 여럿이면 프로세스 사이의 경합은 남는다.
 - 모델 호출이 실패·시간 초과로 끝나도 보낸 프롬프트만큼의 추정 입력 토큰을 사용량에 더한다
   (`token_usage.estimated_input_tokens` — 워크플로가 채운다).
 - 말투 프로필(graph-redesign 5.2·5.3, 둘 다 기본은 꺼짐): 내가 이 상대에게 보낸 메시지에서 규칙으로
@@ -346,7 +346,7 @@ class RewriteService:
         if not idempotency_key:
             return await self._rewrite(inp, None)
         # 같은 키의 요청이 겹치면(두 번 눌림, 재시도) 한 번에 하나씩 처리한다: 뒤 요청은 앞 요청이 저장한
-        # 결과를 돌려받는다. 예전에는 둘 다 모델을 부르고 한쪽이 유일 제약에 걸려 409였다.
+        # 결과를 돌려받는다. 그러지 않으면 둘 다 모델을 부르고 한쪽이 유일 제약에 걸려 409가 난다.
         async with self._locks.hold(("idempotency", inp.user_id, idempotency_key)):
             return await self._rewrite(inp, idempotency_key)
 
@@ -460,7 +460,7 @@ class RewriteService:
         rec = await self._rewrites.get(user_id, request_id)
         if rec.result.evidence_ids and not rec.result.evidence_refs:
             # 출처 참조를 남기기 전에 만든 결과다. 원문이 지워진 것(missing)과 구분해 알린다 —
-            # 예전에는 근거 수만큼 missing으로 세어 '대화를 지웠다'는 뜻으로 읽혔다.
+            # 근거 수만큼 missing으로 세면 '대화를 지웠다'는 뜻으로 읽힌다.
             return Evidence(refs_recorded=False)
         refs = {eid: rec.result.evidence_refs.get(eid, []) for eid in rec.result.evidence_ids}
         wanted = sorted({ref for ids in refs.values() for ref in ids})

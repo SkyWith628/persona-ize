@@ -30,7 +30,7 @@ AUTH_LIMITED: frozenset[tuple[str, str]] = frozenset(
         ("POST", "/v1/auth/token"),
         ("POST", "/v1/auth/password"),
         ("DELETE", "/v1/auth/me"),
-        # 이메일 가입(scrypt)과 소셜 로그인(진행 중 로그인 보관·제공자 호출·계정 생성) — 2026-11-16
+        # 이메일 가입(scrypt)과 소셜 로그인(진행 중 로그인 보관·제공자 호출·계정 생성)
         ("POST", "/v1/auth/signup"),
         ("GET", "/v1/auth/oauth/google/start"),
         ("POST", "/v1/auth/oauth/google/start"),

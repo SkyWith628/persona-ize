@@ -30,7 +30,7 @@
 | 5 조건 A/B/C/D | `backend/app/ai/retrieval/vector.py` | `VectorStyleRetriever.retrieve` 73–103 | C: 같은 상대에게 내가 쓴 발화 묶음을 벡터 검색(pgvector) |
 | 5 조건 A/B/C/D | `backend/app/graph/retriever.py` | `GraphContextRetriever.retrieve` 126–203 | D: 지식 그래프에서 상대와 이어진 사건을 찾아 시점·무효화를 거른다 |
 | 5 조건 A/B/C/D | `backend/app/ai/retrieval/composite.py` | `CompositeRetriever.retrieve` 27–54 | D = C의 문체 예시 + 그래프의 사실 맥락 |
-| 5 조건 A/B/C/D | `backend/app/graph/ingest.py` | `GraphIngestService.ingest_user` 272–296 | 가져온 대화를 사용자별로 시각 순으로 그래프에 넣는다(사용량 상한 적용) |
+| 5 조건 A/B/C/D | `backend/app/graph/ingest.py` | `GraphIngestService.ingest_user` 266–290 | 가져온 대화를 사용자별로 시각 순으로 그래프에 넣는다(사용량 상한 적용) |
 
 ## 내 말투를 데이터에서
 

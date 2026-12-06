@@ -24,7 +24,7 @@ from app.importers.base import ImportFormat, RequestedFormat, has_unstorable_tex
 class StoredBody(BaseModel):
     """저장되는 요청 본문의 공통 검사: NUL·깨진 유니코드가 든 글은 받지 않는다 (422).
 
-    그대로 두면 PostgreSQL이 거부해 500이 났다 — 첨삭이면 모델을 부른 뒤에야 실패했다 (2026-11-11 검토).
+    그대로 두면 PostgreSQL이 거부해 500이 났다 — 첨삭이면 모델을 부른 뒤에야 실패했다.
     """
 
     @model_validator(mode="before")

@@ -23,7 +23,7 @@ def exception_kind(exc: BaseException) -> str:
 
     예외 문구(`str(exc)`)는 쓰지 않는다. DB·그래프·모델 클라이언트의 문구에는 SQL 매개변수나 프롬프트
     조각 — 사용자의 대화 원문 — 이 들어 있을 수 있다. 작업 기록(`import_jobs.error_message`·
-    `graph_error`), 삭제 응답의 `graph_error`, 로그 줄에는 이것만 남긴다 (2026-11-11 검토).
+    `graph_error`), 삭제 응답의 `graph_error`, 로그 줄에는 이것만 남긴다.
     """
     name = type(exc).__name__
     for source in (exc, getattr(exc, "orig", None)):
@@ -68,8 +68,8 @@ _SPEAKER_NAME_TAG = 6  # 긴 이름 끝에 붙이는 지문(16진수) 글자 수
 def fit_speaker_name(name: str) -> str:
     """화자 이름을 열 길이에 맞춘다. 64자까지는 그대로, 넘으면 `앞 57자 + … + 원래 이름의 지문 6자`.
 
-    앞부분만 남기면 앞 64자가 같은 두 화자가 한 사람이 된다(역할 고치기·제외가 둘을 함께 건드린다,
-    2026-11-25) — 지문으로 갈라 두고, 말줄임표로 줄인 이름임을 드러낸다. 같은 이름은 늘 같은 값이
+    앞부분만 남기면 앞 64자가 같은 두 화자가 한 사람이 된다(역할 고치기·제외가 둘을 함께 건드린다)
+    — 지문으로 갈라 두고, 말줄임표로 줄인 이름임을 드러낸다. 같은 이름은 늘 같은 값이
     되고, 이미 맞춘 값을 다시 넣어도 그대로다. 파서(`importers.base.clean`)가 미리보기 전에 부르므로
     미리보기·`speaker_map`·저장된 이름·역할 고치기·`ignored_speaker_roles`가 모두 이 이름을 쓴다.
     """

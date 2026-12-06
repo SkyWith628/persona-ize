@@ -19,7 +19,7 @@ import statistics
 from dataclasses import dataclass
 from pathlib import Path
 
-# style_rubric.md v1 (2026-12-03). v0 열은 LEGACY_RUBRIC_COLUMNS (11/09 시트 두 장이 이 열로 만들어졌다)
+# style_rubric.md v1. v0 열은 LEGACY_RUBRIC_COLUMNS (11/09 시트 두 장이 이 열로 만들어졌다)
 DEFAULT_RUBRIC_COLUMNS = ["관계_적합", "자연스러움", "수정_부담", "사실_의심(Y/N)", "메모"]
 LEGACY_RUBRIC_COLUMNS = ["격식", "친근함", "호칭", "길이", "자연스러움", "사실_의심(Y/N)", "메모"]
 SHEET_FIXED_COLUMNS = ["item_id", "case_id", "relation", "situation", "original_text", "candidate_text"]

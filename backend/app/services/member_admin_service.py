@@ -1,11 +1,11 @@
 """회원관리 (관리자): 목록·검색, 승인·정지·권한, 세션 폐기, 계정 삭제.
 
-`design/iphone-mobile` c001cbb의 `user_admin_service.py`를 main의 관리자 구조에 맞춰 옮겼다 (2026-11-16).
+`design/iphone-mobile` c001cbb의 `user_admin_service.py`를 main의 관리자 구조에 맞춰 옮겼다.
 - 응답에 대화 원문·첨삭 문장은 없다. 회원을 다루는 데 필요한 것만 나간다(아이디·이메일·표시 이름·상태·권한·
   로그인 수단).
 - 정지하면 그 사용자의 세션(쿠키·Bearer)을 모두 폐기한다. 폐기를 놓쳐도 `Session.is_active`가 상태를 본다.
 
-기록 (2026-11-17 보안 검토에서 고침): 새 표를 만들지 않고 main의 `admin_access_log`에 남긴다. 부르는 쪽
+기록: 새 표를 만들지 않고 main의 `admin_access_log`에 남긴다. 부르는 쪽
 (관리자 라우트)이 `log(action, detail)`을 넘긴다.
 - **바꾸기 전에** 한 줄(`member_suspend` 등) — 이 기록에 실패하면 아무것도 바꾸지 않는다(main의 관리자
   서비스와 같은 규칙).

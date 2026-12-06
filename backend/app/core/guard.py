@@ -3,7 +3,7 @@
 `create_app`이 저장소를 만들기 전에 부른다. 개발 모드(기본값)에서는 막지 않는다(아래 추적 경고만 한다).
 거부 사유는 한 번에 전부 보여 준다 — 하나 고치고 다시 띄우기를 반복하지 않게.
 
-비용 상한(2026-11-11 보안 검토): 모델 호출 비용이 끝없이 늘 수 있는 구성도 거부한다.
+비용 상한: 모델 호출 비용이 끝없이 늘 수 있는 구성도 거부한다.
 - 그래프 수집(메시지 1건 = 모델 호출 1번 이상): 그래프가 켜져 있는데(`NEO4J_URI`) 하루 전체 상한이 없고
   (`GRAPH_INGEST_DAILY_GLOBAL_CAP=0`), 사용자당 상한도 없거나 가입자 수를 묶을 장치(초대 코드·가입 닫힘)가
   없다.
@@ -12,7 +12,7 @@
 알고도 그렇게 띄우려면 `ALLOW_UNCAPPED_COSTS=true`(거부 대신 경고). 그래프 쪽은 모델을 부를 자격 증명이
 없으면(수집이 어차피 실패한다) 경고만 한다 — 키를 넣고 다시 띄우는 순간 이 검사에 걸린다.
 
-LangSmith 추적(2026-11-14, LangGraph 도입): `langgraph`를 깔면 `langsmith`가 함께 깔리고, 추적이 켜지면
+LangSmith 추적: `langgraph`를 깔면 `langsmith`가 함께 깔리고, 추적이 켜지면
 프롬프트(사용자의 초안·과거 대화 원문)가 외부 서비스로 나간다. 추적을 켜는 환경변수가 있으면 운영에서는
 시작하지 않고, 개발 모드에서는 띄우되 시작 로그에 경고한다(개발 서버에도 실제 대화가 있을 수 있다 —
 개발 모드에서 하는 일은 이것 하나다). 이 변수들은 `Settings`가 아니라 라이브러리가 `os.environ`에서 직접
@@ -39,7 +39,7 @@ DEV_NEO4J_PASSWORD = "neo4j-dev-only"
 ALLOW_HINT = "알고도 상한 없이 띄우려면 ALLOW_UNCAPPED_COSTS=true."
 
 # LangSmith 추적을 켜는 환경변수 (langsmith 0.14.17 `utils.tracing_is_enabled`·langchain-core 1.8.0
-# `callbacks/manager.py _configure`를 읽고 확인, 2026-11-14). langsmith는 앞의 넷을 이 순서로 찾아 처음 나온
+# `callbacks/manager.py _configure`를 읽고 확인). langsmith는 앞의 넷을 이 순서로 찾아 처음 나온
 # 비지 않은 값이 정확히 "true"일 때 추적을 켠다. 뒤의 둘(LANGCHAIN_TRACING·LANGCHAIN_HANDLER)은 옛(v1) 추적
 # 표시이기도 해서, 추적이 켜지지 않는 값("1"·"True" 등)이면 그래프 실행마다 RuntimeError가 난다.
 TRACING_ENV_VARS = (
@@ -205,7 +205,7 @@ def inspect_production_settings(settings: Settings) -> GuardReport:
         )
     if not settings.admin_username_set:
         # 설정만 보고 하는 판단이다(여기서는 DB를 읽지 않는다). 관리자는 이름 말고 권한(users.role=admin)
-        # 으로도 되므로(2026-11-16) "아무도 못 들어간다"고 단정하지 않는다 — 권한 관리자가 없을 때만 그렇다.
+        # 으로도 되므로 "아무도 못 들어간다"고 단정하지 않는다 — 권한 관리자가 없을 때만 그렇다.
         warnings.append(
             "ADMIN_USERNAMES가 비어 있습니다 — 이름으로 지정된 관리자가 없습니다. "
             "권한(role)이 admin인 계정도 "
@@ -223,7 +223,7 @@ def inspect_production_settings(settings: Settings) -> GuardReport:
     if settings.oauth_provider_names:
         # 경로 없는 `https://도메인`이어야 한다 — 이 값 뒤에 콜백 경로를 붙여 제공자 콘솔에 등록한
         # Redirect URI와 글자까지 맞춘다. 앞머리만 보면 `https://도메인/app`처럼 경로가 붙은 값도
-        # 통과해 제공자가 redirect_uri 불일치로 거절한다 (2026-11-17, PR 7의 검사를 가져옴).
+        # 통과해 제공자가 redirect_uri 불일치로 거절한다 (PR 7의 검사를 가져옴).
         base = settings.public_base_url.strip().rstrip("/")
         if not _SOCIAL_BASE_URL.fullmatch(base):
             errors.append(

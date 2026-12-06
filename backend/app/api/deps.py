@@ -8,7 +8,7 @@
 CSRF를 건너뛰는 것은 **세션을 Bearer 헤더로 찾았을 때뿐**이다 — Bearer 헤더가 있으면 쿠키는 보지 않는다.
 어디서도 요청 본문의 user_id를 신뢰하지 않는다 — 항상 이 의존성에서 받은 값을 쓴다.
 
-회원 상태(2026-11-16): 정지·승인 대기 계정의 세션은 `AuthService.resolve`가 None으로 돌려준다(저장소가 세션과
+회원 상태: 정지·승인 대기 계정의 세션은 `AuthService.resolve`가 None으로 돌려준다(저장소가 세션과
 함께 사용자 상태를 읽고 `Session.is_active`가 본다). 그래서 아래 ①·②의 모든 경로(`current_session`,
 `current_user_id`, 관리자 검사)에서 쿠키·Bearer가 똑같이 401로 끊긴다. 헤더 스텁 사용자는 계정이 없어
 상태도 없다.

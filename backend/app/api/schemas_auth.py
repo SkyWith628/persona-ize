@@ -85,7 +85,7 @@ class AccountFields(BaseModel):
     consented_at: datetime | None = Field(None, description="약관·개인정보 안내에 동의한 시각")
     consent_version: str | None = Field(None, description="동의한 안내의 버전")
     consent_current: bool = Field(False, description="동의한 버전이 지금 버전(CONSENT_VERSION)과 같은가")
-    # 회원관리 (2026-11-16)
+    # 회원관리
     email: str | None = Field(None, description="소문자로 저장된 이메일. 아이디 가입 계정은 null")
     display_name: str | None = None
     role: Literal["user", "admin"] = "user"

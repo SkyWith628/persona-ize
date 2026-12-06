@@ -210,7 +210,7 @@ async def suggest_persona_for_contact(
         me_names = [conv.me_name or DEFAULT_ME_NAME for conv in convs] or [DEFAULT_ME_NAME]
         from_graph = await _graph_signals(state, user_id, center, me_names, working, as_of, texts)
         if confirmed_address is not None:
-            # 내 메시지에서 직접 센 호칭이 있으면 모델이 추출한 호칭으로 덮어쓰지 않는다 (2026-11-23).
+            # 내 메시지에서 직접 센 호칭이 있으면 모델이 추출한 호칭으로 덮어쓰지 않는다.
             from_graph = [s for s in from_graph if s.field != "address_term" or s.value == confirmed_address]
 
     # 뒤에 온 근거가 이긴다. 카드가 물을 때는 말투 프로필의 값을 넣지 않는다 (근거 목록에는 남는다).
@@ -220,7 +220,7 @@ async def suggest_persona_for_contact(
     if asking and settings is not None:
         # 묻는 항목은 겉모습 추정의 값도 넣지 않고 지금 설정(base)으로 둔다. 겉모습 추정은 기간 전체를 한
         # 덩어리로 봐서, 반말에서 합쇼체로 바뀐 상대를 "섞여 있음 → 격식 2"로 읽는다 — 묻는 카드(제안 격식 4)
-        # 옆에 반대쪽 값을 설정으로 내밀게 된다 (2026-11-16 합성 c3 확인). 근거 목록에는 그대로 남는다.
+        # 옆에 반대쪽 값을 설정으로 내밀게 된다. 근거 목록에는 그대로 남는다.
         # 말투 프로필이 겉모습 추정과 **다른 값**을 말한 항목만이다 — 둘이 같은 말을 하는 항목은 그대로 둔다.
         disputed = {s.field for s in from_register if s.field in ASKED_FIELDS}
         settings = settings.model_copy(update={f: getattr(base, f) for f in disputed})
