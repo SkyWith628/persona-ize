@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="900" height="660" viewBox="0 0 900 660" role="img" aria-label="대화를 가져오면 문체 묶음과 지식 그래프에 쌓이고, 첨삭을 요청하면 조건 고르기, 분석, 검색, 프롬프트 조립, 생성, 검증을 거쳐 추천되거나 원문이 유지된다. 새로 더하려는 모델은 수집 전 거르기, 문체 유사도 모델, 조건 선택기, 판정 모델 네 곳에 붙는다.">
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="660" viewBox="0 0 900 660" role="img" aria-label="대화를 가져오면 문체 묶음과 지식 그래프에 쌓이고, 첨삭을 요청하면 조건 고르기, 분석, 검색, 프롬프트 조립, 생성, 검증을 거쳐 추천되거나 원문이 유지된다. 직접 학습한 판정 모델은 검증 뒤에 붙는다.">
           <style>
 text{font-family:"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","Noto Sans CJK KR",sans-serif}
 .pn{fill:#e9edf4}.bx{fill:#fff;stroke:#46536a;stroke-width:1.2}
@@ -39,12 +39,7 @@ text{font-family:"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","Noto Sans
           <text class="s" x="42" y="325">내 말을 묶어 숫자로 바꿈</text>
           <path class="ar" d="M230,313 H290" marker-end="url(#a)"/>
 
-          <path class="ar-new" d="M30,217 H14 V433 H30" marker-end="url(#an)"/>
-          <rect class="bx-new" x="30" y="410" width="200" height="46" rx="4"/>
-          <text class="t" x="42" y="429">수집 전 거르기</text>
-          <text class="s" x="42" y="445">넣을 사실이 있는 메시지인가</text>
-          <path class="ar-new" d="M130,456 V482" marker-end="url(#an)"/>
-          <text class="lb-new" x="138" y="473">있을 때만</text>
+          <path class="ar" d="M30,217 H14 V505 H30" marker-end="url(#a)"/>
 
           <rect class="bx" x="30" y="482" width="200" height="46" rx="4"/>
           <text class="t" x="42" y="501">그래프 수집</text>
@@ -54,10 +49,6 @@ text{font-family:"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","Noto Sans
           <text class="t" x="304" y="309">문체 묶음</text>
           <text class="s" x="304" y="325">조건 C·D가 읽음</text>
 
-          <path class="ar-new" d="M380,362 V336" marker-end="url(#an)"/>
-          <rect class="bx-new" x="290" y="362" width="180" height="46" rx="4"/>
-          <text class="t" x="304" y="381">문체 유사도 모델</text>
-          <text class="s" x="304" y="397">말투가 같은 예시를 고름</text>
 
           <rect class="bx" x="290" y="482" width="180" height="46" rx="14"/>
           <text class="t" x="304" y="501">지식 그래프</text>
@@ -72,10 +63,6 @@ text{font-family:"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","Noto Sans
           <rect class="bx" x="560" y="50" width="200" height="46" rx="4"/>
           <text class="t" x="572" y="69">조건 고르기 (A~D)</text>
           <text class="s" x="572" y="85">지금은 가장 풍부한 것으로</text>
-          <path class="ar-new" d="M786,73 H760" marker-end="url(#an)"/>
-          <rect class="bx-new" x="786" y="52" width="104" height="42" rx="4"/>
-          <text class="t" x="796" y="70">조건 선택기</text>
-          <text class="s" x="796" y="85">맥락이 필요한가</text>
           <path class="ar" d="M660,96 V116" marker-end="url(#a)"/>
 
           <rect class="bx" x="560" y="116" width="200" height="46" rx="4"/>

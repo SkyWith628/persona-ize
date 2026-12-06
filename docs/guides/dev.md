@@ -51,7 +51,7 @@ curl -s -X POST localhost:8000/v1/rewrites -H "X-User-Id: me" -H "Idempotency-Ke
 | `evals/` | 평가·품질 | 사례 CSV, 보존 규칙, 루브릭, 실행 하니스 |
 | `data/synthetic/` | 사용자·시나리오 | 합성 과거 대화 JSON |
 | `graph/` | 지식그래프 | 스키마, 호칭 병합·질의 정답, Graphiti 스파이크 |
-| `docs/` | 전원 | `design/` 설계 · `guides/` 안내서(배포·API·데이터 형식·시연) · `project/` 결정·남은 일·역할 · `images/` 그림 · `floorplan/` 코드 지도 · `archive/` 예전 문서. 목록은 [docs/README.md](../README.md) |
+| `docs/` | 전원 | `design/` 설계 · `guides/` 안내서(배포·API·데이터 형식·시연) · `project/` 결정·남은 일·역할 · `images/` 그림 · `floorplan/` 코드 지도. 목록은 [docs/README.md](../README.md) |
 | `backend/app/web/` | 팀장 | PC 웹 앱(빌드 없는 ES 모듈, 서버 `/`에서 서빙)·운영 대시보드(`/admin`)·시연 프로토타입(`/static/proto.html`). `apps/web/`(React)는 보류 |
 | `apps/ios/` | 팀장 | 아이폰 앱(SwiftUI)·보조 키보드 확장. 설치는 `apps/ios/README.md`, 화면 설계는 `docs/design/iphone-mobile.md` |
 | `docker/`, `scripts/ops/` | 팀장 | 운영 구성(Caddy·백업)과 배포·복원 스크립트 |
@@ -86,7 +86,7 @@ Windows에 `make`가 없으면 Makefile의 명령을 그대로 실행한다.
 - 실측: Opus 5.5로 dev 16사례 × A/B/C/D × 3회 — 192회 중 190회 추천, 원문 유지 2건, 재생성 5건. 여기서 나온 규칙 둘을 고친 뒤 해당 세 사례는 36회 전부 추천([11/24 메모](../../evals/results/2026-11-24-dev16-repeat3.md)). 이전 측정은 `evals/results/`. 평가 사례는 20개(dev 16 · test 4), 블라인드 평가는 진행 중.
 - 실측(11/27, 운영과 같은 `rewrite-v5` + 말투 지문): 같은 16사례 × A/B/C/D × 3회 — 192회 전부 추천, 재생성 1건. 지연 p95는 네 조건 모두 목표 8초를 넘는다(A 8.4 ~ D 12.0초). 사고 깊이를 낮추면 C·D의 중앙값이 4.7·5.3초로 준다([11/27 메모](../../evals/results/2026-11-27-v5-voice-dev16-repeat3.md)). 평가 사례 초안 36개(60칸 채우기)는 두 버전 중 하나를 고르는 중이다(PR 38).
 - 배포: 운영 모드 검사·보안 헤더·요청 제한, 운영용 Docker 구성(Caddy HTTPS, 백업), 배포·복원 스크립트, 스모크 테스트([docs/guides/deploy.md](deploy.md)).
-- 학습 모델(제안, 아직 만들거나 학습시킨 것 없음): 규칙 검증이 놓치는 "뜻이 달라진 경우"를 직접 학습한 작은 모델로 보완하는 [설계안](../design/ml-design-2026-11-24.md)과, 모델 네 개의 설계서([판정 모델](../design/ml-judge-design-2026-11-25.md) · [수집 전 거르기](../design/ml-prefilter-design-2026-11-25.md) · [문체 유사도](../design/ml-style-sim-design-2026-11-25.md) · [조건 선택기](../design/ml-condition-selector-design-2026-11-25.md)), 판정 모델 후보의 [비용 측정](../design/ml-judge-bench-2026-11-25.md)(GPU 메모리·학습 속도·CPU 판정 시간).
-- 문서: 11/25에 `docs/`를 쓰임새별 폴더로 나누고 구조 그림과 코드 지도를 넣었다. 예전 설계도와 회의 자료는 `docs/archive/`.
+- 학습 모델: 규칙 검증이 놓치는 "뜻이 달라진 경우"를 직접 학습한 의미 보존 판정 모델로 보완한다. [넣은 까닭과 자리](../design/ml-design-2026-11-24.md) · [판정 모델 설계](../design/ml-judge-design-2026-11-25.md) · 후보 모델의 [비용 측정](../design/ml-judge-bench-2026-11-25.md)(GPU 메모리·학습 속도·CPU 판정 시간) · 학습과 평가는 [ml/README.md](../../ml/README.md).
+- 문서: 11/25에 `docs/`를 쓰임새별 폴더로 나누고 구조 그림과 코드 지도를 넣었다.
 - 시연: [docs/guides/demo-script.md](demo-script.md) (demo 계정의 카카오톡 대화 551건, 4장면, 보험). 시연 데이터 적재는 `scripts/load_kakao_demo.py`.
 - 다음: [docs/project/backlog.md](../project/backlog.md) — 팀장 단독 항목(A), 팀원 산출물 대기(B), 보류(C).
