@@ -16,9 +16,9 @@
 | 3 무엇을 만들었나 | `backend/app/web/js/views/compose.js` | — | 첨삭 화면. 상대를 고르고 초안을 넣으면 API를 부른다 |
 | 3 무엇을 만들었나 | `backend/app/api/routes/rewrites.py` | `create_rewrite` 87–96 | 첨삭 요청 API(`POST /v1/rewrites`). 인증된 사용자로만 받는다 |
 | 4 고정 워크플로 | `backend/app/services/rewrite_service.py` | `RewriteService._rewrite` 353–432 | 사용량 예약 → 조건(A/B/C/D)에 맞는 검색기 고르기 → 워크플로 실행 → 이력 저장 |
-| 4 고정 워크플로 | `backend/app/ai/workflow.py` | `RewriteWorkflow._build_graph` 241–259 | LangGraph 상태 그래프: 분석 → 검색 → 프롬프트 조립 → 생성 → 검증 → 추천/원문 유지 |
-| 4 고정 워크플로 | `backend/app/ai/workflow.py` | `_after_validate` 172–184 | 갈림길 둘 중 하나. 다음 단계를 모델이 아니라 코드가 정한다(재생성 1회, 실패 시 원문 유지) |
-| 4 고정 워크플로 | `backend/app/ai/workflow.py` | `RewriteWorkflow.run` 261–271 | 그래프 실행 진입점. 추적·체크포인터 없이 돈다(원문이 밖으로 나가지 않게) |
+| 4 고정 워크플로 | `backend/app/ai/workflow.py` | `RewriteWorkflow._build_graph` 264–282 | LangGraph 상태 그래프: 분석 → 검색 → 프롬프트 조립 → 생성 → 검증 → 추천/원문 유지 |
+| 4 고정 워크플로 | `backend/app/ai/workflow.py` | `_after_validate` 193–205 | 갈림길 둘 중 하나. 다음 단계를 모델이 아니라 코드가 정한다(재생성 1회, 실패 시 원문 유지) |
+| 4 고정 워크플로 | `backend/app/ai/workflow.py` | `RewriteWorkflow.run` 284–294 | 그래프 실행 진입점. 추적·체크포인터 없이 돈다(원문이 밖으로 나가지 않게) |
 
 ## 조건 A/B/C/D — 프롬프트에 무엇을 넣나
 
@@ -40,7 +40,7 @@
 | 6 말투를 데이터에서 | `backend/app/importers/pii.py` | `mask_pii` 174–182 | 전화번호·계좌 같은 개인정보를 저장 전에 가린다 |
 | 6 말투를 데이터에서 | `backend/app/services/import_service.py` | `ImportService.import_parsed` 304–381 | 화자 지정 → 중복 제거 → 저장. 묶음 생성·임베딩은 뒤에서 |
 | 6 말투를 데이터에서 | `backend/app/ai/episodes.py` | `build_episodes` 42–75 | 내 연속 발화 + 앞 맥락을 검색 단위 묶음으로 |
-| 6 말투를 데이터에서 | `backend/app/ai/register.py` | `build_profile` 854–917 | 문장 어미를 분류해 상대별 말투·호칭 구간을 만든다(모델 호출 없음) |
+| 6 말투를 데이터에서 | `backend/app/ai/register.py` | `build_profile` 860–923 | 문장 어미를 분류해 상대별 말투·호칭 구간을 만든다(모델 호출 없음) |
 | 6 말투를 데이터에서 | `backend/app/ai/register_suggest.py` | `build_card` 148–187 | 말투 프로필로 상대 설정 제안 카드를 만든다 |
 
 ## 세 겹 안전장치
@@ -49,10 +49,10 @@
 |---|---|---|---|
 | 7 세 겹 안전장치 | `backend/app/ai/preserve.py` | `extract_preserved_items` 295–378 | 원문에서 날짜·시각·수량·부정·약속을 규칙으로 뽑는다 |
 | 7 세 겹 안전장치 | `backend/app/ai/validation.py` | `validate_output` 20–104 | 첫째 겹: 뽑은 항목이 고친 문장에 그대로 있는지 규칙으로 본다 |
-| 7 세 겹 안전장치 | `backend/app/ai/workflow.py` | `RewriteWorkflow._validate` 370–435 | 규칙 검증과 판정 모델을 차례로 부르고 재생성·원문 유지를 정한다 |
-| 7 세 겹 안전장치 | `backend/app/ai/workflow.py` | `RewriteWorkflow._judge_flags` 535–552 | 둘째 겹: 규칙을 통과한 결과만 판정 모델에 보낸다(호칭은 떼고) |
+| 7 세 겹 안전장치 | `backend/app/ai/workflow.py` | `RewriteWorkflow._validate` 393–480 | 규칙 검증과 판정 모델을 차례로 부르고 재생성·원문 유지를 정한다 |
+| 7 세 겹 안전장치 | `backend/app/ai/workflow.py` | `RewriteWorkflow._judge_flags` 587–604 | 둘째 겹: 규칙을 통과한 결과만 판정 모델에 보낸다(호칭은 떼고) |
 | 7 세 겹 안전장치 | `backend/app/ai/judge.py` | `TransformersJudge.assess` 143–151 | 학습한 분류 모델로 라벨 넷(사실 변경·부정 뒤집힘·약속 변경·사실 추가)을 판정 |
-| 7 세 겹 안전장치 | `backend/app/ai/workflow.py` | `RewriteWorkflow._fallback` 500–531 | 셋째 겹: 다시 만들어도 실패하면 원문을 그대로 돌려준다. 자동 전송은 없다 |
+| 7 세 겹 안전장치 | `backend/app/ai/workflow.py` | `RewriteWorkflow._fallback` 552–583 | 셋째 겹: 다시 만들어도 실패하면 원문을 그대로 돌려준다. 자동 전송은 없다 |
 
 ## 판정 모델 학습
 

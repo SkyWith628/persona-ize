@@ -212,6 +212,7 @@ def build_state(settings: Settings) -> AppState:
         prompt_version=settings.prompt_version,
         register_warnings=settings.register_warnings,  # 설정·원문에 없는 호칭이 결과에 있으면 경고
         register_post_check=settings.register_post_check,  # 반말/존댓말이 설정과 다르면 한 번 다시
+        address_register_check=settings.register_address_check,  # 반말 호칭+존댓말이 섞이면 한 번 다시
         judge=_build_judge(settings),  # 규칙 검증을 통과한 결과를 판정 모델이 한 번 더 본다 (기본 꺼짐)
         judge_mode=settings.judge_mode,
     )

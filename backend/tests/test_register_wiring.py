@@ -194,3 +194,8 @@ def test_rewrite_service_profile_runs_off_the_event_loop_on_a_bounded_window() -
         assert seen["count"] == 500 and seen["thread"] != loop_thread
 
     asyncio.run(scenario())
+
+
+def test_address_check_is_on_by_default_and_can_be_turned_off() -> None:
+    assert build_state(_settings()).workflow.address_register_check is True
+    assert build_state(_settings(register_address_check=False)).workflow.address_register_check is False

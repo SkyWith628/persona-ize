@@ -391,6 +391,12 @@ def message_label(text: str) -> MessageLabel:
     return _label_from_counts(_sentence_counts(text))
 
 
+def has_polite_sentence(text: str) -> bool:
+    """존댓말(합쇼체·해요체)로 끝나는 문장이 하나라도 있나. 반말 호칭과 섞였는지 볼 때 쓴다."""
+    counts = _sentence_counts(text)
+    return counts["hapsyo"] + counts["haeyo"] > 0
+
+
 def polite(label: str) -> bool | None:
     """존댓말인가. 합쇼체·해요체 → True, 반말 → False, 혼용·알 수 없음 → None."""
     if label in ("hapsyo", "haeyo"):
