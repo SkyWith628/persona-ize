@@ -121,11 +121,6 @@ def title_of(term: str) -> str | None:
     return None
 
 
-def is_title(word: str) -> bool:
-    """낱말이 (님·씨를 떼고) 직함 그 자체인가. '파트장님' → True, '지현' → False."""
-    return strip_honorific(word) in ORG_TITLES
-
-
 def is_senior_term(term: str) -> bool:
     """호칭이 상대가 윗사람임을 뜻하는가 ('서연 파트장님', '형', '선배님')."""
     title = title_of(term)

@@ -7,7 +7,7 @@
 - 승인제(`AUTH_SIGNUP_REQUIRES_APPROVAL`): 가입 응답이 201(세션) 대신 202 `{"status": "pending", …}`이고
   쿠키를 내리지 않는다. 승인 전 로그인은 403 `account_pending`.
 
-소셜 로그인 (2026-11-16, 인가 코드 방식 — `services/oauth.py`):
+소셜 로그인 (인가 코드 방식 — `services/oauth.py`):
 - `start`가 일회용 `state`를 만들어 서버(`AppState.oauth_states`)에 PKCE verifier·돌아갈 경로·가입 조건과 함께
   보관하고, 같은 값을 10분짜리 HttpOnly 쿠키 `pi_oauth`(Path=/v1/auth/oauth, SameSite=Lax)로 브라우저에
   묶는다.

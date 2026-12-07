@@ -1,7 +1,7 @@
 """Settings로 Graphiti 클라이언트를 만든다 (스파이크 `p0/graph.py`의 백엔드판).
 
 - LLM: Claude `GRAPH_LLM_MODEL`(기본 haiku-4-5). graphiti 0.31.2의 AnthropicClient는 강제 tool_choice를 쓰고
-  5.5 계열이 이를 400으로 거부한다 (decisions 11-04).
+  5.5 계열이 이를 400으로 거부한다.
 - 임베딩: 백엔드의 `Embedder`(e5-small)를 graphiti `EmbedderClient`로 감싼다. 노드 이름·검색 질의가 모두
   같은 인코딩(passage 접두)을 타므로 대칭이다.
 - 리랭커: 패스스루 (기본 리랭커는 OpenAI 호출).

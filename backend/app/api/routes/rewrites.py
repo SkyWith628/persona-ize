@@ -214,7 +214,7 @@ async def get_evidence(request_id: UUID, user_id: UserId, state: State) -> Evide
 
 @router.post("/{request_id}/feedback", status_code=status.HTTP_204_NO_CONTENT)
 async def post_feedback(request_id: UUID, body: FeedbackIn, user_id: UserId, state: State) -> None:
-    # 고친 문장은 결과를 손본 글이다 — 초안 한도의 두 배까지 받는다 (예전에는 길이 제한이 없었다).
+    # 고친 문장은 결과를 손본 글이다 — 초안 한도의 두 배까지 받는다.
     limit = state.settings.max_draft_chars * EDITED_TEXT_FACTOR
     if body.edited_text is not None and len(body.edited_text) > limit:
         raise InvalidInputError(f"고친 문장은 {limit:,}자 이내여야 합니다.")

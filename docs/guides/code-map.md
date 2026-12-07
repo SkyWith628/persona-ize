@@ -8,7 +8,6 @@
   `python3 scripts/code_map.py --fix`가 이름을 따라 다시 적고, 검사(`python3 scripts/code_map.py`)는 pytest에서도 돕니다.
   `—`는 폴더·프롬프트·화면 파일처럼 줄을 짚지 않는 칸입니다.
 - 경로는 저장소 맨 위 기준입니다. 실행 방법은 [심사위원용 실행 안내](reviewer-guide.md)에 있습니다.
-- `(제출 전에 채움)`: 발표 자료가 확정되면 채우거나 지울 칸입니다.
 
 ## 첨삭 한 번이 지나는 길
 
@@ -31,7 +30,7 @@
 | 5 조건 A/B/C/D | `backend/app/ai/retrieval/vector.py` | `VectorStyleRetriever.retrieve` 73–103 | C: 같은 상대에게 내가 쓴 발화 묶음을 벡터 검색(pgvector) |
 | 5 조건 A/B/C/D | `backend/app/graph/retriever.py` | `GraphContextRetriever.retrieve` 126–203 | D: 지식 그래프에서 상대와 이어진 사건을 찾아 시점·무효화를 거른다 |
 | 5 조건 A/B/C/D | `backend/app/ai/retrieval/composite.py` | `CompositeRetriever.retrieve` 27–54 | D = C의 문체 예시 + 그래프의 사실 맥락 |
-| 5 조건 A/B/C/D | `backend/app/graph/ingest.py` | `GraphIngestService.ingest_user` 272–296 | 가져온 대화를 사용자별로 시각 순으로 그래프에 넣는다(사용량 상한 적용) |
+| 5 조건 A/B/C/D | `backend/app/graph/ingest.py` | `GraphIngestService.ingest_user` 266–290 | 가져온 대화를 사용자별로 시각 순으로 그래프에 넣는다(사용량 상한 적용) |
 
 ## 내 말투를 데이터에서
 

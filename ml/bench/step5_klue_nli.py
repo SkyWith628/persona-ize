@@ -220,10 +220,6 @@ def run(name: str, seed: int) -> None:
         acc = evaluate(model, tokenizer, use_types)
         m["evaluating"] = False
         m["acc"].append(acc)
-        # TODO(human): 학습한 모델을 저장한다 (파인튜닝의 6단계).
-        #   쓸 수 있는 것: model.save_pretrained(폴더), tokenizer.save_pretrained(폴더)
-        #   폴더 예: artifact_dir("bench", "checkpoints", f"{name.replace('/', '__')}-seed{seed}")
-        #   정할 것: 에폭마다 덮어쓸지, 지금까지 가장 좋은 에폭일 때만 저장할지 (acc, m["acc"] 로 판단)
         log(
             name,
             f"시드 {seed} · 에폭 {epoch + 1}/{EPOCHS} — "

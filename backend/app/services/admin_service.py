@@ -63,7 +63,7 @@ class GraphDisabledError(DomainError):
 def is_admin_username(username: str, settings: Settings) -> bool:
     """이 이름이 **설정으로** 관리자인지 (`ADMIN_USERNAMES`, 대소문자까지 같아야 한다).
 
-    2026-11-16부터 권한(`users.role == "admin"`)으로도 관리자가 된다 — 사용자를 놓고 판정할 때는
+    권한(`users.role == "admin"`)으로도 관리자가 된다 — 사용자를 놓고 판정할 때는
     `AuthService.is_admin(user)`를 쓴다(관리자 API의 접근 검사가 그것을 쓴다).
     """
     return settings.is_admin_name(username)

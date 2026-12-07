@@ -119,7 +119,7 @@ EDGE_TYPE_MAP: dict[tuple[str, str], list[str]] = {
     ("Person", "Event"): ["Involved"],
 }
 
-# 2026-11-08 36개 수집 결과로 보강 (graph/graph-spike-report.md): 관계 유형 흔들림, 호칭 오귀속,
+# 스파이크 36개 수집 결과로 보강 (graph/graph-spike-report.md): 관계 유형 흔들림, 호칭 오귀속,
 # participant_role 값 혼재, 취소·불참 사실 누락, 시간대 혼재.
 EXTRACTION_INSTRUCTIONS = """\
 한국어 메신저 대화다. 다음 규칙을 따른다.

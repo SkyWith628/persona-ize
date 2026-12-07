@@ -105,7 +105,7 @@ async def load_synthetic(
     가져오기 중에는 백그라운드 그래프 수집을 끈다 — 스크립트가 끝나면 태스크가 죽고, 순서도 대화방별로 섞인다.
     묶음 생성도 끝날 때까지 기다린다 — `build_state`는 API용 대기 시간(`IMPORT_INDEX_WAIT_SECONDS`, 기본 2초)
     을 넣는데, 임베딩 모델을 처음 올리는 실행에서는 그 안에 끝나지 않아 `processing` 작업이 실패로 보고되고
-    스크립트가 닫히면서 묶음 생성까지 취소됐다 (2026-11-16).
+    스크립트가 닫히면서 묶음 생성까지 취소됐다.
     """
     data = load_dataset(dataset_path)
     rel_types = load_relationship_types(characters_csv)

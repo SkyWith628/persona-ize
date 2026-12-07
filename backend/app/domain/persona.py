@@ -57,7 +57,7 @@ class PersonaSettings(BaseModel):
     def from_stored(cls, data: Any) -> PersonaSettings:
         """저장소에서 읽은 설정을 되살린다.
 
-        표현 길이 상한(2026-11-25)이 생기기 전에 저장된 긴 표현은 앞 `MAX_PHRASE_CHARS`자만 남긴다 —
+        표현 길이 상한이 생기기 전에 저장된 긴 표현은 앞 `MAX_PHRASE_CHARS`자만 남긴다 —
         읽기가 검증 오류(500)로 깨지지 않게 한다. 새로 받는 입력에는 쓰지 않는다(입력은 422).
         """
         if isinstance(data, dict):

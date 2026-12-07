@@ -2,7 +2,7 @@
 
 `run_eval.py --provider anthropic --conditions A,B,C`, 사례 5개(E001~E005), `--repeat 1`, Opus 5.5 `LLM_EFFORT=medium`, 프롬프트 `rewrite-v1`.
 C 검색기 `knn-style-v1/st:intfloat/multilingual-e5-small:384:v1`, 과거 대화는 `data/synthetic/sample_conversations.json` 36건(묶음 18개)을 `user=eval`로 적재.
-요약 CSV: [eval-week2-abc-anthropic.csv](eval-week2-abc-anthropic.csv). 같은 설정의 fake 모델 실행(검색만 확인): [eval-week2-abc-fake.csv](eval-week2-abc-fake.csv).
+요약 CSV: [eval-week2-abc-anthropic.csv](eval-week2-abc-anthropic.csv).
 
 ## 조건별 집계 (5사례씩)
 | | A 페르소나 없음 | B 페르소나 | C B + 문체 예시 kNN |

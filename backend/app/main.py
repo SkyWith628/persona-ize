@@ -111,8 +111,8 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings = container.settings
     log.info("env=%s storage=%s graph=%s", settings.app_env, container.storage, container.graph_enabled)
     tasks = [asyncio.create_task(_warm_up_embedder(container), name="warm-up-embedder")]
-    # 모델이 올라온 뒤에 요청을 받는다. 예전에는 뒤에서 올리는 동안 서버가 먼저 열려, 시작 직후의 첫 C/D
-    # 첨삭이 로딩이 끝날 때까지(약 20초) 기다렸다 (2026-11-17 실측). 이어받기 작업도 그 뒤에 시작한다 —
+    # 모델이 올라온 뒤에 요청을 받는다. 뒤에서 올리는 동안 서버가 먼저 열리면 시작 직후의 첫
+    # C/D 첨삭이 로딩이 끝날 때까지(약 20초) 기다린다. 이어받기 작업도 그 뒤에 시작한다 —
     # 같이 돌면 로딩이 더 느려진다.
     await asyncio.wait(tasks, timeout=EMBEDDER_WARMUP_WAIT_SECONDS)
     tasks.append(asyncio.create_task(_resume_imports(container), name="import-resume"))
@@ -168,7 +168,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(data.router)
     app.include_router(admin.router)
 
-    # 데모 화면: 빌드 없는 정적 파일 (app/web). React(apps/web)는 뒤로 미뤘다 (decisions 11-09).
+    # 데모 화면: 빌드 없는 정적 파일 (app/web). React(apps/web)는 뒤로 미뤘다.
     app.mount("/static", PublicStaticFiles(directory=WEB_DIR), name="static")
 
     @app.get("/", include_in_schema=False)

@@ -29,7 +29,7 @@ class Settings(BaseSettings):
     anthropic_api_key: str = ""
     llm_model: str = DEFAULT_MODEL
     llm_effort: Literal["low", "medium", "high", "xhigh", "max"] = "medium"
-    prompt_version: str = "rewrite-v3"  # v3: 오늘 날짜 + 날짜 대조 (decisions 11-10). v2: 호칭 규칙
+    prompt_version: str = "rewrite-v3"  # v3: 오늘 날짜 + 날짜 대조. v2: 호칭 규칙
 
     max_draft_chars: int = Field(2000, gt=0)
     max_situation_chars: int = Field(500, gt=0)
@@ -58,7 +58,7 @@ class Settings(BaseSettings):
     session_cookie_secure: bool = Field(False, description="https에서만 쿠키 전송. 로컬 http 개발은 False")
     auth_allow_header_stub: bool = Field(True, description="X-User-Id 헤더로 인증 대체 허용 (개발용)")
     auth_allow_register: bool = True
-    # ---- 회원관리·소셜 로그인 (2026-11-16). 기본값은 예전 동작 그대로다: 승인제 꺼짐, 소셜 로그인 꺼짐 ----
+    # ---- 회원관리·소셜 로그인. 기본값: 승인제 꺼짐, 소셜 로그인 꺼짐 ----
     auth_signup_requires_approval: bool = Field(
         False,
         description="true면 새 계정(아이디·이메일·소셜)을 승인 대기로 만든다. 관리자 승인 전에는 로그인 불가",
@@ -74,7 +74,7 @@ class Settings(BaseSettings):
     )
     # 로그인 시도 제한 (프로세스 안 메모리). 같은 (이름, IP)에서 실패가 한도에 닿으면 잠금 시간 동안 429.
     # 한 IP의 실패 합계·한 이름의 실패 합계는 그 배수에서 잠근다 — 남의 계정을 5번 틀려 잠그거나, 같은
-    # 공유기(NAT) 뒤의 한 사람이 틀려 모두가 막히는 일이 없게 (2026-11-11 검토). 배수 0은 그 범위를 끈다.
+    # 공유기(NAT) 뒤의 한 사람이 틀려 모두가 막히는 일이 없게. 배수 0은 그 범위를 끈다.
     auth_max_failures: int = Field(5, ge=1)
     auth_lockout_minutes: int = Field(15, ge=1)
     auth_ip_failure_factor: int = Field(6, ge=0, description="IP 하나의 실패 합계 한도 = 한도 × 이 값")
@@ -83,7 +83,7 @@ class Settings(BaseSettings):
     neo4j_uri: str = ""
     neo4j_username: str = "neo4j"
     neo4j_password: str = ""
-    graph_llm_model: str = "claude-haiku-4-5"  # 5.5 계열은 graphiti 강제 tool_choice에 400 (decisions 11-04)
+    graph_llm_model: str = "claude-haiku-4-5"  # 5.5 계열은 graphiti 강제 tool_choice에 400
     graph_search_top_k: int = Field(4, ge=1, le=20)
     # ---- 말투 프로필 (docs/design/graph-redesign-2026-11-16.md). 기본값은 지금 동작을 바꾸지 않는다 ----
     register_suggestions: bool = Field(
@@ -139,7 +139,7 @@ class Settings(BaseSettings):
         True, description="서버 시작 때 미수집 메시지를 이어서 그래프에 넣는다"
     )
 
-    # ---- 배포·운영 (2026-11-11). 기본값은 개발 동작을 바꾸지 않는다. 운영 값은 .env.production.example ----
+    # ---- 배포·운영. 기본값은 개발 동작을 바꾸지 않는다. 운영 값은 .env.production.example ----
     # production이면 시작 때 위험한 설정을 거부하고 /docs를 끈다 (core/guard).
     app_env: Literal["development", "production"] = "development"
     log_level: str = "INFO"
@@ -173,7 +173,7 @@ class Settings(BaseSettings):
     )
     housekeeping_interval_hours: int = Field(0, ge=0, description="서버 안에서 정리 작업을 도는 주기. 0=끔")
     rewrite_retention_days: int = Field(0, ge=0, description="첨삭 이력 보존 일수. 0=무기한")
-    # 사용자별 저장 한도 (2026-11-11 보안 검토): 한 계정이 디스크·임베딩 CPU·메모리를 끝없이 쓰지 못하게.
+    # 사용자별 저장 한도: 한 계정이 디스크·임베딩 CPU·메모리를 끝없이 쓰지 못하게.
     max_contacts_per_user: int = Field(200, ge=1, description="상대 수")
     max_conversations_per_user: int = Field(500, ge=1, description="대화방 수")
     max_messages_per_user: int = Field(50_000, ge=1, description="가져온 메시지 총수")

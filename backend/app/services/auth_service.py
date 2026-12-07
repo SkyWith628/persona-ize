@@ -12,17 +12,17 @@
   헷갈리게 하는 일이 없게). 관리자 판정은 `Settings.is_admin_name` 한 곳이다 (대소문자까지 일치).
 - 실패 제한(`FailureLimits`): 같은 (이름, IP)에서 `AUTH_MAX_FAILURES`번 틀리면 그 쌍만 잠근다. 한 IP의 실패
   합계, 한 이름의 실패 합계는 그 몇 배(`AUTH_IP_FAILURE_FACTOR`·`AUTH_NAME_FAILURE_FACTOR`)에서 잠근다.
-  예전에는 이름 하나·IP 하나가 같은 한도라, 남의 계정을 5번 틀려 15분씩 잠그거나 같은 공유기 뒤의 한 사람이
-  틀려 모두가 막혔다. 쿠키 로그인과 토큰 발급은 같은 기록을 쓰고, 초대 코드 실패도 같은 규칙이다(기록은 따로).
+  이름 하나·IP 하나가 같은 한도면 남의 계정을 5번 틀려 15분씩 잠그거나 같은 공유기 뒤의 한 사람이
+  틀려 모두가 막힌다. 쿠키 로그인과 토큰 발급은 같은 기록을 쓰고, 초대 코드 실패도 같은 규칙이다(기록은 따로).
 
-회원관리·소셜 로그인 (2026-11-16, `design/iphone-mobile` c001cbb에서 옮김 — 위 규칙 위에 얹었다):
+회원관리·소셜 로그인 (`design/iphone-mobile` c001cbb에서 옮김 — 위 규칙 위에 얹었다):
 - 로그인 식별자는 아이디 또는 이메일(`@`가 있으면 이메일 — 아이디에는 `@`가 못 들어간다). 이메일 로그인도
   같은 `FailureLimits`를 지나고, 없는 이메일·틀린 비밀번호·비밀번호 없는 계정이 모두 같은 401에 같은
   해시 비용이다.
-- 실패 제한의 "이름"은 **계정**이다(2026-11-17): 계정을 찾았으면 키는 그 계정 아이디의 소문자 — 아이디로
+- 실패 제한의 "이름"은 **계정**이다: 계정을 찾았으면 키는 그 계정 아이디의 소문자 — 아이디로
   틀리든 이메일로 틀리든 한 계정의 실패로 세고, 한쪽으로 성공하면 함께 지운다. 계정이 없을 때만 소문자로
-  바꾼 입력값이 키다. 예전에는 키가 입력값이라 아이디와 이메일을 번갈아 대면 한도의 두 배까지 시도할 수
-  있었다. 식별자 하나만 보면 있는 계정과 없는 계정이 여전히 같은 횟수에 같은 응답이다. 남는 것: 아이디로
+  바꾼 입력값이 키다. 입력값을 그대로 키로 쓰면 아이디와 이메일을 번갈아 대어 한도의 두 배까지 시도할 수
+  있다. 식별자 하나만 보면 있는 계정과 없는 계정이 여전히 같은 횟수에 같은 응답이다. 남는 것: 아이디로
   잠근 직후 이메일을 대면 첫 시도가 429라 "이 이메일이 그 아이디의 것"임을 알 수 있다(반대도) — 한도를
   지키는 쪽을 골랐다(`docs/project/decisions.md`).
 - 상태: active만 로그인된다. pending(승인 대기)·suspended(정지)는 **비밀번호가 맞은 뒤에만** 403
@@ -87,8 +87,7 @@ from app.domain.auth import (
 from app.repositories.auth import EMAIL_TAKEN, USERNAME_TAKEN, AuthRepo
 from app.services.oauth import OAuthProfile
 
-# 예전에는 UnauthorizedError·ForbiddenError를 이 모듈에서 정의했다. 정의는 core/errors.py로 옮겼고,
-# `from app.services.auth_service import ForbiddenError` 같은 기존 import는 그대로 동작한다.
+# UnauthorizedError·ForbiddenError는 core/errors.py에 있고, 이 모듈에서도 import할 수 있게 다시 내보낸다.
 __all__ = [
     "MIN_PASSWORD",
     "AuthService",
@@ -395,7 +394,7 @@ class AuthService:
         # 관리자 여부는 이름으로만 정하므로, 운영에서는 그 이름을 공개 가입으로 선점할 수 없게 한다
         # (관리자 계정은 서버에서 `scripts/reset_password.py --username <이름> --create`로 만든다).
         # 형식 검사 뒤에, 이미 있는 이름과 같은 조회를 거쳐 같은 응답으로 나간다 — 짧은 비밀번호를 보내
-        # 422와 409로 관리자 이름을 가려내거나 응답 시간으로 구분할 수 없게 (2026-11-11 검토).
+        # 422와 409로 관리자 이름을 가려내거나 응답 시간으로 구분할 수 없게.
         reserved = (
             public and self._settings.is_production and username.lower() in self._settings.admin_username_set
         )

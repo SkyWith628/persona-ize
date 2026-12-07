@@ -1,10 +1,10 @@
 """소셜 로그인 제공자 (OAuth 2.0 인가 코드 방식, 서버에서 토큰 교환) 와 state 보관소.
 
-`design/iphone-mobile` c001cbb의 `services/oauth.py`를 옮기고 state를 서버에 두도록 바꿨다 (2026-11-16).
+`design/iphone-mobile` c001cbb의 `services/oauth.py`를 옮기고 state를 서버에 두도록 바꿨다.
 
 제공자 호출은 `OAuthProvider` Protocol 뒤에 둔다 — 테스트는 가짜 제공자를 끼우거나 `transport`에
 `httpx.MockTransport`를 넣어 네트워크 없이 돈다. HTTP는 이미 의존성인 `httpx`만 쓴다(새 패키지 없음).
-주소·파라미터는 원 브랜치가 2026-11-16에 공식 문서로 대조한 값이다. 실제 왕복은 앱 키가 없어 확인하지 못했다.
+주소·파라미터는 각 제공자의 공식 문서와 대조한 값이다. 실제 왕복은 앱 키가 없어 확인하지 못했다.
 - Google: OpenID Connect의 authorization/token/userinfo 주소, PKCE S256. userinfo의 `sub`·`email`·
   `email_verified`·`name`.
 - Kakao: `kauth.kakao.com/oauth/authorize`·`/oauth/token`, `kapi.kakao.com/v2/user/me`. 이메일은 동의 항목을
@@ -19,7 +19,7 @@
   못 쓴다. PKCE verifier·돌아갈 경로·가입 조건(동의·초대 코드 통과)은 쿠키가 아니라 여기에 둔다 — 브라우저가
   가진 것은 state 값 하나뿐이다. 프로세스 메모리다(워커 1개 전제, 재시작하면 진행 중이던 로그인은 다시 한다).
   보관소가 가득 차도 남의 진행 중 로그인은 버리지 않는다 — 클라이언트마다 자리 수를 두고, 전체가 차면
-  새 state를 거절한다(2026-11-17, `OAuthStateStore` 설명).
+  새 state를 거절한다(`OAuthStateStore` 설명).
 """
 
 from __future__ import annotations
@@ -116,8 +116,8 @@ class PendingLogin:
 class OAuthStateStore:
     """state → 진행 중 로그인. 키는 state의 해시다(메모리가 새도 state를 되살릴 수 없다).
 
-    가득 찼을 때 **남의 진행 중 로그인을 버리지 않는다** (2026-11-17 보안 검토 — 예전에는 가장 오래된 것부터
-    버려서, 로그인하지 않은 누구나 `GET …/start`를 5,000번 불러 다른 사람들의 로그인을 끊을 수 있었다).
+    가득 찼을 때 **남의 진행 중 로그인을 버리지 않는다** (가장 오래된 것부터 버리면 로그인하지 않은
+    누구나 `GET …/start`를 5,000번 불러 다른 사람들의 로그인을 끊을 수 있다).
     1. 새로 넣기 전에 만료된 것을 먼저 치운다.
     2. 클라이언트마다 `per_client`개까지만 둔다. 넘으면 그 클라이언트 자신의 가장 오래된 것을 버린다 —
        한 곳에서 아무리 불러도 차지하는 자리는 `per_client`개다.
