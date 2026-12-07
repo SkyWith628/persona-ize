@@ -1,10 +1,9 @@
-# 심사위원용 실행 안내 (초안, 2026-12-03)
+# 심사위원용 실행 안내
 
 처음 보는 PC에서 이 저장소를 받아 실행하고 확인하는 순서입니다. **API 키 없이** 화면과 흐름 전체를 볼 수 있고,
 키가 있으면 실제 모델의 첨삭까지 볼 수 있습니다.
 
 - 1~3은 2026-12-01에 새 폴더에 저장소를 clone해 그대로 따라 해 확인했습니다(Windows 11, Docker Desktop 4.98. 첫 빌드 3분 50초).
-- `(제출 전에 채움)`이라고 적은 자리는 아직 비어 있습니다.
 
 ## 준비물
 
@@ -77,7 +76,12 @@ docker compose up -d backend
 규칙 검증을 통과한 첨삭을 직접 학습한 모델이 한 번 더 보는 단계입니다(발표 7·8장). 기본은 꺼져 있고(`JUDGE_MODE=off`),
 발표 시연은 경고만 붙이는 `warn`으로 합니다. 오탐률이 아직 높아 기본으로 켜지 않은 까닭은 발표 10장에 있습니다.
 
-1. 모델 파일을 내려받아 저장소의 `models/judge/`에 풉니다(570MB). 내려받는 곳: `(제출 전에 채움)`
+1. 서비스 모델(judge-v7 시드 46)을 Hugging Face 공개 저장소 [skywith628/persona-ize-judge](https://huggingface.co/skywith628/persona-ize-judge)에서
+   저장소의 `models/judge/`로 내려받습니다(570MB, 로그인 필요 없음).
+   ```bash
+   pip install huggingface_hub
+   python -c "from huggingface_hub import snapshot_download; snapshot_download('skywith628/persona-ize-judge', local_dir='models/judge')"
+   ```
    폴더 안에 `config.json` · `model.safetensors` · `tokenizer.json` · `tokenizer_config.json` · `judge.json`이 있어야 합니다.
 2. `.env`에 적습니다.
    ```bash
@@ -106,7 +110,7 @@ docker compose up -d backend
 | 코랩 A100에서 판정 모델을 다시 학습 | [ml/colab/train_judge_a100.ipynb](../../ml/colab/train_judge_a100.ipynb) |
 | API 목록 | [api.md](api.md) |
 
-학습 데이터·학습 기록·비교 실험 결과(표와 그림)를 내려받는 곳: `(제출 전에 채움)`
+학습 데이터·학습 기록·비교 실험 결과(표와 그림)를 내려받는 곳: [구글 드라이브 `persona-ize-ml`](https://drive.google.com/drive/folders/14PNL0pCVL8Rz1A23ZBVJ1LqXUZ7LH2zh?usp=sharing) (보기 전용, 합성 자료만)
 코랩 A100(40GB) 기준 학습 시간: 전체 약 53분 — 중간 과제(KorNLI·KLUE) 47.6분, 판정 모델 시드 5개 5.0분, 평가 0.4분(12/3 실행, 노트북이 드라이브에 남기는 `colab-timings.json`). 노트북은 judge-v5 설정을 재현한다(서비스 모델은 12/4부터 judge-v7 시드 46).
 
 ## 7. 테스트
