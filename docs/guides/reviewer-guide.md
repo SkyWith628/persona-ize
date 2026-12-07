@@ -73,7 +73,7 @@ docker compose up -d backend
 
 ## 5. 의미 보존 판정 모델 켜기 (선택)
 
-규칙 검증을 통과한 첨삭을 직접 학습한 모델이 한 번 더 보는 단계입니다(발표 7·8장). 기본은 꺼져 있고(`JUDGE_MODE=off`),
+규칙 검증을 통과한 첨삭을 직접 학습한 모델이 한 번 더 보는 단계입니다(발표 10·11쪽). 기본은 꺼져 있고(`JUDGE_MODE=off`),
 발표 시연은 경고만 붙이는 `warn`으로 합니다. 오탐률이 아직 높아 기본으로 켜지 않은 까닭은 발표 10장에 있습니다.
 
 1. 서비스 모델(judge-v7 시드 46)을 Hugging Face 공개 저장소 [skywith628/persona-ize-judge](https://huggingface.co/skywith628/persona-ize-judge)에서
@@ -103,10 +103,11 @@ docker compose up -d backend
 | 판정 모델을 서비스에서 부르는 곳 | `backend/app/ai/judge.py` |
 | 판정 모델 학습·평가·비교 실험 | [ml/README.md](../../ml/README.md) |
 | 학습 데이터 만들기(합성)와 규칙 기반 보강 | `ml/data/generate/` · `ml/augment_address.py` · `ml/augment_politeness.py` |
-| 판정 모델 켬·끔 실측(발표 10장) | [evals/results/2026-12-01-judge-on-off.md](../../evals/results/2026-12-01-judge-on-off.md) |
-| 평가 하네스 — 생성 모델을 고정하고 조건·판정 모드만 바꿔 돈다(발표 9-2장) | `evals/run_eval.py` |
-| 다른 회사 모델로 만든 시험 쌍으로 교차 검증(발표 9-2장) | [external-model-data.md](external-model-data.md) · `ml/data/generate/external.py` |
+| 판정 모델 켬·끔 실측(발표 18쪽) | [evals/results/2026-12-01-judge-on-off.md](../../evals/results/2026-12-01-judge-on-off.md) |
+| 평가 하네스 — 생성 모델을 고정하고 조건·판정 모드만 바꿔 돈다(발표 16쪽) | `evals/run_eval.py` |
+| 다른 회사 모델로 만든 시험 쌍으로 교차 검증(발표 13·16쪽) | [external-model-data.md](external-model-data.md) · `ml/data/generate/external.py` |
 | 발표 자료의 주장과 코드 위치 대응표 | [코드 정리 페이지](code-map.md) |
+| 아이디어 경진대회 기획안 대비 달라진 점 | [idea-to-implementation.md](idea-to-implementation.md) |
 | 코랩 A100에서 판정 모델을 다시 학습 | [ml/colab/train_judge_a100.ipynb](../../ml/colab/train_judge_a100.ipynb) |
 | API 목록 | [api.md](api.md) |
 
