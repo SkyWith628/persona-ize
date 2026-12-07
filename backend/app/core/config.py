@@ -100,6 +100,13 @@ class Settings(BaseSettings):
     register_post_check: bool = Field(
         False, description="첨삭 결과의 반말/존댓말 경계가 격식 설정과 어긋나면 한 번 다시 만든다"
     )
+    register_address_check: bool = Field(
+        True,
+        description=(
+            "첨삭 결과가 반말 호칭(상대 이름+'아/야')과 존댓말 어미를 섞으면 한 번 다시 만들고, "
+            "그래도 섞이면 경고를 붙인다 (블라인드 평가 12-07의 최하위 유형)"
+        ),
+    )
     # ---- 의미 보존 판정 모델 (ml/ 에서 학습, app/ai/judge.py). 기본은 꺼짐 — 결과가 예전과 같다 ----
     judge_mode: Literal["off", "warn", "enforce"] = Field(
         "off",

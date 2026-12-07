@@ -160,3 +160,24 @@ def address_leaks(
         if core not in known and surface not in leaks:
             leaks.append(surface)
     return leaks
+
+
+def casual_vocative_with_polite(output_text: str, contact_alias: str) -> str | None:
+    """반말 호칭(상대 이름+'아/야')과 존댓말 어미가 한 메시지에 섞였으면 그 호칭을, 아니면 None.
+
+    "서연아, 오후 4시까지 드릴게요"처럼 부르는 말은 반말인데 문장 끝은 존댓말인 꼴이다. 블라인드 평가
+    (12-07)에서 가장 낮은 점수를 받았다. 이름 목록 없이 '-아/-야'만으로는 '괜찮아,' 같은 말과 구별할 수
+    없어서 별칭이 있을 때만 본다(`address_leaks`와 같은 이유). 순수 함수다.
+    """
+    names = _alias_names(contact_alias)
+    if not names:
+        return None
+    for name in names:
+        m = re.search(rf"(?<![가-힣]){re.escape(name)}(?:아|야)(?=[\s,!~?.]|$)", output_text)
+        if m is None:
+            continue
+        # 반말 호칭이 있을 때만 말투 분류기를 올린다 (규칙 계산이라 모델 호출은 없다).
+        from app.ai.register import has_polite_sentence
+
+        return m.group(0) if has_polite_sentence(output_text) else None
+    return None

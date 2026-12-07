@@ -25,6 +25,12 @@ LangGraph `StateGraph`로 짠 상태 그래프다. 단계는 상태에서 필요
   그래프 모양은 그대로다(validate → generate 길을 같이 쓴다). 통과한 1차는 상태에 보관해 두고, 2차를
   쓸 수 없으면(사실 검증 실패·거절·장애) fallback 단계가 원문 대신 1차를 경고와 함께 추천한다.
 
+호칭·말투 부조화 점검 (`address_register_check`, 운영 기본은 켜짐 — `REGISTER_ADDRESS_CHECK`):
+사실 검증을 통과한 출력이 반말 호칭("서연아")과 존댓말 어미를 섞었으면(`casual_vocative_with_polite`) 한 번
+다시 쓴다. 말투 사후 점검과 같은 길(1차 보관 → 2차를 쓸 수 없으면 1차를 경고와 함께 추천)이다. 다시 써도
+섞여 있으면 경고만 붙인다. 고르는 기준(업무 연락은 존댓말·반말 호칭 빼기, 사적인 부탁·잡담은 반말 유지)은
+`rewrite-v6` 규칙 11과 같다.
+
 의미 보존 판정 모델 (`judge`, `judge_mode` — 기본은 꺼짐, 꺼져 있으면 위 설명 그대로다):
 규칙 검증을 **통과한** 출력만 판정 모델이 한 번 더 본다(`app.ai.judge`). 그래프 모양은 그대로다.
 - `warn`: 모델이 뜻이 달라졌다고 보면 추천 결과에 경고 한 줄을 붙인다. 검증 결과와 재생성에는 관여하지 않는다.
@@ -57,7 +63,7 @@ from app.ai.preserve import extract_preserved_items
 from app.ai.prompt import PromptBundle, build_prompt, build_regenerate_suffix, fit_examples, today_kst
 from app.ai.providers.base import LLMProvider
 from app.ai.retrieval.base import Retriever
-from app.ai.validation import address_leaks, validate_output
+from app.ai.validation import address_leaks, casual_vocative_with_polite, validate_output
 from app.core.errors import ModelRefusalError, ModelUnavailableError
 from app.domain.contact import Contact
 from app.domain.conversation import exception_kind
@@ -115,6 +121,19 @@ _WARN_JUDGE_HELD = "다시 쓴 결과를 쓸 수 없어 첫 결과를 추천합�
 _RELAXED_WHEN_LONGER = frozenset({"fact_added"})
 # 요청과 상관없이 막지 않고 경고만 하는 판정 라벨 (모듈 머리말, 12-02 결정)
 _ALWAYS_RELAXED = frozenset({"commitment_changed"})
+_ADDRESS_SUFFIX = (
+    "이전 결과는 사실은 맞지만 반말 호칭 '{vocative}' 뒤에 존댓말 어미를 써서 호칭과 말투가 섞였다.\n"
+    "호칭과 문장 끝을 같은 쪽으로 맞춰 다시 작성한다. 업무 연락(문서·일정·회의·결재·보고·업무 부탁)이면 "
+    "존댓말을 두고 '{vocative}'를 뺀다 — 새 호칭은 넣지 않고, 맞는 호칭은 warnings에만 제안한다. "
+    "사적인 부탁·잡담(식사·약속·개인 사정·개인 부탁)이면 원문처럼 반말로 쓰고 호칭은 그대로 둔다. "
+    "날짜·수량·사람·약속 같은 사실은 이전 결과 그대로 둔다.\n\n"
+    "[이전 결과]\n{previous_text}"
+)
+_WARN_ADDRESS_HELD = (
+    "호칭과 말투를 맞춰 다시 쓴 결과를 쓸 수 없어 첫 결과를 추천합니다. "
+    "반말 호칭과 존댓말이 섞여 있으니 보내기 전에 확인하세요."
+)
+_WARN_ADDRESS_MIXED = "반말 호칭 {vocative}과(와) 존댓말 어미가 섞여 있습니다. 보내기 전에 확인하세요."
 _WARN_ADDRESS_LEAK = "설정과 원문에 없는 호칭 {terms}이(가) 결과에 들어 있습니다. 보내기 전에 확인하세요."
 
 
@@ -145,13 +164,15 @@ class WorkflowState(TypedDict, total=False):
     report: ValidationReport
     attempt_log: list[AttemptRecord]
     # 말투 사후 점검 (register_post_check가 켜져 있을 때만 채운다)
-    register_retry: bool  # 방금 검증한 출력이 사실은 통과했고 말투만 달라 한 번 더 생성하러 간다
+    register_retry: (
+        bool  # 방금 검증한 출력이 사실은 통과했고 말투(또는 호칭과 말투의 짝)만 달라 한 번 더 생성하러 간다
+    )
     held: ModelOutput | None  # 그때의 출력 (사실 검증 통과). 2차를 쓸 수 없으면 이것을 추천한다
     held_report: ValidationReport  # 보관한 출력의 검증 결과
     # 판정 모델: 방금 검증한 출력에 경고로 붙일 라벨 (warn은 전부, enforce는 막지 않은 것만)
     judge_flags: list[JudgeFlag]
     held_judge_flags: list[JudgeFlag]  # 보관한 출력의 것
-    held_reason: Literal["register", "judge"]  # 왜 보관했나 — 추천할 때 붙일 경고가 다르다
+    held_reason: Literal["register", "judge", "address"]  # 왜 보관했나 — 추천할 때 붙일 경고가 다르다
     # recommend / fallback
     result: RewriteResult
 
@@ -221,6 +242,8 @@ class RewriteWorkflow:
     # 둘 다 기본은 꺼짐이고, 꺼져 있으면 결과가 예전과 글자까지 같다 (모듈 머리말).
     register_warnings: bool = False
     register_post_check: bool = False
+    # 반말 호칭 + 존댓말 어미가 섞이면 한 번 다시 쓴다 (모듈 머리말). 운영 기본은 설정이 켠다.
+    address_register_check: bool = False
     # 의미 보존 판정 모델. judge가 없거나 mode가 off면 부르지 않는다 (모듈 머리말).
     judge: MeaningJudge | None = None
     judge_mode: Literal["off", "warn", "enforce"] = "off"
@@ -432,6 +455,28 @@ class RewriteWorkflow:
                         previous_text=output.rewritten_text,
                     )
                 )
+        if self.address_register_check:
+            # 말투 사후 점검과 같은 조건에서 한 번뿐이다. 이 키를 늘 채워야 2차 뒤에 다시 돌지 않는다.
+            vocative = None
+            if (
+                report.passed
+                and not update.get("register_retry")
+                and state.get("held") is None
+                and update.get("held") is None
+                and _attempts_left(state)
+            ):
+                vocative = casual_vocative_with_polite(output.rewritten_text, state["contact"].alias)
+            if vocative is not None:
+                update["held"] = output
+                update["held_report"] = report
+                update["held_judge_flags"] = judge_flags
+                update["held_reason"] = "address"
+                update["user_prompt"] = (
+                    state["prompt"].user
+                    + "\n\n"
+                    + _ADDRESS_SUFFIX.format(vocative=vocative, previous_text=output.rewritten_text)
+                )
+            update["register_retry"] = bool(update.get("register_retry")) or vocative is not None
         return update
 
     async def _recommend(self, state: WorkflowState) -> WorkflowState:
@@ -480,8 +525,15 @@ class RewriteWorkflow:
         if flags:  # 판정 모델이 꺼져 있으면 비어 있다
             template = _WARN_JUDGE_HELD if held_for_judge else _WARN_JUDGE
             notes.append(template.format(notes=flag_notes(flags)))
+        held_for_address = held and state.get("held_reason") == "address"
+        if held_for_address:
+            notes.append(_WARN_ADDRESS_HELD)
+        elif self.address_register_check:
+            vocative = casual_vocative_with_polite(output.rewritten_text, state["contact"].alias)
+            if vocative is not None:  # 다시 쓸 기회가 없었거나 다시 써도 섞여 있다
+                notes.append(_WARN_ADDRESS_MIXED.format(vocative=f"'{vocative}'"))
         if self.register_post_check:
-            if held and not held_for_judge:
+            if held and not held_for_judge and not held_for_address:
                 notes.append(_WARN_REGISTER_HELD)
             elif _register_mismatch(state.get("persona_used"), output.rewritten_text) is not None:
                 # 다시 쓸 기회가 없었거나(1차가 사실 검증 실패) 다시 써도 말투가 그대로인 경우

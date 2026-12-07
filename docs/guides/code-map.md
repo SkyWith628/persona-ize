@@ -38,9 +38,9 @@
 |---|---|---|---|
 | 7 흐름 | `backend/app/services/rewrite_service.py` | `RewriteService._rewrite` 353–432 | 첨삭 서비스의 본체입니다. 상대가 본인 것인지 확인하고, 조건을 정하고, 사용량을 예약한 뒤 워크플로를 실행하고 결과를 저장합니다. |
 | 7 흐름 | `backend/app/services/rewrite_service.py` | `RewriteService.resolve_auto` 206–220 | 조건 A~D를 자동으로 고릅니다. 상대 설정, 가져온 대화, 그래프 기록이 있는지를 보고 판단합니다. |
-| 7 흐름 | `backend/app/ai/workflow.py` | `RewriteWorkflow._build_graph` 241–259 | LangGraph로 첨삭 단계를 연결합니다. 분석, 검색, 프롬프트 조립, 생성, 검증 순서로 진행합니다. |
-| 7 흐름 | `backend/app/ai/workflow.py` | `_after_validate` 172–184 | 검증 결과에 따라 다음 단계를 정합니다. 통과하면 추천하고, 실패하면 실패 이유를 알려 주고 한 번만 다시 쓰게 하며, 그래도 실패하면 원문을 유지합니다. |
-| 7 흐름 | `backend/app/ai/workflow.py` | `RewriteWorkflow.run` 261–271 | 워크플로를 실행하는 함수입니다. 원문이 외부로 나가거나 따로 저장되지 않도록 추적 기능과 체크포인터 없이 실행합니다. |
+| 7 흐름 | `backend/app/ai/workflow.py` | `RewriteWorkflow._build_graph` 264–282 | LangGraph로 첨삭 단계를 연결합니다. 분석, 검색, 프롬프트 조립, 생성, 검증 순서로 진행합니다. |
+| 7 흐름 | `backend/app/ai/workflow.py` | `_after_validate` 193–205 | 검증 결과에 따라 다음 단계를 정합니다. 통과하면 추천하고, 실패하면 실패 이유를 알려 주고 한 번만 다시 쓰게 하며, 그래도 실패하면 원문을 유지합니다. |
+| 7 흐름 | `backend/app/ai/workflow.py` | `RewriteWorkflow.run` 284–294 | 워크플로를 실행하는 함수입니다. 원문이 외부로 나가거나 따로 저장되지 않도록 추적 기능과 체크포인터 없이 실행합니다. |
 
 ## 8쪽 맥락: 조건 A/B/C/D
 
@@ -64,7 +64,7 @@
 | 9 기억 | `backend/app/services/import_service.py` | `ImportService.import_parsed` 304–381 | 누가 본인인지 지정하고 중복 메시지를 빼서 저장합니다. 검색용 묶음 만들기와 그래프 저장은 그 뒤에 따로 진행합니다. |
 | 9 기억 | `backend/app/ai/episodes.py` | `build_episodes` 42–75 | 본인이 연달아 보낸 메시지와 바로 앞의 대화를 한 묶음으로 만들어 검색에 씁니다. |
 | 9 기억 | `backend/app/graph/ingest.py` | `GraphIngestService.ingest_user` 266–290 | 가져온 대화를 시간 순서대로 지식 그래프에 넣습니다. 사용량 한도도 여기서 지킵니다. |
-| 9 기억 | `backend/app/ai/register.py` | `build_profile` 854–917 | 문장 끝(합쇼체, 해요체, 반말)을 분류해서 상대별로 말투와 호칭이 언제 바뀌었는지 찾습니다. 모델 없이 규칙으로만 처리합니다. |
+| 9 기억 | `backend/app/ai/register.py` | `build_profile` 860–923 | 문장 끝(합쇼체, 해요체, 반말)을 분류해서 상대별로 말투와 호칭이 언제 바뀌었는지 찾습니다. 모델 없이 규칙으로만 처리합니다. |
 | 9 기억 | `backend/app/services/suggestion_service.py` | `suggest_persona_for_contact` 137–237 | 상대와의 대화를 분석해 설정을 제안합니다. 사용자가 반영 버튼을 누르기 전까지는 저장하지 않습니다. |
 | 9 기억 | `backend/app/ai/register_suggest.py` | `build_card` 148–187 | "이 상대에게 쓰는 말투가 바뀌었어요" 같은 제안 카드와 근거가 된 원문을 만듭니다. |
 
@@ -74,10 +74,10 @@
 |---|---|---|---|
 | 10 안전장치 | `backend/app/ai/preserve.py` | `extract_preserved_items` 295–378 | 원문에서 날짜, 시각, 수량, 금액, 부정 표현, 약속을 규칙으로 뽑습니다. |
 | 10 안전장치 | `backend/app/ai/validation.py` | `validate_output` 20–104 | 첫 번째 단계입니다. 뽑아 둔 항목이 고친 문장에도 그대로 있는지 확인합니다. "10/14"와 "10월 14일"처럼 표기만 다른 것은 같은 것으로 봅니다. |
-| 10 안전장치 | `backend/app/ai/workflow.py` | `RewriteWorkflow._validate` 370–435 | 규칙 검증과 판정 모델을 차례로 실행하고, 다시 쓸지 원문을 유지할지 정합니다. |
-| 10 안전장치 | `backend/app/ai/workflow.py` | `RewriteWorkflow._judge_flags` 535–552 | 두 번째 단계입니다. 규칙 검증을 통과한 문장만 판정 모델로 보냅니다. 판정 모델에 문제가 생겨도 요청 자체는 실패하지 않게 했습니다. |
+| 10 안전장치 | `backend/app/ai/workflow.py` | `RewriteWorkflow._validate` 393–480 | 규칙 검증과 판정 모델을 차례로 실행하고, 다시 쓸지 원문을 유지할지 정합니다. |
+| 10 안전장치 | `backend/app/ai/workflow.py` | `RewriteWorkflow._judge_flags` 587–604 | 두 번째 단계입니다. 규칙 검증을 통과한 문장만 판정 모델로 보냅니다. 판정 모델에 문제가 생겨도 요청 자체는 실패하지 않게 했습니다. |
 | 10 안전장치 | `backend/app/ai/judge.py` | `TransformersJudge.assess` 143–151 | 사실 변경, 부정 뒤집힘, 약속 변경, 사실 추가 네 가지 점수를 계산하고 기준을 넘는 항목을 표시합니다. |
-| 10 안전장치 | `backend/app/ai/workflow.py` | `RewriteWorkflow._fallback` 500–531 | 세 번째 단계입니다. 다시 써도 검증에 실패하면 원문을 그대로 돌려줍니다. |
+| 10 안전장치 | `backend/app/ai/workflow.py` | `RewriteWorkflow._fallback` 552–583 | 세 번째 단계입니다. 다시 써도 검증에 실패하면 원문을 그대로 돌려줍니다. |
 
 ## 11쪽 판정 모델 학습
 
@@ -144,4 +144,4 @@
 | 발표 페이지 | 파일명 | 실행 부분 라인 | 코드 설명 |
 |---|---|---|---|
 | 19 한계와 다음 | `backend/app/ai/judge.py` | `TransformersJudge.scores` 134–141 | 256토큰보다 긴 글은 학습 때 본 적 없는 길이라 판정하지 않고 넘어갑니다. |
-| 19 한계와 다음 | `backend/app/core/config.py` | `Settings` 18–240 | 판정 모델은 기본적으로 꺼져 있습니다. 오탐을 더 줄이면 설정값 하나만 바꿔 켤 수 있습니다. |
+| 19 한계와 다음 | `backend/app/core/config.py` | `Settings` 18–247 | 판정 모델은 기본적으로 꺼져 있습니다. 오탐을 더 줄이면 설정값 하나만 바꿔 켤 수 있습니다. |
