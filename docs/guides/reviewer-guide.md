@@ -77,7 +77,12 @@ docker compose up -d backend
 규칙 검증을 통과한 첨삭을 직접 학습한 모델이 한 번 더 보는 단계입니다(발표 7·8장). 기본은 꺼져 있고(`JUDGE_MODE=off`),
 발표 시연은 경고만 붙이는 `warn`으로 합니다. 오탐률이 아직 높아 기본으로 켜지 않은 까닭은 발표 10장에 있습니다.
 
-1. 모델 파일을 내려받아 저장소의 `models/judge/`에 풉니다(570MB). 내려받는 곳: `(제출 전에 채움)`
+1. 서비스 모델(judge-v7 시드 46)을 Hugging Face 공개 저장소 [skywith628/persona-ize-judge](https://huggingface.co/skywith628/persona-ize-judge)에서
+   저장소의 `models/judge/`로 내려받습니다(570MB, 로그인 필요 없음).
+   ```bash
+   pip install huggingface_hub
+   python -c "from huggingface_hub import snapshot_download; snapshot_download('skywith628/persona-ize-judge', local_dir='models/judge')"
+   ```
    폴더 안에 `config.json` · `model.safetensors` · `tokenizer.json` · `tokenizer_config.json` · `judge.json`이 있어야 합니다.
 2. `.env`에 적습니다.
    ```bash
