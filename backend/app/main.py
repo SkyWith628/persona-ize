@@ -168,7 +168,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(data.router)
     app.include_router(admin.router)
 
-    # 데모 화면: 빌드 없는 정적 파일 (app/web). React(apps/web)는 뒤로 미뤘다.
+    # 화면: 빌드 없는 정적 파일 (app/web)
     app.mount("/static", PublicStaticFiles(directory=WEB_DIR), name="static")
 
     @app.get("/", include_in_schema=False)
