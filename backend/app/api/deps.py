@@ -154,7 +154,7 @@ def _build_graph(settings: Settings, embedder: Any, contacts: ContactRepo, conve
     if not settings.neo4j_uri:
         return None, None, None
     # graphiti_core는 import 시점에 load_dotenv()를 불러 .env 전체를 os.environ에 올린다. 그대로 두면
-    # 테스트의 Settings(_env_file=None)이 환경변수로 DATABASE_URL 등을 읽어 Postgres로 붙는다 (11-08).
+    # 테스트의 Settings(_env_file=None)이 환경변수로 DATABASE_URL 등을 읽어 Postgres로 붙는다.
     before = set(os.environ)
     try:
         from app.graph.client import build_graphiti

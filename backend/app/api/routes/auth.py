@@ -1,22 +1,17 @@
-"""회원가입·로그인·소셜 로그인·로그아웃·내 정보·동의·세션 관리·토큰 발급 (project-design §7 인증, 계약 §4.2).
+"""회원가입·로그인·소셜 로그인·로그아웃·내 정보·동의·세션 관리·토큰 발급.
 
-- 브라우저: 세션 토큰은 HttpOnly 쿠키 `pi_session`으로만 내려간다. 응답 본문의 `csrf_token`을 쓰기 요청의
-  `X-CSRF-Token` 헤더에 넣는다. `Secure`는 설정(`SESSION_COOKIE_SECURE`) — 로컬 http에서는 꺼 둔다.
-- 비브라우저(모바일 키보드·PC 프로그램): `POST /v1/auth/token`이 같은 세션 토큰을 본문으로 준다. 이후
-  `Authorization: Bearer <토큰>`으로 모든 인증 경로를 쓰고 CSRF 헤더는 필요 없다.
-- 승인제(`AUTH_SIGNUP_REQUIRES_APPROVAL`): 가입 응답이 201(세션) 대신 202 `{"status": "pending", …}`이고
-  쿠키를 내리지 않는다. 승인 전 로그인은 403 `account_pending`.
+- 브라우저: 세션 토큰은 HttpOnly 쿠키 `pi_session`으로만 내려간다. 응답의 `csrf_token`을 쓰기 요청의
+  `X-CSRF-Token` 헤더에 넣는다.
+- 비브라우저: `POST /v1/auth/token`이 같은 세션 토큰을 본문으로 준다. `Authorization: Bearer`로 쓰고
+  CSRF 헤더는 필요 없다.
+- 승인제면 가입 응답이 202 `{"status": "pending"}`이고 쿠키를 내리지 않는다.
 
-소셜 로그인 (인가 코드 방식 — `services/oauth.py`):
-- `start`가 일회용 `state`를 만들어 서버(`AppState.oauth_states`)에 PKCE verifier·돌아갈 경로·가입 조건과 함께
-  보관하고, 같은 값을 10분짜리 HttpOnly 쿠키 `pi_oauth`(Path=/v1/auth/oauth, SameSite=Lax)로 브라우저에
-  묶는다.
-- `callback`은 ① 쿠키의 state와 쿼리의 state를 상수 시간으로 비교하고(다른 브라우저가 만든 링크·위조 요청은
-  여기서 끝난다 — 이때는 보관분을 건드리지 않는다) ② 보관분을 꺼내며 지운다(같은 state는 두 번 못 쓴다).
-- 로그인 뒤에는 시작할 때 받아 **검사해 둔** 같은 출처 경로(`safe_next`)로만 돌아간다. 실패는 그 경로에
-  `auth_error=<코드>`를 붙여 돌려보낸다(state를 확인하지 못했으면 `/`). 코드는 우리가 정한 값뿐이다 —
-  제공자가 준 `error`·`error_description`은 응답에 싣지 않는다. 인가 코드·토큰은 주소에 싣지 않는다.
-- 설정되지 않은 제공자의 경로는 404다 (아무것도 설정하지 않으면 소셜 로그인은 없는 기능이다).
+소셜 로그인 (`services/oauth.py`)
+- `start`가 일회용 state를 서버에 보관하고 같은 값을 10분짜리 HttpOnly 쿠키 `pi_oauth`로 브라우저에 묶는다.
+- `callback`은 쿠키의 state와 쿼리의 state를 상수 시간으로 비교한 뒤 보관분을 꺼내며 지운다.
+- 로그인 뒤에는 시작할 때 검사해 둔 같은 출처 경로(`safe_next`)로만 돌아간다. 실패는 그 경로에
+  `auth_error=<코드>`를 붙인다. 제공자가 준 오류 문장, 인가 코드, 토큰은 주소에 싣지 않는다.
+- 설정되지 않은 제공자의 경로는 404다.
 """
 
 from __future__ import annotations

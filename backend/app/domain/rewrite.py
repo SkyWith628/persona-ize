@@ -98,7 +98,7 @@ class ValidationReport(BaseModel):
 
 
 class AttemptRecord(BaseModel):
-    """시도 한 번의 기록. 재생성 효과를 세려면 최종 검증만으로는 부족하다 (첫 실측 메모 11-08)."""
+    """시도 한 번의 기록. 재생성 효과를 세려면 최종 검증만으로는 부족하다."""
 
     attempt: int = Field(ge=1)
     passed: bool
@@ -164,7 +164,7 @@ class Feedback(BaseModel):
 
 
 class RewriteRecord(BaseModel):
-    """저장되는 요청+결과. 2주차에 rewrite_requests/rewrite_results 테이블로 나눈다."""
+    """저장되는 요청+결과. DB에서는 rewrite_requests/rewrite_results 두 테이블에 나뉘어 있다."""
 
     id: UUID
     user_id: str

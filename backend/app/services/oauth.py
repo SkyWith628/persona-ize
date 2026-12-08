@@ -1,25 +1,17 @@
-"""소셜 로그인 제공자 (OAuth 2.0 인가 코드 방식, 서버에서 토큰 교환) 와 state 보관소.
+"""소셜 로그인 제공자(OAuth 2.0 인가 코드 방식, 서버에서 토큰 교환)와 state 보관소.
 
-`design/iphone-mobile` c001cbb의 `services/oauth.py`를 옮기고 state를 서버에 두도록 바꿨다.
+제공자 호출은 `OAuthProvider` Protocol 뒤에 둔다. 테스트는 가짜 제공자를 끼우거나 `transport`에
+`httpx.MockTransport`를 넣어 네트워크 없이 돈다.
+- Google: OpenID Connect, PKCE S256. userinfo의 `sub`·`email`·`email_verified`·`name`.
+- Kakao: 이메일은 동의 항목을 켠 앱에서만 오고 `is_email_valid`·`is_email_verified`가 모두 참일 때만
+  확인된 것으로 본다. PKCE를 쓰지 않는 대신 Client Secret을 반드시 요구한다.
 
-제공자 호출은 `OAuthProvider` Protocol 뒤에 둔다 — 테스트는 가짜 제공자를 끼우거나 `transport`에
-`httpx.MockTransport`를 넣어 네트워크 없이 돈다. HTTP는 이미 의존성인 `httpx`만 쓴다(새 패키지 없음).
-주소·파라미터는 각 제공자의 공식 문서와 대조한 값이다. 실제 왕복은 앱 키가 없어 확인하지 못했다.
-- Google: OpenID Connect의 authorization/token/userinfo 주소, PKCE S256. userinfo의 `sub`·`email`·
-  `email_verified`·`name`.
-- Kakao: `kauth.kakao.com/oauth/authorize`·`/oauth/token`, `kapi.kakao.com/v2/user/me`. 이메일은 동의 항목을
-  켠 앱에서만 오고(없을 수 있다) `is_email_valid`·`is_email_verified`가 모두 참일 때만 확인된 것으로 본다.
-  REST API 문서에 PKCE 파라미터가 없어 쓰지 않는다 — 대신 Client Secret을 반드시 요구한다.
-
-지키는 것:
-- 제공자의 액세스 토큰은 `_exchange` 안에서만 살고 저장·기록하지 않는다. 로그에는 제공자 이름과 HTTP 상태,
-  예외 종류만 남긴다(코드·토큰·응답 본문 없음).
-- 제공자가 준 오류 문장은 `OAuthError`에 싣지 않는다 — 응답으로 나가는 것은 우리가 정한 코드뿐이다.
-- state(`OAuthStateStore`): 256비트 무작위, 한 번 꺼내면 사라지고(일회용), `OAUTH_STATE_TTL_SECONDS` 뒤에는
-  못 쓴다. PKCE verifier·돌아갈 경로·가입 조건(동의·초대 코드 통과)은 쿠키가 아니라 여기에 둔다 — 브라우저가
-  가진 것은 state 값 하나뿐이다. 프로세스 메모리다(워커 1개 전제, 재시작하면 진행 중이던 로그인은 다시 한다).
-  보관소가 가득 차도 남의 진행 중 로그인은 버리지 않는다 — 클라이언트마다 자리 수를 두고, 전체가 차면
-  새 state를 거절한다(`OAuthStateStore` 설명).
+지키는 것
+- 제공자의 액세스 토큰은 `_exchange` 안에서만 살고 저장·기록하지 않는다. 로그에는 제공자 이름, HTTP 상태,
+  예외 종류만 남긴다.
+- 제공자가 준 오류 문장은 응답에 싣지 않는다. 나가는 것은 우리가 정한 코드뿐이다.
+- state(`OAuthStateStore`)는 256비트 무작위·일회용이고 `OAUTH_STATE_TTL_SECONDS` 뒤에는 못 쓴다.
+  PKCE verifier·돌아갈 경로·가입 조건은 쿠키가 아니라 여기에 둔다. 프로세스 메모리다(워커 1개 전제).
 """
 
 from __future__ import annotations

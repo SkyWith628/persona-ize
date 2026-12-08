@@ -168,7 +168,7 @@ class GraphitiStore:
             episode_body=body,
             source_description=source_description,
             # graphiti 프롬프트는 REFERENCE_TIME을 UTC로 전제한다.
-            # +09:00 그대로면 KST/UTC가 섞인다 (스파이크 11-08).
+            # +09:00 그대로면 KST/UTC가 섞인다.
             reference_time=reference_time.astimezone(UTC),
             group_id=group_id,
             entity_types=ENTITY_TYPES,
@@ -353,7 +353,7 @@ class GraphitiStore:
         """에피소드와, 그 에피소드만 근거인 사실(엣지)·개체(노드)를 지운다. 모델을 부르지 않는다.
 
         `graphiti.remove_episode`를 쓰지 않는다: 그 구현은 에피소드를 하나 지울 때마다 남는 개체의 요약을
-        LLM으로 다시 만든다(실측: 36건 삭제에 haiku 159회, 248초). 지우는 규칙은 그 구현과 같다 —
+        LLM으로 다시 만든다(36건 삭제에 haiku 159회, 248초가 걸렸다). 지우는 규칙은 그 구현과 같다 —
         다른 에피소드도 근거인 사실·개체는 남기고 근거 목록에서만 뺀다. 다른 점은 남는 개체의 요약을
         다시 만들지 않고 비운다는 것이다: 지운 대화의 내용이 요약에 남으면 안 되고, 이 앱은 개체 요약을
         읽지 않는다(검색은 사실 엣지를 쓴다). 요약은 다음 수집 때 graphiti가 다시 채운다.

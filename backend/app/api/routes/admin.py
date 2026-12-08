@@ -1,21 +1,11 @@
 """관리자 API (`/v1/admin/*`) — 품질·비용·수집 작업 현황. 대화 원문과 첨삭 문장은 돌려주지 않는다.
 
-접근: 로그인 세션(쿠키, 또는 `current_session`이 받아 주는 Bearer) + 관리자만. 관리자는 이름이
-`ADMIN_USERNAMES`에 있거나(대소문자까지 같아야 한다) 권한이 admin인 사용자다
-(`AuthService.is_admin`).
-- 로그인하지 않았으면 401, 관리자가 아니면 403 `forbidden`. 개발용 헤더 스텁(`X-User-Id`)은 세션이
-  아니므로 401이다 — 누구나 아무 id로 관리자 화면을 열 수 없게.
-- 저장소가 PostgreSQL이 아니면(인메모리) 503 `admin_unavailable` — 집계 SQL을 돌릴 곳이 없다.
-- 통과한 호출은 전부 `admin_access_log`에 남는다(서비스가 자료를 읽거나 바꾸기 전에 기록한다). 회원관리의
-  쓰기는 결과(`*_done`·`*_failed`)와 서버 규칙에 걸린 시도(`member_refused`)도 남긴다.
-- 보류된 그래프 메시지: `GET /graph/held`가 대화방별 건수를 주고(사용자 id는 줄인다),
-  `POST /graph/retry-held`가 본문의 `conversation_id`·`user_id` 범위만 푼다(없으면 전체).
-- 쓰기(`POST /graph/retry-held`, 회원관리의 PATCH·POST·DELETE)는 쿠키 인증이면 `X-CSRF-Token`이 맞아야
-  한다(403, 관리자 검사 뒤). 안전하지 않은 메서드 전부에 `require_admin`이 한 곳에서 건다.
-- 회원관리(`/members*`): 목록·승인·정지·권한·세션 폐기·삭제. 규칙은 `member_admin_service.py`,
-  기록은 같은 `admin_access_log`. 여기서만 사용자 id 전체와 이메일이 나간다(회원을 다루는 데 필요하다).
-
-검사 순서는 401 → 403 → 503이다. 로그인하지 않은 요청에는 서버 구성(저장소 종류)도 알려 주지 않는다.
+- 접근 검사는 401 → 403 → 503 순이다. 로그인 세션 + 관리자(`AuthService.is_admin`)만 통과한다.
+  개발용 헤더 스텁(`X-User-Id`)은 세션이 아니므로 401, 저장소가 PostgreSQL이 아니면 503.
+- 통과한 호출은 전부 `admin_access_log`에 남는다(자료를 읽거나 바꾸기 전에 기록한다).
+- 쓰기는 쿠키 인증이면 `X-CSRF-Token`이 맞아야 한다. `require_admin`이 한 곳에서 건다.
+- 보류된 그래프 메시지: `GET /graph/held`가 대화방별 건수를, `POST /graph/retry-held`가 범위를 골라 푼다.
+- 회원관리(`/members*`)의 규칙은 `member_admin_service.py`. 여기서만 사용자 id 전체와 이메일이 나간다.
 """
 
 from __future__ import annotations
