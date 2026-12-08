@@ -1,8 +1,6 @@
 numpy
 transformers
 datasets
-accelerate
 peft
 sentence-transformers
-tensorboard
 matplotlib

@@ -75,7 +75,7 @@ async def run(args: argparse.Namespace) -> int:
             settings_ = persona_for(contact.relationship_type, contact.alias, args.characters)
             current = await state.contacts.latest_persona(user_id, contact.id)
             if current is not None:
-                # 호칭 규칙이 바뀌어(11-09) 기존 페르소나에 호칭이 비어 있으면 새 버전으로 보강한다.
+                # 기존 페르소나에 호칭이 비어 있으면 새 버전으로 보강한다.
                 if settings_.address_term and not current.settings.address_term:
                     await state.contacts.save_persona(user_id, contact.id, settings_, current.version)
                     made += 1

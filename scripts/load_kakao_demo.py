@@ -45,7 +45,7 @@ from app.core.safe_exc import type_name  # noqa: E402
 from app.domain.persona import PersonaSettings, RelationshipType, default_persona  # noqa: E402
 from app.importers import ParsedImport, parse_import  # noqa: E402
 
-SECONDS_PER_MESSAGE = 12  # 11-08 실측 10~15초
+SECONDS_PER_MESSAGE = 12  # 메시지 하나에 10~15초 걸린다
 RELATIONSHIP_TYPES = get_args(RelationshipType)
 REQUIRED = ("file", "contact", "relationship_type", "source_key")
 

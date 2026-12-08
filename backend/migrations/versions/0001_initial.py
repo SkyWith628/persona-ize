@@ -1,4 +1,4 @@
-"""상대·페르소나 버전·첨삭 요청/결과·피드백 (project-design §6, 1주차 수직 기능 범위)
+"""상대·페르소나 버전·첨삭 요청/결과·피드백 (project-design §6)
 
 Revision ID: 0001
 Revises:

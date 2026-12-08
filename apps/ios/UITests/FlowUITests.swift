@@ -206,7 +206,7 @@ final class FlowUITests: XCTestCase {
         // 소문자·숫자만(시프트·기호 없이 친다).
         let password = "pw" + UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased()
         let app = launch(server: server, reset: true)
-        // 막 뜬 앱에서는 첫 탭이 먹지 않을 때가 있다(11/27, 첫 검사): 로그인 화면이 안 보이면 한 번 더 누른다.
+        // 막 뜬 앱에서는 첫 탭이 먹지 않을 때가 있다: 로그인 화면이 안 보이면 한 번 더 누른다.
         let skip = app.buttons["건너뛰기"]
         let nameField = app.textFields["아이디 (영문·숫자 3~32자)"]
         tap(skip)
@@ -267,7 +267,6 @@ final class FlowUITests: XCTestCase {
     private func reveal(_ element: XCUIElement, in app: XCUIApplication, upward: Bool = true,
                         file: StaticString = #filePath, line: UInt = #line) {
         // 끝까지 밀어도 없으면 반대쪽으로도 민다 — 키보드가 떠 있었는지 등에 따라 요소가 반대편에 있을 때가 있다
-        // (11/27, 대화방 줄이 아래쪽에 남아 위로만 찾다가 실패).
         for direction in [upward, !upward] {
             for _ in 0..<8 where !(element.exists && element.isHittable) {
                 if direction { app.swipeUp() } else { app.swipeDown() }
@@ -301,7 +300,7 @@ final class FlowUITests: XCTestCase {
     }
 
     /// 눌러서 입력 포커스를 잡은 뒤 친다. 화면이 막 바뀐 참에는(가입 직후 준비 화면 등) 첫 탭이 포커스를
-    /// 못 잡을 때가 있어(11/27, 부팅 직후 첫 검사) 포커스가 올 때까지 몇 번 다시 누른다.
+    /// 못 잡을 때가 있어(부팅 직후 첫 검사) 포커스가 올 때까지 몇 번 다시 누른다.
     private func type(_ text: String, into element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
         tap(element, file: file, line: line)
         let focused = NSPredicate(format: "hasKeyboardFocus == true")

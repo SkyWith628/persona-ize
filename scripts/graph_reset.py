@@ -30,7 +30,7 @@ sys.path.insert(0, str(ROOT / "backend"))
 from app.api.deps import build_state  # noqa: E402
 from app.core.config import Settings  # noqa: E402
 
-SECONDS_PER_MESSAGE = 12  # 11-08 실측 10~15초
+SECONDS_PER_MESSAGE = 12  # 메시지 하나에 10~15초 걸린다
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:

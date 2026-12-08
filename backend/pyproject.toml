@@ -31,7 +31,7 @@ db = [
 embed = [
     "sentence-transformers>=3.0",
 ]
-# 3주차: Graphiti 기반 D 경로 (graph/graphiti_p0 스파이크와 같은 버전)
+# Graphiti 기반 D 경로 (graph/graphiti_p0 스파이크와 같은 버전)
 graph = [
     "graphiti-core[anthropic]==0.31.2",
     "sentence-transformers>=3.0",

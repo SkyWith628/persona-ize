@@ -13,13 +13,13 @@ C/D 조건은 과거 대화가 필요하다. `--dataset`(기본 data/synthetic/s
 임베딩은 EMBEDDING_PROVIDER(local=e5-small, 첫 실행에 모델 다운로드; `--embedding fake`로 빠른 점검).
 검색 기준 시각은 사례의 `as_of` 날짜 당일 끝(한국 시간)이다 — 그 날까지의 대화만 본다.
 
-맥락 지표 (2026-11-16) — 그래프(D)가 문장이 아니라 사실 맥락·경고로 드러나서, 그쪽을 따로 센다
+맥락 지표 — 그래프(D)가 문장이 아니라 사실 맥락·경고로 드러나서, 그쪽을 따로 센다
 - `context_facts`·`context_msg_ids`: 프롬프트의 [사실 맥락]에 들어간 사실 문장과 그 출처 메시지.
 - `context_recall`: `relevant_msg_ids` 중 사실 맥락의 출처가 덮은 비율 (`recall`은 문체 예시까지 합친 값).
 - `context_hit`·`warning_hit`: 사례에 **선택 열** `expected_context`(`;`로 나눈 핵심어, 예: `파트장;존댓말`)가
   있으면 그 핵심어가 사실 맥락 / 경고 문장에 나온 비율. 열이 없거나 비어 있으면 빈칸.
 
-설정을 바꿔 보는 실험 (2026-11-16, docs/design/graph-redesign-2026-11-16.md 6.2) — 새 조건 없이 설정만 바꾼다
+설정을 바꿔 보는 실험 (docs/design/graph-redesign-2026-11-16.md 6.2) — 새 조건 없이 설정만 바꾼다
 - `--persona-override FILE`: 사람이 쓴 정답 설정을 사례의 설정에 덮어쓴다(오라클 = 상한). CSV 열은 `relation`
   또는 `contact`, `formality`, `address_term`(`-`는 호칭 없음), 선택 `as_of`·`friendliness`·`directness`·
   `length`·`emoji`·`notes`. `formality`가 비고 `speech_level`(반말/해요체/합쇼체/존댓말)이 있으면 격식으로
@@ -33,7 +33,7 @@ C/D 조건은 과거 대화가 필요하다. `--dataset`(기본 data/synthetic/s
   `suggestion_applied`(빈칸 = 안 씀 / `none` = 적용할 것이 없었음 / `formality=4;address_term=…` /
   정답 설정이면 `override:…`).
 
-실패 신호 열 (2026-11-18, docs/design/design.md "실패 유형 점검") — MAST 유형 번호를 열 이름에 붙였다. 숫자와
+실패 신호 열 (docs/design/design.md "실패 유형 점검") — MAST 유형 번호를 열 이름에 붙였다. 숫자와
 참/거짓뿐이고 문장은 넣지 않는다. 모두 참고 신호다(실패 판정이 아니다)
 - `fm11_first_checks`: 1차 시도가 걸린 검증 종류(`fact_added;preserve_missing`). 통과했으면 빈칸.
 - `fm13_attempts`: 생성 시도 횟수. `fm23_length_ratio`: 결과 길이 ÷ 초안 길이.
@@ -42,7 +42,7 @@ C/D 조건은 과거 대화가 필요하다. `--dataset`(기본 data/synthetic/s
 - `fm32_register_warned`: 말투 경고가 붙었다(`REGISTER_POST_CHECK`가 켜져 있을 때만 생긴다).
 - `fm33_fallback`: 원문 유지로 끝났다 — 멀쩡한 결과를 버린 것인지 표본으로 읽어 본다.
 
-판정 모델 열 (2026-12-01, backlog D2) — `--judge-mode warn|enforce --judge-dir <모델 폴더>`로 켠다(덮어쓰기,
+판정 모델 열 — `--judge-mode warn|enforce --judge-dir <모델 폴더>`로 켠다(덮어쓰기,
 기본은 .env의 JUDGE_MODE). 꺼져 있으면 열은 비거나 거짓이다. 숫자와 참/거짓·라벨 이름뿐이다
 - `judge_labels`: 판정 모델이 문턱을 넘겼다고 본 라벨(`fact_added;negation_flipped`) — 시도 전체, 경고 포함.
 - `judge_regenerated`: 1차가 판정 모델에 걸려 다시 만들었다(enforce). 재생성 비용이 판정 모델 몫이다.
@@ -51,7 +51,7 @@ C/D 조건은 과거 대화가 필요하다. `--dataset`(기본 data/synthetic/s
 fake 프로바이더는 초안을 그대로 돌려주므로 판정 모델도 거의 걸지 않는다 —
 효과는 `--provider anthropic`으로만 잰다.
 
-말투 지문 (2026-11-18): `--voice`를 주면 C·D 입력에 서비스와 같은 방법으로 `voice_block`을 채운다
+말투 지문: `--voice`를 주면 C·D 입력에 서비스와 같은 방법으로 `voice_block`을 채운다
 (`--prompt rewrite-v5`와 함께 써야 프롬프트에 들어간다). 주지 않으면 입력은 예전 그대로다.
 
 결과: evals/results/eval-<시각>.csv (요약) + .jsonl (원시, 커밋 제외)
