@@ -769,7 +769,7 @@ async def run_one(workflow_cls: Any, scn: Scenario) -> Outcome:
     with capture_logs() as logs:
         try:
             dump_result(await workflow.run(inp, contact, persona), outcome)
-        except Exception as exc:  # noqa: BLE001 - 어떤 예외가 올라오는지가 비교 대상이다
+        except Exception as exc:  # 어떤 예외가 올라오는지가 비교 대상이다
             outcome.error = (type(exc).__name__, str(exc))
 
     after = (inp.model_dump(), contact.model_dump(), persona.model_dump() if persona else None)

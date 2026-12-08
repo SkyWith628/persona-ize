@@ -130,7 +130,7 @@ def _build_repos(
     )
 
 
-def _build_judge(settings: Settings):  # noqa: ANN202
+def _build_judge(settings: Settings):
     """판정 모델. 꺼져 있으면 None이고 torch를 올리지 않는다. 켰는데 폴더가 틀리면 시작에서 멈춘다."""
     if settings.judge_mode == "off":
         return None
@@ -146,7 +146,7 @@ def _build_judge(settings: Settings):  # noqa: ANN202
     return judge
 
 
-def _build_graph(settings: Settings, embedder: Any, contacts: ContactRepo, conversations: ConversationRepo):  # noqa: ANN202
+def _build_graph(settings: Settings, embedder: Any, contacts: ContactRepo, conversations: ConversationRepo):
     """NEO4J_URI가 있으면 (store, ingest, context_retriever), 없으면 (None, None, None).
 
     graph extra(graphiti-core)는 여기서만 import한다.
@@ -210,6 +210,7 @@ def build_state(settings: Settings) -> AppState:
         provider=build_provider(settings),
         retrievers={"A": null, "B": null, "C": vector, "D": d_retriever},
         prompt_version=settings.prompt_version,
+        retrieval_top_k=settings.retrieval_top_k,
         register_warnings=settings.register_warnings,  # 설정·원문에 없는 호칭이 결과에 있으면 경고
         register_post_check=settings.register_post_check,  # 반말/존댓말이 설정과 다르면 한 번 다시
         address_register_check=settings.register_address_check,  # 반말 호칭+존댓말이 섞이면 한 번 다시

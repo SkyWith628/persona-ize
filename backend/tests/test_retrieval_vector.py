@@ -14,7 +14,7 @@ from app.services.import_service import ImportMessage, ImportPayload, ImportServ
 pytestmark = pytest.mark.anyio
 
 
-async def _setup():  # noqa: ANN202
+async def _setup():
     contacts = InMemoryContactRepo()
     conversations = InMemoryConversationRepo()
     embedder = FakeEmbedder(dim=128)

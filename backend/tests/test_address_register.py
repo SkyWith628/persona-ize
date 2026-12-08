@@ -78,7 +78,7 @@ def _inp(contact: Contact) -> RewriteInput:
     )
 
 
-async def _run(outputs: list[ModelOutput | Exception], **flags: bool):  # noqa: ANN202
+async def _run(outputs: list[ModelOutput | Exception], **flags: bool):
     wf, provider = make(outputs, **flags)
     contact = _contact()
     r = await wf.run(_inp(contact), contact, PersonaSettings(formality=3))

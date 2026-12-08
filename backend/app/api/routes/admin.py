@@ -88,7 +88,7 @@ class AdminAccess:
         return UUID(self.admin.user_id)
 
 
-def _admin_repo(request: Request, state: AppState):  # noqa: ANN202 - AdminRepo (db extra가 있을 때만 import)
+def _admin_repo(request: Request, state: AppState):  # AdminRepo (db extra가 있을 때만 import)
     """엔진마다 세션 팩토리를 한 번 만들어 앱 상태에 두고 다시 쓴다 (`api/deps.py`는 건드리지 않는다)."""
     cached = getattr(request.app.state, "admin_repo", None)
     if cached is not None and cached[0] is state.engine:

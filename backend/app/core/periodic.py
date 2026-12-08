@@ -74,13 +74,13 @@ async def housekeeping_loop(
         try:
             removed = await run_housekeeping_once(state)
             log.info("housekeeping: %s", ", ".join(f"{k}={v}" for k, v in removed.items()))
-        except Exception as exc:  # noqa: BLE001 - 정리 실패가 서버를 내리면 안 된다
+        except Exception as exc:  # 정리 실패가 서버를 내리면 안 된다
             # 스택은 값(사용자 입력)을 뺀 모양으로 남긴다 (core/safe_exc.py)
             log.warning("housekeeping failed (다음 주기에 다시 시도)\n%s", format_exception_safely(exc))
         try:
             resumed = await resume_graph_once(state)
             if resumed:
                 log.info("graph resume: %s", resumed)
-        except Exception as exc:  # noqa: BLE001 - 수집 실패도 서버를 내리지 않는다
+        except Exception as exc:  # 수집 실패도 서버를 내리지 않는다
             log.warning("graph resume failed (다음 주기에 다시 시도)\n%s", format_exception_safely(exc))
         await sleep(interval_seconds)

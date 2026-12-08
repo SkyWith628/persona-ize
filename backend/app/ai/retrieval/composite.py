@@ -47,7 +47,7 @@ class CompositeRetriever:
                         as_of=as_of,
                     )
                 )
-            except Exception as exc:  # noqa: BLE001 - 부분 장애는 축소 동작
+            except Exception as exc:  # 부분 장애는 축소 동작
                 log.warning(
                     "retriever %s failed, continuing without it: %s", part.version, exception_kind(exc)
                 )

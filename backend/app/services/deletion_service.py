@@ -62,7 +62,7 @@ class DeletionService:
         import_service: ImportService,
         usage: UsageRepo,
         auth: AuthRepo,
-        graph_store=None,  # noqa: ANN001 - GraphStore | None
+        graph_store=None,  # GraphStore | None
         *,
         admin_names: Collection[str] = (),
     ) -> None:
@@ -133,7 +133,7 @@ class DeletionService:
         if self._graph is not None:
             try:
                 result.graph_nodes_removed = await self._graph.remove_group(user_id)
-            except Exception as exc:  # noqa: BLE001 - DB 삭제는 계속
+            except Exception as exc:  # DB 삭제는 계속
                 result.graph_error = exception_kind(exc)
                 log.warning("graph group removal failed user=%s: %s", user_id, result.graph_error)
         await self._usage.delete_user(user_id)

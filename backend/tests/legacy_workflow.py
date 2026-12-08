@@ -219,6 +219,6 @@ class LegacyRewriteWorkflow:
                 situation=inp.situation,
                 as_of=inp.as_of,
             )
-        except Exception as exc:  # noqa: BLE001 - 검색 계층의 어떤 장애든 축소 동작
+        except Exception as exc:  # 검색 계층의 어떤 장애든 축소 동작
             log.warning("retrieval failed, continuing without history: %s", exception_kind(exc))
             return []

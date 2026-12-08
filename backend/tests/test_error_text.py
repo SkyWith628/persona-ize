@@ -56,10 +56,10 @@ def test_exception_kind_keeps_the_class_and_well_formed_codes_only() -> None:
 class LeakyStore(FakeGraphStore):
     """실패할 때 에피소드 본문을 예외 문구에 실어 보낸다 (그래프·모델 라이브러리가 그러듯)."""
 
-    async def add_episode(self, *, name, body, reference_time, group_id, source_description) -> None:  # noqa: ANN001
+    async def add_episode(self, *, name, body, reference_time, group_id, source_description) -> None:
         raise RuntimeError(f"extraction failed for episode body: {body}")
 
-    async def remove_episodes(self, group_id, names) -> int:  # noqa: ANN001
+    async def remove_episodes(self, group_id, names) -> int:
         raise ConnectionError(f"bolt://neo4j:7687 unreachable while deleting {names} {SECRET}")
 
 
@@ -94,7 +94,7 @@ def test_failed_reindex_job_does_not_keep_the_exception_text(
     ).json()["id"]
     conv_id = client.post("/v1/conversations", json={"contact_id": cid}, headers=user_a).json()["id"]
 
-    async def leaky(texts):  # noqa: ANN001, ANN202
+    async def leaky(texts):
         raise RuntimeError(f"could not embed: {texts}")  # 묶음 본문 = 대화 원문
 
     state.embedder.embed_passages = leaky
@@ -121,7 +121,7 @@ async def test_account_deletion_reports_graph_failure_by_kind() -> None:
     state = create_app(settings).state.container
 
     class DownStore(FakeGraphStore):
-        async def remove_group(self, group_id) -> int:  # noqa: ANN001
+        async def remove_group(self, group_id) -> int:
             raise ConnectionRefusedError(f"bolt://neo4j:7687 {SECRET}")
 
     state.deletion_service._graph = DownStore()

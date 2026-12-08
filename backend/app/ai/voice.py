@@ -113,7 +113,7 @@ def _quoted(items: Sequence[str]) -> str:
     return ", ".join(f"'{item}'" for item in items)
 
 
-def render_voice_block(texts: Sequence[str]) -> str | None:  # noqa: PLR0912, PLR0915 — 버릇별 규칙을 한곳에 나열한다
+def render_voice_block(texts: Sequence[str]) -> str | None:  # 버릇별 규칙을 한곳에 나열한다
     """내 메시지 본문들 → `[내 말투 지문]` 블록 본문. 말할 버릇이 없거나 메시지가 적으면 None."""
     messages = [t.strip() for t in texts if t and t.strip()]
     n = len(messages)

@@ -56,7 +56,7 @@ def _import_history(client: TestClient, headers: dict[str, str], contact_id: str
     return conv_id
 
 
-def _rewrite(client: TestClient, headers: dict[str, str], contact_id: str, **extra: object):  # noqa: ANN202
+def _rewrite(client: TestClient, headers: dict[str, str], contact_id: str, **extra: object):
     return client.post(
         "/v1/rewrites", json={"contact_id": contact_id, "draft_text": DRAFT, **extra}, headers=headers
     )

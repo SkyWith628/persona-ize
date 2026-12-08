@@ -15,7 +15,7 @@ from app.main import create_app
 CRED = {"username": "minsu_kim", "password": "correct horse battery"}
 
 
-def _client(**overrides) -> TestClient:  # noqa: ANN003
+def _client(**overrides) -> TestClient:
     s = Settings(_env_file=None, llm_provider="fake", embedding_provider="fake", **overrides)  # type: ignore[call-arg]
     return TestClient(create_app(s))
 

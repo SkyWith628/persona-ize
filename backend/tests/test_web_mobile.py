@@ -105,7 +105,7 @@ def test_mobile_follows_the_screen_rules() -> None:
 
     # 브라우저 저장소: localStorage는 `store` 한 곳에서만 쓰고(읽기·쓰기·지우기 한 줄씩),
     # 다른 저장소는 쓰지 않는다
-    assert len(re.findall(r"localStorage\.", script)) == 3  # noqa: PLR2004
+    assert len(re.findall(r"localStorage\.", script)) == 3
     assert not re.search(r"sessionStorage|indexedDB|document\.cookie", script)
     # 저장하는 것은 탭 이름과 상대 id뿐 — 토큰·초안·대화 본문을 넣는 호출이 없다
     assert set(re.findall(r'store\.(?:set|get|remove)\("([^"]+)"', script)) == {
@@ -121,7 +121,7 @@ def test_mobile_follows_the_screen_rules() -> None:
 def test_mobile_calls_only_existing_api_routes(client: TestClient) -> None:
     """`mobile.js`가 부르는 경로·메서드가 지금 앱에 있다. 서버 경로를 바꾸면 여기서 먼저 걸린다."""
     calls = sorted(set((method, path) for method, _, path in API_CALL.findall(_read("mobile.js"))))
-    assert len(calls) >= 25, calls  # noqa: PLR2004 - 호출을 못 찾으면(작성 방식이 바뀌면) 이 테스트는 뜻이 없다
+    assert len(calls) >= 25, calls  # 호출을 못 찾으면(작성 방식이 바뀌면) 이 테스트는 뜻이 없다
     # 앱의 API 경로표(OpenAPI): "/v1/contacts/{contact_id}/persona" → 정규식, 그 경로가 받는 메서드
     routes = [
         (

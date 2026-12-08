@@ -79,7 +79,7 @@ def test_prompt_example_dates_are_korean_dates() -> None:
     assert _examples_block([example(utc.astimezone(KST))], "style") == '- id=e1 (10/06) "내일 봬요"'
 
 
-async def _import_and_collect(contacts, conversations) -> tuple[list[str], str]:  # noqa: ANN001
+async def _import_and_collect(contacts, conversations) -> tuple[list[str], str]:
     user = f"tz-{uuid.uuid4().hex[:8]}"
     store = FakeGraphStore()
     ingest = GraphIngestService(store, conversations, contacts)

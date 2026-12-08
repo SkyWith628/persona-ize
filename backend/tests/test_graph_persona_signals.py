@@ -269,7 +269,7 @@ def test_suggestion_api_without_graph_or_nodes_is_unchanged(client: TestClient) 
 
     # 그래프가 죽어도 화면은 막지 않는다
     class Down(FakeGraphStore):
-        async def find_entity_uuid(self, group_id, name):  # noqa: ANN001, ANN201
+        async def find_entity_uuid(self, group_id, name):
             raise RuntimeError("neo4j down")
 
     container.graph_store = Down()

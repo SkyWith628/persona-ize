@@ -247,7 +247,7 @@ def safe_next(raw: str | None) -> str:
     """
     if not raw or len(raw) > MAX_NEXT or not raw.startswith("/") or raw.startswith("//"):
         return DEFAULT_NEXT
-    if "\\" in raw or any(ord(ch) < 0x20 or ord(ch) == 0x7F for ch in raw):  # noqa: PLR2004
+    if "\\" in raw or any(ord(ch) < 0x20 or ord(ch) == 0x7F for ch in raw):
         return DEFAULT_NEXT
     return raw
 
@@ -327,7 +327,7 @@ def _begin(
 
 
 @router.get("/oauth/{provider}/start", summary="소셜 로그인 시작 (제공자 로그인으로 302)")
-async def oauth_start(provider: str, request: Request, state: State, next: str | None = None) -> Response:  # noqa: A002
+async def oauth_start(provider: str, request: Request, state: State, next: str | None = None) -> Response:
     """provider = google | kakao. 설정되지 않은 제공자는 404. 링크로 바로 여는 길이다.
 
     이미 가입한 사용자의 로그인에는 이것으로 충분하다. 새 계정에 동의·초대 코드가 필요한 서버에서는

@@ -57,7 +57,7 @@ class SlowProvider(FakeProvider):
         self.delay = delay
         self.prompt_chars: list[int] = []
 
-    async def generate(self, *, system: str, user: str):  # noqa: ANN201
+    async def generate(self, *, system: str, user: str):
         self.prompt_chars.append(len(system) + len(user))
         await asyncio.sleep(self.delay)
         return await super().generate(system=system, user=user)
@@ -69,19 +69,19 @@ class FailingProvider(FakeProvider):
         self.error = error
         self.prompt_chars: list[int] = []
 
-    async def generate(self, *, system: str, user: str):  # noqa: ANN201
+    async def generate(self, *, system: str, user: str):
         self.calls += 1
         self.prompt_chars.append(len(system) + len(user))
         raise self.error
 
 
-def _state(settings: Settings, provider: FakeProvider):  # noqa: ANN202
+def _state(settings: Settings, provider: FakeProvider):
     state = create_app(settings).state.container
     state.workflow.provider = provider
     return state
 
 
-async def _try(coro) -> str:  # noqa: ANN001
+async def _try(coro) -> str:
     try:
         await coro
         return "ok"
@@ -89,7 +89,7 @@ async def _try(coro) -> str:  # noqa: ANN001
         return exc.code
 
 
-async def _input(state, user_id: str, draft: str = "내일 오전까지 보내드리겠습니다.") -> RewriteInput:  # noqa: ANN001
+async def _input(state, user_id: str, draft: str = "내일 오전까지 보내드리겠습니다.") -> RewriteInput:
     contact = await state.contacts.create(user_id, "박지현", "friend")
     return RewriteInput(
         user_id=user_id, contact_id=contact.id, draft_text=draft, draft_version=1, condition="A"
@@ -387,7 +387,7 @@ async def test_failed_model_calls_count_estimated_input_tokens(error: Exception)
 @pytest.mark.anyio
 async def test_in_flight_count_is_released_when_the_workflow_raises() -> None:
     class Broken(FakeProvider):
-        async def generate(self, *, system: str, user: str):  # noqa: ANN201
+        async def generate(self, *, system: str, user: str):
             raise RuntimeError("예상하지 못한 오류")
 
     state = _state(_settings(), Broken())

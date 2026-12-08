@@ -18,11 +18,11 @@ from app.importers import parse_import
 KST = timezone(timedelta(hours=9))
 
 
-def _texts(parsed) -> list[str]:  # noqa: ANN001
+def _texts(parsed) -> list[str]:
     return [m.text for m in parsed.messages]
 
 
-def _days(parsed) -> list[int]:  # noqa: ANN001
+def _days(parsed) -> list[int]:
     return [m.sent_at.day for m in parsed.messages]
 
 

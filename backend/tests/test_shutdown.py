@@ -44,13 +44,13 @@ class SlowGraphStore(FakeGraphStore):
         self.delay = delay
         self.started = 0
 
-    async def add_episode(self, **kw):  # noqa: ANN003, ANN201
+    async def add_episode(self, **kw):
         self.started += 1
         await asyncio.sleep(self.delay)
         await super().add_episode(**kw)
 
 
-async def _setup(delay: float, **caps: int):  # noqa: ANN202
+async def _setup(delay: float, **caps: int):
     contacts, conversations = InMemoryContactRepo(), InMemoryConversationRepo()
     store = SlowGraphStore(delay)
     ingest = GraphIngestService(store, conversations, contacts, **caps)

@@ -45,7 +45,7 @@ ASKS = ["보고서 언제 돼요?", "화요일은 어려워요?"]
 ANSWERS = ["수요일까지 드릴게요.", "네, 수요일로 부탁드려요."]
 
 
-async def _setup(  # noqa: ANN202
+async def _setup(
     graph_mode: str = "off",
     *,
     embedder: FakeEmbedder | None = None,
@@ -69,18 +69,18 @@ async def _setup(  # noqa: ANN202
     return conversations, svc, store, ingest, boss, conv
 
 
-async def _roles(conversations, conv) -> dict[str, str]:  # noqa: ANN001
+async def _roles(conversations, conv) -> dict[str, str]:
     return {m.source_key: m.speaker_role for m in await conversations.list_messages("u", conv.id)}
 
 
-async def _style_lines(conversations, boss) -> set[str]:  # noqa: ANN001
+async def _style_lines(conversations, boss) -> set[str]:
     """이 상대의 묶음에 문체 예시로 들어간 줄들."""
     query = await FakeEmbedder(dim=32).embed_query("수요일")
     hits = await conversations.search_episodes("u", boss.id, query, 50)
     return {line for h in hits for line in h.episode.style_text.split("\n")}
 
 
-async def _anchor(conversations, conv, key: str = "m2"):  # noqa: ANN001, ANN202
+async def _anchor(conversations, conv, key: str = "m2"):
     return next(m for m in await conversations.list_messages("u", conv.id) if m.source_key == key)
 
 
@@ -226,7 +226,7 @@ class GatedStore(FakeGraphStore):
         self.gate = asyncio.Event()
         self.started = asyncio.Event()
 
-    async def add_episode(self, **kwargs) -> None:  # noqa: ANN003
+    async def add_episode(self, **kwargs) -> None:
         self.started.set()
         await self.gate.wait()
         await super().add_episode(**kwargs)
@@ -304,7 +304,7 @@ async def test_a_failed_swap_does_not_leave_the_interrupted_ingest_stopped() -> 
     await asyncio.wait_for(store.started.wait(), 2)
     m2 = await _anchor(conversations, conv)
 
-    async def broken(group_id, names) -> int:  # noqa: ANN001
+    async def broken(group_id, names) -> int:
         raise ConnectionError("neo4j down")
 
     store.remove_episodes = broken  # type: ignore[method-assign]
@@ -327,7 +327,7 @@ async def test_a_failed_swap_does_not_leave_the_interrupted_ingest_stopped() -> 
 
 
 class BrokenRemoval(FakeGraphStore):
-    async def remove_episodes(self, group_id, names) -> int:  # noqa: ANN001
+    async def remove_episodes(self, group_id, names) -> int:
         raise ConnectionError("그래프에 닿지 못했다 — 이 문장은 응답에 나가면 안 된다")
 
 

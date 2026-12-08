@@ -31,7 +31,7 @@ pytestmark = pytest.mark.anyio
 
 
 @pytest.fixture
-async def repos(pg_url: str):  # noqa: ANN201
+async def repos(pg_url: str):
     engine = create_engine(pg_url)
     sessions = create_session_factory(engine)
     try:
@@ -53,7 +53,7 @@ def _msg(key: str, role: str, minute: int) -> NewMessage:
     )
 
 
-async def test_repo_swaps_only_this_room(repos) -> None:  # noqa: ANN001
+async def test_repo_swaps_only_this_room(repos) -> None:
     contacts, convs = repos
     a, b = _user(), _user()
     boss = await contacts.create(a, "박지현", "superior")
@@ -88,7 +88,7 @@ async def test_repo_swaps_only_this_room(repos) -> None:  # noqa: ANN001
     assert await roles(a, c1.id) == ["me", "contact", "me"]
 
 
-async def test_service_fixes_roles_episodes_and_graph_on_postgres(repos) -> None:  # noqa: ANN001
+async def test_service_fixes_roles_episodes_and_graph_on_postgres(repos) -> None:
     contacts, convs = repos
     user = _user()
     store = FakeGraphStore()
@@ -172,7 +172,7 @@ def test_api_flow_on_postgres(pg_url: str) -> None:
         assert client.delete(f"/v1/conversations/{conv_id}", headers=h).status_code == 200
 
 
-async def test_repo_speaker_names_on_postgres(repos) -> None:  # noqa: ANN001
+async def test_repo_speaker_names_on_postgres(repos) -> None:
     """0011: 이름 저장·채우기·화자별 역할·제외, 일부 메시지만 그래프 표시 비우기 — 이 방에만 닿는다."""
     contacts, convs = repos
     a = _user()

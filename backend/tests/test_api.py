@@ -151,7 +151,7 @@ def test_condition_b_requires_persona(client: TestClient, user_a: dict[str, str]
     assert ok.status_code == 201
 
 
-def test_usage_limits_and_status(settings, user_a: dict[str, str], user_b: dict[str, str]) -> None:  # noqa: ANN001
+def test_usage_limits_and_status(settings, user_a: dict[str, str], user_b: dict[str, str]) -> None:
     """하루 요청 한도 2회 → 3번째 429. 멱등 재요청은 세지 않는다. 다른 사용자는 별도 집계."""
     from app.core.config import Settings
     from app.main import create_app

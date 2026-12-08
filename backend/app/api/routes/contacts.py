@@ -179,7 +179,7 @@ async def _register_out(
     try:
         view = await register_view(state, user_id, contact, center, hood)
         return ContactRegisterOut.model_validate(asdict(view)) if view is not None else None
-    except Exception as exc:  # noqa: BLE001 - 부가 표시다. 규칙 계산·메시지 읽기의 실패로 그래프 화면을 막지 않는다
+    except Exception as exc:  # 부가 표시다. 규칙 계산·메시지 읽기의 실패로 그래프 화면을 막지 않는다
         log.warning("register view failed, continuing without it: %s", exception_kind(exc))
         return None
 

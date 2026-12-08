@@ -241,7 +241,7 @@ class RewriteService:
             if not messages:
                 return None
             return await asyncio.to_thread(build_profile, messages, contact.alias, as_of=as_of)
-        except Exception as exc:  # noqa: BLE001 - 프로필 계산의 어떤 장애든 프로필 없이 계속한다
+        except Exception as exc:  # 프로필 계산의 어떤 장애든 프로필 없이 계속한다
             log.warning("register profile failed, continuing without it: %s", exception_kind(exc))
             return None
 
@@ -264,7 +264,7 @@ class RewriteService:
                 return None
             # 정규식 집계라 이벤트 루프 밖에서 돈다 (말투 프로필과 같은 이유)
             return await asyncio.to_thread(render_voice_block, [text for _, _, text in messages])
-        except Exception as exc:  # noqa: BLE001 - 지문 계산의 어떤 장애든 지문 없이 계속한다
+        except Exception as exc:  # 지문 계산의 어떤 장애든 지문 없이 계속한다
             log.warning("voice fingerprint failed, continuing without it: %s", exception_kind(exc))
             return None
 
@@ -275,7 +275,7 @@ class RewriteService:
             from app.ai.register_block import render_state_block
 
             return render_state_block(profile)
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             log.warning("register state block failed: %s", exception_kind(exc))
             return None
 
@@ -284,7 +284,7 @@ class RewriteService:
         """설정과 관찰이 어긋나는 점. 못 만들면 경고 없이 결과를 낸다."""
         try:
             return persona_register_warnings(profile, persona)
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             log.warning("register warnings failed: %s", exception_kind(exc))
             return []
 

@@ -64,7 +64,7 @@ async def reconcile(ingest: GraphIngestService, user_id: str, *, apply: bool) ->
     return 1 if left else 0
 
 
-async def _resolve_user(state, raw: str) -> str:  # noqa: ANN001
+async def _resolve_user(state, raw: str) -> str:
     found = await state.auth.find_user_by_username(raw)
     return str(found[0].id) if found else raw
 

@@ -32,12 +32,12 @@ class CountingStore(FakeGraphStore):
         super().__init__()
         self.episode_removals: list[list[str]] = []
 
-    async def remove_episodes(self, group_id, names) -> int:  # noqa: ANN001
+    async def remove_episodes(self, group_id, names) -> int:
         self.episode_removals.append(list(names))
         return await super().remove_episodes(group_id, names)
 
 
-async def _account(store: FakeGraphStore | None):  # noqa: ANN202
+async def _account(store: FakeGraphStore | None):
     contacts, conversations = InMemoryContactRepo(), InMemoryConversationRepo()
     auth = InMemoryAuthRepo()
     settings = Settings(_env_file=None, llm_provider="fake", embedding_provider="fake")  # type: ignore[call-arg]
@@ -101,7 +101,7 @@ async def test_account_deletion_without_a_graph_still_wipes_the_data() -> None:
 async def test_account_deletion_reports_a_graph_failure_but_deletes_the_rest() -> None:
     store = CountingStore()
 
-    async def boom(group_id) -> int:  # noqa: ANN001
+    async def boom(group_id) -> int:
         raise ConnectionError("neo4j down")
 
     store.remove_group = boom  # type: ignore[method-assign]
@@ -126,7 +126,7 @@ class _Driver:
         self.found, self.mentioned = found, mentioned
         self.calls: list[tuple[str, dict]] = []
 
-    async def execute_query(self, query: str, **params):  # noqa: ANN003, ANN201
+    async def execute_query(self, query: str, **params):
         self.calls.append((query, params))
         if "RETURN e.uuid AS uuid" in query:
             return _Result([{"uuid": u} for u in self.found])

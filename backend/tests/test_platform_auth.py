@@ -34,11 +34,11 @@ OTHER = {"username": "someone_else", "password": "another-long-pw"}
 PAYLOAD = {"alias": "박지현", "relationship_type": "superior"}
 
 
-def _settings(**overrides) -> Settings:  # noqa: ANN003
+def _settings(**overrides) -> Settings:
     return Settings(_env_file=None, llm_provider="fake", embedding_provider="fake", **overrides)  # type: ignore[call-arg]
 
 
-def _client(**overrides) -> TestClient:  # noqa: ANN003
+def _client(**overrides) -> TestClient:
     return TestClient(create_app(_settings(**overrides)))
 
 
@@ -376,7 +376,7 @@ async def test_login_spends_one_hash_even_when_the_user_does_not_exist(
 
 @pytest.mark.anyio
 async def test_signup_enforces_policy_while_register_stays_internal() -> None:
-    def service(**overrides) -> AuthService:  # noqa: ANN003
+    def service(**overrides) -> AuthService:
         return AuthService(_settings(**overrides), InMemoryAuthRepo())
 
     strict = service(register_invite_code="come-in-2026", require_consent=True)
@@ -434,7 +434,7 @@ async def test_reset_password_revokes_every_session_and_lifts_lockout() -> None:
 # ---------- scripts/reset_password.py ----------
 
 
-def _reset_script():  # noqa: ANN202
+def _reset_script():
     """`scripts/reset_password.py`를 모듈로 읽는다 (저장소 루트의 scripts는 패키지가 아니다)."""
     import importlib.util
     from pathlib import Path

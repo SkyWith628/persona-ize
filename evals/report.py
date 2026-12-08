@@ -57,7 +57,7 @@ sys.path.insert(0, str(ROOT / "evals"))
 import summarize as sm  # noqa: E402
 
 
-def _load_coverage():  # noqa: ANN202
+def _load_coverage():
     """`evals/coverage.py` — 이름이 PyPI의 coverage 패키지와 겹쳐 파일 경로로 읽는다."""
     name = "pz_coverage"
     if name in sys.modules:

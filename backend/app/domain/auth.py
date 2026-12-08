@@ -63,7 +63,7 @@ def canonical_email(raw: object) -> str | None:
     if local.startswith(".") or local.endswith(".") or ".." in local:
         return None
     labels = domain.split(".")
-    if len(labels) < 2:  # noqa: PLR2004 - 점이 하나는 있어야 한다
+    if len(labels) < 2:  # 점이 하나는 있어야 한다
         return None
     for label in labels:
         if not 1 <= len(label) <= MAX_DNS_LABEL or not set(label) <= _DNS_LABEL_CHARS:

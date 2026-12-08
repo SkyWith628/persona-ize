@@ -140,7 +140,7 @@ PLAIN = """2026-10-05 09:25 | 박지현 | 대시보드 개편은 언제까지 �
 """
 
 
-def _texts(parsed) -> list[str]:  # noqa: ANN001
+def _texts(parsed) -> list[str]:
     return [m.text for m in parsed.messages]
 
 

@@ -197,7 +197,7 @@ def print_plan(entries: list[Entry]) -> None:
             print(f"    실패: {e.error}")
 
 
-async def _resolve_user(state, raw: str) -> str | None:  # noqa: ANN001
+async def _resolve_user(state, raw: str) -> str | None:
     """username이면 그 id, 아니면 UUID 꼴일 때만 id로 본다.
 
     이름을 id로 넘기면 오류 없이 아무 계정에도 안 보이는 행이 생긴다.
@@ -211,12 +211,12 @@ async def _resolve_user(state, raw: str) -> str | None:  # noqa: ANN001
         return None
 
 
-async def _wipe(state, user_id: str) -> str | None:  # noqa: ANN001
+async def _wipe(state, user_id: str) -> str | None:
     """그래프 group 전체 → 상대마다. 그래프 삭제가 실패하면 DB는 건드리지 않고 그 이유를 돌려준다."""
     if state.graph_enabled:
         try:
             removed, _ = await state.graph_ingest.reset(user_id, None)
-        except Exception as exc:  # noqa: BLE001 - 보고하고 멈춘다
+        except Exception as exc:  # 보고하고 멈춘다
             return f"그래프 삭제 실패 ({type_name(exc)}) — DB는 그대로 두었습니다."
         print(f"지움: 그래프 노드 {removed}")
     else:
@@ -231,7 +231,7 @@ async def _wipe(state, user_id: str) -> str | None:  # noqa: ANN001
     return None
 
 
-async def _load_entry(state, user_id: str, me: str, entry: Entry) -> None:  # noqa: ANN001
+async def _load_entry(state, user_id: str, me: str, entry: Entry) -> None:
     """상대 → 페르소나 v1 → 대화방 → 메시지. 있는 것은 그대로 쓴다(--keep-existing, 같은 상대의 방 둘)."""
     assert entry.parsed is not None
     by_alias = {c.alias: c for c in await state.contacts.list(user_id)}
@@ -255,7 +255,7 @@ async def _load_entry(state, user_id: str, me: str, entry: Entry) -> None:  # no
         entry.error = f"가져오기 {job.status} {job.error_code or ''}".strip()
 
 
-async def _load_all(state, user_id: str, me: str, entries: list[Entry]) -> None:  # noqa: ANN001
+async def _load_all(state, user_id: str, me: str, entries: list[Entry]) -> None:
     # 가져오기 중에는 백그라운드 그래프 수집을 끄고 묶음 생성을 끝까지 기다린다 — 이유는
     # `synthetic_loader.load_synthetic` 머리말 (스크립트가 끝나면 태스크가 죽는다).
     svc = state.import_service
@@ -269,18 +269,18 @@ async def _load_all(state, user_id: str, me: str, entries: list[Entry]) -> None:
                 await _load_entry(state, user_id, me, entry)
             except DomainError as exc:  # 한도 초과 등 — 안내 문장
                 entry.error = str(exc)
-            except Exception as exc:  # noqa: BLE001 - 종류만 남기고 다음 파일로
+            except Exception as exc:  # 종류만 남기고 다음 파일로
                 entry.error = f"저장 실패 ({type_name(exc)})"
     finally:
         svc.graph_mode, svc.index_wait = previous
 
 
-async def _ingest_graph(state, user_id: str, entries: list[Entry], out: Outcome) -> None:  # noqa: ANN001
+async def _ingest_graph(state, user_id: str, entries: list[Entry], out: Outcome) -> None:
     started = time.monotonic()
     try:
         n = await state.graph_ingest.ingest_user(user_id, enforce_caps=False)
         print(f"그래프 수집: 에피소드 {n}개 ({time.monotonic() - started:.0f}초)")
-    except Exception as exc:  # noqa: BLE001 - 보고하고 종료 코드로 알린다
+    except Exception as exc:  # 보고하고 종료 코드로 알린다
         out.failed.append(
             f"그래프 수집 중단 ({type_name(exc)}) — API 크레딧·키·Neo4j를 확인한 뒤 "
             "scripts/graph_reset.py로 다시 넣는다."
@@ -293,7 +293,7 @@ async def _ingest_graph(state, user_id: str, entries: list[Entry], out: Outcome)
             continue
         try:
             found = await state.graph_store.find_entity_uuid(user_id, contact.name_in_graph)
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             out.warnings.append(f"'{contact.name_in_graph}' 노드 확인 실패 ({type_name(exc)})")
             continue
         if found is None:
@@ -303,7 +303,7 @@ async def _ingest_graph(state, user_id: str, entries: list[Entry], out: Outcome)
             )
 
 
-async def _print_table(state, user_id: str, graph: bool, out: Outcome) -> None:  # noqa: ANN001
+async def _print_table(state, user_id: str, graph: bool, out: Outcome) -> None:
     aliases = {c.id: c.alias for c in await state.contacts.list(user_id)}
     print(f"\n{'상대':<12}{'대화방':<12}{'메시지':>8}{'묶음':>8}{'그래프':>8}")
     for conv in await state.conversations.list(user_id):
@@ -315,7 +315,7 @@ async def _print_table(state, user_id: str, graph: bool, out: Outcome) -> None: 
             out.failed.append(f"{conv.source_key}: 그래프에 안 들어간 메시지 {left}건 (보류 {s.graph_held})")
 
 
-async def run(args: argparse.Namespace, state=None) -> int:  # noqa: ANN001
+async def run(args: argparse.Namespace, state=None) -> int:
     """종료 코드: 0 성공, 1 실패(파일·저장·그래프), 2 설정·사용법 오류. `state`는 테스트가 넣는다."""
     try:
         me, entries = load_config(args.config)
@@ -351,7 +351,7 @@ async def run(args: argparse.Namespace, state=None) -> int:  # noqa: ANN001
             await state.close()
 
 
-async def _apply(state, args: argparse.Namespace, me: str, entries: list[Entry]) -> int:  # noqa: ANN001
+async def _apply(state, args: argparse.Namespace, me: str, entries: list[Entry]) -> int:
     if args.graph and not state.graph_enabled:
         print("--graph에는 .env의 NEO4J_URI가 필요합니다.")
         return 2

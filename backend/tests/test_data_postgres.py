@@ -74,7 +74,7 @@ def _result(text: str = "내일 오전까지 보내드리겠습니다.") -> Rewr
 
 
 @pytest.fixture
-async def repos(pg_url: str):  # noqa: ANN201
+async def repos(pg_url: str):
     engine = create_engine(pg_url)
     sessions = create_session_factory(engine)
     try:
@@ -105,7 +105,7 @@ async def _execute(pg_url: str, query: str, *args: object) -> None:
         await conn.close()
 
 
-async def test_contact_update_and_persona_listing(repos) -> None:  # noqa: ANN001
+async def test_contact_update_and_persona_listing(repos) -> None:
     contacts, *_ = repos
     a, b = _user(), _user()
     c = await contacts.create(a, "이서연", "colleague")
@@ -133,13 +133,13 @@ async def test_contact_update_and_persona_listing(repos) -> None:  # noqa: ANN00
     assert await contacts.latest_persona_versions(b) == {}
 
 
-async def test_rewrite_channel_feedback_paging_delete_and_stats(repos, pg_url: str) -> None:  # noqa: ANN001
+async def test_rewrite_channel_feedback_paging_delete_and_stats(repos, pg_url: str) -> None:
     contacts, rewrites, *_ = repos
     a, b = _user(), _user()
     c1 = await contacts.create(a, "박지현", "superior")
     c2 = await contacts.create(a, "최유진", "friend")
 
-    async def save(contact_id, key=None, channel=None):  # noqa: ANN001, ANN202
+    async def save(contact_id, key=None, channel=None):
         extra = {"channel": channel} if channel else {}
         return await rewrites.save(
             user_id=a,
@@ -194,7 +194,7 @@ async def test_rewrite_channel_feedback_paging_delete_and_stats(repos, pg_url: s
         await rewrites.get(a, first.id)
     for table in ("rewrite_requests", "rewrite_results", "feedback"):
         key = "id" if table == "rewrite_requests" else "request_id"
-        assert await _fetch(pg_url, f"SELECT count(*) FROM {table} WHERE {key} = $1", first.id) == 0  # noqa: S608
+        assert await _fetch(pg_url, f"SELECT count(*) FROM {table} WHERE {key} = $1", first.id) == 0
     assert await rewrites.find_by_idempotency(a, "k1") is None
 
     # 보존 기간 정리: before보다 오래된 요청만 (다른 사용자의 최근 행은 건드리지 않는다)
@@ -206,7 +206,7 @@ async def test_rewrite_channel_feedback_paging_delete_and_stats(repos, pg_url: s
     assert await _fetch(pg_url, "SELECT count(*) FROM feedback WHERE request_id = $1", second.id) == 0
 
 
-async def test_conversation_stats_refs_and_graph_counts(repos) -> None:  # noqa: ANN001
+async def test_conversation_stats_refs_and_graph_counts(repos) -> None:
     contacts, _, convs, *_ = repos
     a, b = _user(), _user()
     boss = await contacts.create(a, "박지현", "superior")
@@ -288,7 +288,7 @@ async def test_conversation_stats_refs_and_graph_counts(repos) -> None:  # noqa:
     assert closed is not None and (closed.graph_status, closed.graph_error) == ("completed", None)
 
 
-async def test_usage_totals_sum_all_users(repos) -> None:  # noqa: ANN001
+async def test_usage_totals_sum_all_users(repos) -> None:
     *_, usage, _ = repos
     day = date(2031, 3, 1) + timedelta(days=uuid.uuid4().int % 300)  # 다른 테스트·재실행과 겹치지 않는 날
     assert (await usage.totals(day)).rewrites == 0
@@ -304,7 +304,7 @@ async def test_usage_totals_sum_all_users(repos) -> None:  # noqa: ANN001
     assert total.total_tokens == 150
 
 
-async def test_graph_caps_count_from_postgres(repos) -> None:  # noqa: ANN001
+async def test_graph_caps_count_from_postgres(repos) -> None:
     contacts, _, convs, *_ = repos
     a = _user()
     boss = await contacts.create(a, "박지현", "superior")
@@ -350,7 +350,7 @@ async def test_graph_caps_count_from_postgres(repos) -> None:  # noqa: ANN001
     assert (await convs.get_job(a, job.id)).graph_status == "completed"
 
 
-async def test_graph_usage_counter_survives_deletion_on_postgres(repos, pg_url: str) -> None:  # noqa: ANN001
+async def test_graph_usage_counter_survives_deletion_on_postgres(repos, pg_url: str) -> None:
     """그래프에 넣은 양은 usage_counters.graph_episodes(사용자·일)에 남는다 — 대화를 지워도 줄지 않는다."""
     contacts, _, convs, usage, _ = repos
     a, b = _user(), _user()
@@ -360,7 +360,7 @@ async def test_graph_usage_counter_survives_deletion_on_postgres(repos, pg_url: 
     day, _ = ingest._today()
     before_all = await convs.graph_usage(day)
 
-    async def import_room(key: str, texts: list[str]):  # noqa: ANN202
+    async def import_room(key: str, texts: list[str]):
         conv = await convs.create(a, boss.id, key, "kakao", key, "김민수")
         await convs.add_messages(
             a,
@@ -631,7 +631,7 @@ def test_run_housekeeping_applies_retention_on_postgres(pg_url: str) -> None:
     assert asyncio.run(_left()) == (0, 0, 1)
 
 
-async def test_housekeeping_class_keeps_old_signature(repos, pg_url: str) -> None:  # noqa: ANN001
+async def test_housekeeping_class_keeps_old_signature(repos, pg_url: str) -> None:
     """예전 호출 방식(`Housekeeping(auth, convs, usage).run(now)`)은 첨삭 이력을 건드리지 않는다."""
     contacts, rewrites, convs, usage, auth = repos
     a = _user()

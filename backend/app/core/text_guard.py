@@ -88,7 +88,7 @@ async def reject_unstorable_text(request: Request) -> None:
         return
     try:
         data = await request.json()
-    except Exception:  # noqa: BLE001 - JSON이 아니거나 깨진 본문은 라우트의 본문 검증이 거절한다
+    except Exception:  # JSON이 아니거나 깨진 본문은 라우트의 본문 검증이 거절한다
         return
     location = find_unstorable(data, _import_text_exemption(request.scope.get("path", "")))
     if location is not None:

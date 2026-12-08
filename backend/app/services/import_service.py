@@ -595,7 +595,7 @@ class ImportService:
                 job.status = "completed"
             except NotFoundError:
                 raise  # 저장하는 사이에 대화방이 지워졌다 — 남길 작업도 없다 (404)
-            except Exception as exc:  # noqa: BLE001 - 임베딩·저장 장애는 작업 실패로 기록하고 재시도 가능하게 둔다
+            except Exception as exc:  # 임베딩·저장 장애는 작업 실패로 기록하고 재시도 가능하게 둔다
                 log.warning("import reindex failed conversation=%s: %s", conv.id, exception_kind(exc))
                 job.status = "failed"
                 job.error_code = "reindex_failed"
@@ -657,7 +657,7 @@ class ImportService:
         if self.graph_mode == "sync":
             try:
                 await self._graph_ingest.ingest_user(user_id, job.id)
-            except Exception as exc:  # noqa: BLE001 - 작업 상태에 failed로 남아 있다
+            except Exception as exc:  # 작업 상태에 failed로 남아 있다
                 log.warning("sync graph ingest failed: %s", exception_kind(exc))
             return await self._conversations.get_job(user_id, job.id)
         task = asyncio.create_task(self._graph_ingest_background(user_id, conversation_id, job.id))
@@ -669,7 +669,7 @@ class ImportService:
         assert self._graph_ingest is not None
         try:
             await self._graph_ingest.ingest_user(user_id, job_id)
-        except Exception as exc:  # noqa: BLE001 - 상태는 ingest가 failed로 기록했다
+        except Exception as exc:  # 상태는 ingest가 failed로 기록했다
             log.warning("background graph ingest failed job=%s: %s", job_id, exception_kind(exc))
 
     async def shutdown(self, grace: float, extra: Iterable[asyncio.Task] = ()) -> int:
@@ -742,7 +742,7 @@ class ImportService:
             names = [f"{conv.source_key}:{m.source_key}" for m in messages if m.graph_ingested_at is not None]
             try:
                 graph_removed = await self._graph_ingest.remove_episodes(user_id, names)
-            except Exception as exc:  # noqa: BLE001 - DB 삭제는 계속한다
+            except Exception as exc:  # DB 삭제는 계속한다
                 graph_error = exception_kind(exc)
                 log.warning("graph removal failed conversation=%s: %s", conv.id, graph_error)
         deleted_messages, deleted_episodes = await self._conversations.delete_conversation(user_id, conv.id)

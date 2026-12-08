@@ -97,11 +97,11 @@ class InMemoryUsageRepo:
 
 
 class PostgresUsageRepo:
-    def __init__(self, sessions) -> None:  # noqa: ANN001 - SessionFactory (db extra)
+    def __init__(self, sessions) -> None:  # SessionFactory (db extra)
         self._sessions = sessions
 
     @staticmethod
-    def _counter(row) -> UsageCounter:  # noqa: ANN001
+    def _counter(row) -> UsageCounter:
         return UsageCounter(
             user_id=row.user_id,
             day=row.day,

@@ -54,7 +54,7 @@ class SlowEmbedder(FakeEmbedder):
         return await super().embed_passages(texts)
 
 
-async def _setup(embedder: FakeEmbedder, index_wait: float | None):  # noqa: ANN202
+async def _setup(embedder: FakeEmbedder, index_wait: float | None):
     contacts, conversations = InMemoryContactRepo(), InMemoryConversationRepo()
     svc = ImportService(contacts, conversations, embedder, index_wait=index_wait)
     boss = await contacts.create("u", "박지현", "superior")

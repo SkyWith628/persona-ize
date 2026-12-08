@@ -316,7 +316,7 @@ class GraphIngestService:
         """수집 뒤 이름 대조. 실패해도 수집 결과는 그대로다 (다음 수집 뒤에 다시 한다)."""
         try:
             await self.reconcile_names(user_id)
-        except Exception as exc:  # noqa: BLE001 - 대조 실패가 끝난 수집을 실패로 만들지 않는다
+        except Exception as exc:  # 대조 실패가 끝난 수집을 실패로 만들지 않는다
             log.warning("graph name check failed user=%s: %s", user_id, exception_kind(exc))
 
     async def reconcile_names(self, user_id: str) -> dict[UUID, str]:
@@ -609,7 +609,7 @@ class GraphIngestService:
                 continue
             try:
                 done[user_id] = await self.ingest_user(user_id)
-            except Exception as exc:  # noqa: BLE001 - 한 사용자 실패가 다른 사용자를 막지 않는다
+            except Exception as exc:  # 한 사용자 실패가 다른 사용자를 막지 않는다
                 log.warning("graph retry failed user=%s: %s", user_id, exception_kind(exc))
         if done:
             log.info("graph retry: %s", done)
@@ -715,7 +715,7 @@ class GraphIngestService:
                     continue
             try:
                 done[user_id] = await self.ingest_user(user_id)
-            except Exception as exc:  # noqa: BLE001 - 한 사용자 실패가 다른 사용자를 막지 않는다
+            except Exception as exc:  # 한 사용자 실패가 다른 사용자를 막지 않는다
                 log.warning("graph resume failed user=%s: %s", user_id, exception_kind(exc))
                 continue
             await self._conversations.close_stale_graph_jobs(user_id)

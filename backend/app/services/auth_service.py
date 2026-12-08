@@ -126,7 +126,7 @@ def normalize_email(raw: str) -> str:
 def username_seed(text: str) -> str:
     """이메일 앞부분·제공자 이름에서 아이디 후보를 만든다 (영문 소문자·숫자·_·-, 3~24자). 안 되면 `user`."""
     seed = _SEED_STRIP_RE.sub("_", text.lower()).strip("_-")[:MAX_SEED_CHARS].rstrip("_-")
-    return seed if len(seed) >= 3 and any(ch.isalnum() for ch in seed) else "user"  # noqa: PLR2004
+    return seed if len(seed) >= 3 and any(ch.isalnum() for ch in seed) else "user"
 
 
 def clean_display_name(raw: str | None) -> str | None:

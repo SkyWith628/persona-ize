@@ -138,6 +138,6 @@ async def find_trigger(
                 picked[hint.text] = (first, hint)  # 같은 문장은 한 번만
         scope = [hint for _, hint in sorted(picked.values(), key=lambda p: (p[0], p[1].text))]  # 시간 순
         return trigger, scope
-    except Exception as exc:  # noqa: BLE001 - 제안의 부가 근거다. 그래프 장애로 제안을 막지 않는다
+    except Exception as exc:  # 제안의 부가 근거다. 그래프 장애로 제안을 막지 않는다
         log.warning("graph trigger lookup failed, continuing without it: %s", exception_kind(exc))
         return None, []

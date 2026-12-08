@@ -39,31 +39,31 @@ class _DeepCheckCache:
         self.fresh_until = 0.0
 
 
-async def _check(coro) -> str:  # noqa: ANN001
+async def _check(coro) -> str:
     try:
         await asyncio.wait_for(coro, CHECK_TIMEOUT_SECONDS)
         return "ok"
     except TimeoutError:
         return "error: timeout"
-    except Exception as exc:  # noqa: BLE001 - 상태 문자열로 보고
+    except Exception as exc:  # 상태 문자열로 보고
         return f"error: {type(exc).__name__}"
 
 
-async def _check_postgres(state) -> None:  # noqa: ANN001
+async def _check_postgres(state) -> None:
     from sqlalchemy import text
 
     async with state.engine.connect() as conn:
         await conn.execute(text("SELECT 1"))
 
 
-async def _run_deep_checks(state) -> dict[str, str]:  # noqa: ANN001
+async def _run_deep_checks(state) -> dict[str, str]:
     checks: dict[str, str] = {}
     checks["postgres"] = await _check(_check_postgres(state)) if state.engine is not None else "skipped"
     checks["neo4j"] = await _check(state.graph_store.ping()) if state.graph_store is not None else "skipped"
     return checks
 
 
-async def _deep_checks(request: Request, state) -> dict[str, str]:  # noqa: ANN001
+async def _deep_checks(request: Request, state) -> dict[str, str]:
     cache: _DeepCheckCache | None = getattr(request.app.state, "deep_health_cache", None)
     if cache is None:
         cache = request.app.state.deep_health_cache = _DeepCheckCache()

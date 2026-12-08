@@ -154,8 +154,8 @@ def check_file(root: Path, relative: str) -> list[Broken]:
 def tracked_markdown(root: Path) -> list[str] | None:
     """`git ls-files '*.md'`. git이 없거나 저장소가 아니면 None."""
     try:
-        done = subprocess.run(  # noqa: S603 - 고정된 명령
-            ["git", "-C", str(root), "ls-files", "-z", "--", "*.md"],  # noqa: S607
+        done = subprocess.run(  # 고정된 명령
+            ["git", "-C", str(root), "ls-files", "-z", "--", "*.md"],
             capture_output=True,
             check=True,
         )

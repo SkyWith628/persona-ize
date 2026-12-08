@@ -62,7 +62,7 @@ _ExcInfo = tuple[type[BaseException], BaseException, TracebackType | None] | tup
 class SafeFormatter(logging.Formatter):
     """`exc_info`가 달린 레코드의 스택을 값 없이 찍는다 (예외 메시지에 사용자 입력이 섞여 나오지 않게)."""
 
-    def formatException(self, ei: _ExcInfo) -> str:  # noqa: N802 - logging.Formatter의 이름
+    def formatException(self, ei: _ExcInfo) -> str:  # noqa: N802 — logging.Formatter의 이름
         exc = ei[1]
         return format_exception_safely(exc) if exc is not None else ""
 

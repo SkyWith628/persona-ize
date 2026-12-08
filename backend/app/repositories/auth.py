@@ -437,7 +437,7 @@ def like_pattern(needle: str) -> str:
 
 
 class PostgresAuthRepo:
-    def __init__(self, sessions) -> None:  # noqa: ANN001 - SessionFactory (db extra)
+    def __init__(self, sessions) -> None:  # SessionFactory (db extra)
         self._sessions = sessions
 
     async def create_user(
@@ -549,7 +549,7 @@ class PostgresAuthRepo:
         return _user_from_row(row)
 
     @staticmethod
-    async def _lock_admin_set(s) -> None:  # noqa: ANN001 - AsyncSession (db extra)
+    async def _lock_admin_set(s) -> None:  # AsyncSession (db extra)
         """관리자 수를 줄일 수 있는 일을 한 줄로 세운다 (트랜잭션이 끝날 때까지).
 
         잠금 없이는 READ COMMITTED에서 두 관리자가 동시에 서로를 내릴 때 둘 다 "다른 관리자가 있다"를 보고
@@ -560,7 +560,7 @@ class PostgresAuthRepo:
         await s.execute(select(func.pg_advisory_xact_lock(ADMIN_SET_LOCK_KEY)))
 
     @staticmethod
-    async def _other_active_admin(s, user_id: UUID, admin_names: Collection[str]) -> bool:  # noqa: ANN001
+    async def _other_active_admin(s, user_id: UUID, admin_names: Collection[str]) -> bool:
         """`user_id`가 아닌 활성 관리자가 하나라도 있는가 (`is_active_admin`과 같은 조건의 SQL)."""
         from sqlalchemy import or_, select
 
@@ -577,7 +577,7 @@ class PostgresAuthRepo:
         )
         return found is not None
 
-    async def _refuse_last_admin(self, s, user_id: UUID, admin_names: Collection[str]) -> None:  # noqa: ANN001
+    async def _refuse_last_admin(self, s, user_id: UUID, admin_names: Collection[str]) -> None:
         """잠금 → 대상이 활성 관리자이고 다른 활성 관리자가 없으면 `LastAdminError`. 대상이 없으면 통과."""
         from sqlalchemy import select
 

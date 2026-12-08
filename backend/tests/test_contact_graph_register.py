@@ -161,7 +161,7 @@ def test_trigger_lookup_failure_keeps_the_segments(client: TestClient) -> None:
     class BrokenEpisodeRefs(FakeGraphStore):
         """그래프 화면의 이웃 조회는 되고, 계기 조회만 쓰는 에피소드 조회가 실패한다."""
 
-        async def episode_refs(self, uuids):  # noqa: ANN001, ANN201
+        async def episode_refs(self, uuids):
             raise RuntimeError("neo4j down")
 
     url = _contact(client, _mine(MINE))
@@ -182,7 +182,7 @@ def test_graph_view_reads_the_neighborhood_once(client: TestClient) -> None:
     class Counting(FakeGraphStore):
         calls = 0
 
-        async def neighborhood(self, group_id, node_uuid):  # noqa: ANN001, ANN201
+        async def neighborhood(self, group_id, node_uuid):
             self.calls += 1
             return await super().neighborhood(group_id, node_uuid)
 

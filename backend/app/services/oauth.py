@@ -43,10 +43,10 @@ from app.domain.auth import MAX_DISPLAY_NAME, MAX_SUBJECT, canonical_email
 log = logging.getLogger(__name__)
 
 GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
-GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token"  # noqa: S105 - 주소
+GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token"
 GOOGLE_USERINFO_URL = "https://openidconnect.googleapis.com/v1/userinfo"
 KAKAO_AUTH_URL = "https://kauth.kakao.com/oauth/authorize"
-KAKAO_TOKEN_URL = "https://kauth.kakao.com/oauth/token"  # noqa: S105 - 주소
+KAKAO_TOKEN_URL = "https://kauth.kakao.com/oauth/token"
 KAKAO_ME_URL = "https://kapi.kakao.com/v2/user/me"
 
 HTTP_TIMEOUT_SECONDS = 10.0
@@ -187,7 +187,7 @@ def pkce_challenge(verifier: str) -> str:
     return base64.urlsafe_b64encode(digest).rstrip(b"=").decode("ascii")
 
 
-def clean_email(value: Any) -> str | None:  # noqa: ANN401 - 제공자 응답 값
+def clean_email(value: Any) -> str | None:  # 제공자 응답 값
     """앞뒤 공백을 떼고 소문자로. 문자열이 아니거나 형식·길이가 이상하면 None.
 
     가입과 같은 규칙이다 (`domain.auth.canonical_email`).
@@ -195,7 +195,7 @@ def clean_email(value: Any) -> str | None:  # noqa: ANN401 - 제공자 응답 �
     return canonical_email(value)
 
 
-def clean_name(value: Any) -> str | None:  # noqa: ANN401
+def clean_name(value: Any) -> str | None:
     if not isinstance(value, str):
         return None
     # 제어 문자를 지우고 공백을 하나로 줄인다 (표시 이름은 화면과 관리자 목록에 그대로 나온다)
@@ -204,7 +204,7 @@ def clean_name(value: Any) -> str | None:  # noqa: ANN401
     return name or None
 
 
-def _subject(value: Any) -> str:  # noqa: ANN401
+def _subject(value: Any) -> str:
     subject = str(value).strip() if isinstance(value, (str, int)) and not isinstance(value, bool) else ""
     if not subject or len(subject) > MAX_SUBJECT:
         raise OAuthError("제공자가 사용자 식별자를 주지 않았습니다.")

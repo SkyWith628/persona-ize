@@ -68,7 +68,7 @@ def _client(**overrides: Any) -> TestClient:
     return TestClient(create_app(_settings(**overrides)))
 
 
-def _state(client: TestClient):  # noqa: ANN202
+def _state(client: TestClient):
     return client.app.state.container  # type: ignore[attr-defined]
 
 
@@ -1312,7 +1312,7 @@ def test_member_admin_rules_self_protection_and_protected_config_admin() -> None
     svc = _state(client).member_admin
     log = Log()
 
-    def run(coro):  # noqa: ANN001, ANN202
+    def run(coro):
         return asyncio.run(coro)
 
     # 자기 자신: 정지·권한 내리기·삭제 불가
@@ -1377,7 +1377,7 @@ def test_last_active_admin_cannot_be_demoted_suspended_deleted_or_delete_itself(
     state = _state(client)
     service, repo, names = state.auth_service, state.auth, ("boss", "ghost")
 
-    def run(coro):  # noqa: ANN001, ANN202
+    def run(coro):
         return asyncio.run(coro)
 
     chief = run(service.create_account("chief", PW, role="admin"))
@@ -1447,7 +1447,7 @@ def test_stale_approve_with_expected_status_does_not_lift_a_suspension() -> None
     svc, repo = state.member_admin, state.auth
     member = ids["member"]
 
-    def run(coro):  # noqa: ANN001, ANN202
+    def run(coro):
         return asyncio.run(coro)
 
     # 두 관리자가 같은 "승인 대기" 줄을 보고 있다. chief가 승인했다가 곧 정지했다.
@@ -1471,7 +1471,7 @@ def test_stale_approve_with_expected_status_does_not_lift_a_suspension() -> None
     log.lines.clear()
     real_get = repo.get_user
 
-    async def stale_get(user_id: UUID):  # noqa: ANN202 - 서비스에게만 예전 상태를 보여 준다
+    async def stale_get(user_id: UUID):  # 서비스에게만 예전 상태를 보여 준다
         user = await real_get(user_id)
         return user.model_copy(update={"status": "pending"}) if user_id == member else user
 
@@ -1603,7 +1603,7 @@ def test_role_admin_passes_the_admin_check_and_admin_writes_need_csrf() -> None:
         ("DELETE", target, None),
     )
 
-    def call(c: TestClient, method: str, path: str, body: Any, headers: dict[str, str] | None = None):  # noqa: ANN202
+    def call(c: TestClient, method: str, path: str, body: Any, headers: dict[str, str] | None = None):
         return c.request(method, path, json=body, headers=headers)
 
     # 로그인 없음 401 (헤더 스텁도), 일반 회원 403
@@ -1754,7 +1754,7 @@ def test_create_user_tool_reads_a_real_pipe_and_does_not_wait_on_a_null_device()
     )
 
     def run(**stdin: Any) -> subprocess.CompletedProcess[str]:
-        return subprocess.run(  # noqa: S603 - 이 테스트가 만든 고정 코드만 돌린다
+        return subprocess.run(  # 이 테스트가 만든 고정 코드만 돌린다
             [sys.executable, "-c", code], capture_output=True, text=True, timeout=60, check=False, **stdin
         )
 
@@ -1790,7 +1790,7 @@ def _pg_url_cleaned(pg_url: str) -> Iterator[str]:
     async def _ids() -> dict[str, list[UUID]]:
         conn = await asyncpg.connect(dsn(pg_url))
         try:
-            return {t: [r["id"] for r in await conn.fetch(f"SELECT id FROM {t}")] for t in tables}  # noqa: S608
+            return {t: [r["id"] for r in await conn.fetch(f"SELECT id FROM {t}")] for t in tables}
         finally:
             await conn.close()
 
@@ -1798,7 +1798,7 @@ def _pg_url_cleaned(pg_url: str) -> Iterator[str]:
         conn = await asyncpg.connect(dsn(pg_url))
         try:
             for table in tables:
-                await conn.execute(f"DELETE FROM {table} WHERE id <> ALL($1::uuid[])", before[table])  # noqa: S608
+                await conn.execute(f"DELETE FROM {table} WHERE id <> ALL($1::uuid[])", before[table])
         finally:
             await conn.close()
 
@@ -1842,7 +1842,7 @@ def test_schema_defaults_constraints_and_identity_repo_on_postgres(pg_url: str) 
             mail = f"{_pg_name()}@example.com"
             for column, value in (("email", mail.upper()), ("status", "banned"), ("role", "owner")):
                 with pytest.raises(asyncpg.CheckViolationError):
-                    await conn.execute(f"UPDATE users SET {column} = $1 WHERE id = $2", value, legacy)  # noqa: S608
+                    await conn.execute(f"UPDATE users SET {column} = $1 WHERE id = $2", value, legacy)
             await conn.execute("UPDATE users SET email = $1 WHERE id = $2", mail, legacy)
             with pytest.raises(asyncpg.UniqueViolationError):
                 await conn.execute(
@@ -2225,7 +2225,7 @@ def test_two_admins_racing_to_remove_each_other_leave_one_admin_on_postgres(pg_u
             b = await service.create_account(_pg_name("adm"), PW, role="admin")
             log = Log()
 
-            def remove(actor: UUID, target: UUID):  # noqa: ANN202
+            def remove(actor: UUID, target: UUID):
                 if op == "delete":
                     return svc.delete_member(log, actor, target)
                 change = {"role": "user"} if op == "demote" else {"status": "suspended"}

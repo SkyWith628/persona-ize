@@ -36,7 +36,7 @@ def _urls() -> tuple[str, str] | None:
     return base, f"{head}/{TEST_DB}"
 
 
-async def _prepare(asyncpg, admin_url: str, test_url: str) -> None:  # noqa: ANN001
+async def _prepare(asyncpg, admin_url: str, test_url: str) -> None:
     if admin_url != test_url:
         conn = await asyncpg.connect(dsn(admin_url), timeout=3)
         try:

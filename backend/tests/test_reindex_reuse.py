@@ -45,7 +45,7 @@ def _file(day: int, n: int = 6) -> ImportPayload:
 
 
 @pytest.fixture(params=["memory", "postgres"])
-async def setup(request: pytest.FixtureRequest):  # noqa: ANN201
+async def setup(request: pytest.FixtureRequest):
     embedder = CountingEmbedder()
     if request.param == "memory":
         contacts, conversations = InMemoryContactRepo(), InMemoryConversationRepo()
@@ -68,7 +68,7 @@ async def setup(request: pytest.FixtureRequest):  # noqa: ANN201
             await engine.dispose()
 
 
-async def test_only_new_or_changed_episodes_are_embedded(setup) -> None:  # noqa: ANN001
+async def test_only_new_or_changed_episodes_are_embedded(setup) -> None:
     conversations, svc, embedder, user, boss, conv = setup
     first = await svc.import_messages(user, conv.id, _file(5))
     assert first.episodes == 3 and len(embedder.embedded) == 3
@@ -104,7 +104,7 @@ async def test_only_new_or_changed_episodes_are_embedded(setup) -> None:  # noqa
     assert 1 <= len(changed) < 6 and all("끼어든 말" in text for text in changed)
 
 
-async def test_a_different_embedding_version_recomputes_everything(setup) -> None:  # noqa: ANN001
+async def test_a_different_embedding_version_recomputes_everything(setup) -> None:
     conversations, svc, embedder, user, _, conv = setup
     await svc.import_messages(user, conv.id, _file(5))
     assert len(embedder.embedded) == 3

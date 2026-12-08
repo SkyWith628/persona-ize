@@ -44,7 +44,7 @@ def ensure_test_db(url: str) -> None:
             created = asyncio.run(_ensure(url))
         except SystemExit:
             raise
-        except Exception as exc:  # noqa: BLE001 - PostgreSQL이 막 뜨는 중일 수 있다 → 잠깐 뒤 다시
+        except Exception as exc:  # PostgreSQL이 막 뜨는 중일 수 있다 → 잠깐 뒤 다시
             last = exc
             asyncio.run(asyncio.sleep(1))
             continue

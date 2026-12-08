@@ -32,7 +32,7 @@ pytestmark = pytest.mark.anyio
 
 
 @pytest.fixture
-async def repos(pg_url: str):  # noqa: ANN201
+async def repos(pg_url: str):
     engine = create_engine(pg_url)
     sessions = create_session_factory(engine)
     try:
@@ -61,7 +61,7 @@ def _result(text: str = "내일 오전까지 보내드리겠습니다.") -> Rewr
     )
 
 
-async def test_contact_crud_and_isolation(repos) -> None:  # noqa: ANN001
+async def test_contact_crud_and_isolation(repos) -> None:
     contacts, _ = repos
     a, b = _user(), _user()
     c1 = await contacts.create(a, "박지현", "superior")
@@ -77,7 +77,7 @@ async def test_contact_crud_and_isolation(repos) -> None:  # noqa: ANN001
         await contacts.latest_persona(b, c1.id)
 
 
-async def test_persona_with_long_stored_phrase_still_reads(repos) -> None:  # noqa: ANN001
+async def test_persona_with_long_stored_phrase_still_reads(repos) -> None:
     """표현 길이 상한 전에 저장된 행: 읽을 때 앞 40자만 남기고 검증 오류를 내지 않는다."""
     from sqlalchemy import update
 
@@ -99,7 +99,7 @@ async def test_persona_with_long_stored_phrase_still_reads(repos) -> None:  # no
     assert (await contacts.get_persona(a, c.id, 1)).settings == got
 
 
-async def test_persona_versions_and_conflict(repos) -> None:  # noqa: ANN001
+async def test_persona_versions_and_conflict(repos) -> None:
     contacts, _ = repos
     a = _user()
     c = await contacts.create(a, "박지현", "superior")
@@ -120,7 +120,7 @@ async def test_persona_versions_and_conflict(repos) -> None:  # noqa: ANN001
     assert (await contacts.save_persona(a, c.id, PersonaSettings(), None)).version == 3
 
 
-async def test_rewrite_save_get_idempotency_feedback(repos) -> None:  # noqa: ANN001
+async def test_rewrite_save_get_idempotency_feedback(repos) -> None:
     contacts, rewrites = repos
     a, b = _user(), _user()
     c = await contacts.create(a, "박지현", "superior")
@@ -457,7 +457,7 @@ def test_delete_contact_and_account_cascade_on_postgres(pg_url: str) -> None:
             ):
                 col = "username" if table == "users" else "user_id"
                 val = name if table == "users" else str(reg.json()["user_id"])
-                out[table] = await conn.fetchval(f"SELECT count(*) FROM {table} WHERE {col} = $1", val)  # noqa: S608
+                out[table] = await conn.fetchval(f"SELECT count(*) FROM {table} WHERE {col} = $1", val)
             return out
         finally:
             await conn.close()
@@ -500,7 +500,7 @@ def test_usage_report_reads_counters_and_results_on_postgres(pg_url: str) -> Non
 
     today = usage_day(offset_hours=settings.usage_day_offset_hours)
 
-    async def _load():  # noqa: ANN202
+    async def _load():
         engine = create_engine(pg_url)
         try:
             full = await load_report(engine, today - timedelta(days=1), today, 9, user_id=user)
@@ -564,7 +564,7 @@ def test_housekeeping_on_postgres(pg_url: str) -> None:
     from app.repositories.usage import PostgresUsageRepo
     from app.services.housekeeping import Housekeeping
 
-    async def _run():  # noqa: ANN202
+    async def _run():
         engine = create_engine(pg_url)
         sessions = create_session_factory(engine)
         try:

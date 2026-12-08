@@ -59,7 +59,7 @@ def read_password(stdin: TextIO | None = None, prompt: Callable[[str], str] = ge
     return password
 
 
-async def apply(service: AuthService, repo, username: str, password: str, *, create: bool = False) -> str:  # noqa: ANN001
+async def apply(service: AuthService, repo, username: str, password: str, *, create: bool = False) -> str:
     """재설정(또는 `create`이고 계정이 없으면 생성)하고 운영자에게 보여 줄 한 줄을 돌려준다.
 
     규칙 위반·없는 사용자는 `DomainError`로 올라간다. 비밀번호는 어디에도 출력하지 않는다.

@@ -247,6 +247,7 @@ class RewriteWorkflow:
     # 의미 보존 판정 모델. judge가 없거나 mode가 off면 부르지 않는다 (모듈 머리말).
     judge: MeaningJudge | None = None
     judge_mode: Literal["off", "warn", "enforce"] = "off"
+    retrieval_top_k: int = 4  # 문체 예시 검색 건수 (RETRIEVAL_TOP_K)
     # 컴파일된 그래프. 인스턴스마다 한 번 만들고 요청끼리 공유한다(요청 상태는 들어 있지 않다).
     # 단계는 실행 때 self.provider·self.retrievers를 읽으므로 만든 뒤에 바꿔 끼워도 반영된다.
     _graph: Any = field(init=False, repr=False, compare=False)
@@ -309,7 +310,7 @@ class RewriteWorkflow:
         retriever = self.retrievers[inp.condition]
         # 검색 결과는 프롬프트 예산에 맞게 줄여서 쓴다 (예시 하나·전체 글자 상한).
         # 검증과 근거 참조도 줄인 목록 기준이다.
-        retrieved = fit_examples(await self._retrieve_safely(retriever, inp))
+        retrieved = fit_examples(await self._retrieve_safely(retriever, inp, self.retrieval_top_k))
         return {"retriever": retriever, "retrieved": retrieved}
 
     async def _compose(self, state: WorkflowState) -> WorkflowState:
@@ -599,7 +600,7 @@ class RewriteWorkflow:
         text = strip_address(output.rewritten_text.strip(), address, draft)
         try:
             return await asyncio.to_thread(self.judge.assess, draft, text)
-        except Exception as exc:  # noqa: BLE001 — 어떤 고장이든 규칙 검증 결과를 따른다
+        except Exception as exc:  # 어떤 고장이든 규칙 검증 결과를 따른다
             log.warning("meaning judge failed: %s", type(exc).__name__)
             return []
 
@@ -616,7 +617,9 @@ class RewriteWorkflow:
         )
 
     @staticmethod
-    async def _retrieve_safely(retriever: Retriever, inp: RewriteInput) -> list[RetrievedExample]:
+    async def _retrieve_safely(
+        retriever: Retriever, inp: RewriteInput, top_k: int = 4
+    ) -> list[RetrievedExample]:
         """검색 장애는 이력 미사용으로 축소 동작한다 (project-design §9).
 
         소유권 검증 실패는 서비스 계층에서 먼저 막히므로 여기까지 오지 않는다.
@@ -628,7 +631,8 @@ class RewriteWorkflow:
                 draft_text=inp.draft_text,
                 situation=inp.situation,
                 as_of=inp.as_of,
+                top_k=top_k,
             )
-        except Exception as exc:  # noqa: BLE001 - 검색 계층의 어떤 장애든 축소 동작
+        except Exception as exc:  # 검색 계층의 어떤 장애든 축소 동작
             log.warning("retrieval failed, continuing without history: %s", exception_kind(exc))
             return []

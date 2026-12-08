@@ -88,7 +88,7 @@ async def _center_uuid(state: AppState, user_id: str, contact: Contact) -> str |
         return None
     try:
         return await state.graph_store.find_entity_uuid(user_id, contact.name_in_graph)
-    except Exception as exc:  # noqa: BLE001 - 제안은 부가 기능이다. 그래프 장애로 화면을 막지 않는다
+    except Exception as exc:  # 제안은 부가 기능이다. 그래프 장애로 화면을 막지 않는다
         log.warning("graph persona signals failed, continuing without them: %s", exception_kind(exc))
         return None
 
@@ -117,7 +117,7 @@ async def _graph_signals(
         if me is None or me == center:
             return []
         facts = await state.graph_store.relationship_facts(user_id, me, center)
-    except Exception as exc:  # noqa: BLE001 - 제안은 부가 기능이다. 그래프 장애로 화면을 막지 않는다
+    except Exception as exc:  # 제안은 부가 기능이다. 그래프 장애로 화면을 막지 않는다
         log.warning("graph persona signals failed, continuing without them: %s", exception_kind(exc))
         return []
     return graph_persona_signals(facts, base, as_of, me_names=me_names, own_texts=own_texts)
@@ -129,7 +129,7 @@ def _profile(
     """말투 프로필. 계산이 실패하면 None — 제안은 프로필 없이 예전처럼 나간다."""
     try:
         return build_profile(mine, alias, as_of=as_of, k=k)
-    except Exception as exc:  # noqa: BLE001 - 규칙 계산의 버그로 제안 화면 전체를 막지 않는다
+    except Exception as exc:  # 규칙 계산의 버그로 제안 화면 전체를 막지 않는다
         log.warning("register profile failed, continuing without it: %s", exception_kind(exc))
         return None
 

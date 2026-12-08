@@ -53,48 +53,48 @@ class FakeGraphStore:
     async def prepare(self) -> None:
         self.prepared += 1
 
-    async def add_episode(self, *, name, body, reference_time, group_id, source_description) -> None:  # noqa: ANN001
+    async def add_episode(self, *, name, body, reference_time, group_id, source_description) -> None:
         if name == self.fail_on:
             raise RuntimeError("boom")
         self.added.append(
             {"name": name, "body": body, "reference_time": reference_time, "group_id": group_id}
         )
 
-    async def search(self, query, group_id, center_node_uuid, limit) -> list[GraphEdgeHit]:  # noqa: ANN001
+    async def search(self, query, group_id, center_node_uuid, limit) -> list[GraphEdgeHit]:
         self.searches.append((query, group_id, center_node_uuid, limit))
         return list(self.edges)
 
-    async def find_entity_uuid(self, group_id, name) -> str | None:  # noqa: ANN001
+    async def find_entity_uuid(self, group_id, name) -> str | None:
         return self.entities.get(name)
 
-    async def person_names(self, group_id, episode_names) -> list[str]:  # noqa: ANN001
+    async def person_names(self, group_id, episode_names) -> list[str]:
         self.person_name_calls += 1
         return sorted({n for e in episode_names for n in self.mentions.get(e, [])})
 
-    async def event_neighbors(self, group_id, node_uuid) -> set[str]:  # noqa: ANN001
+    async def event_neighbors(self, group_id, node_uuid) -> set[str]:
         return set(self.events.get(node_uuid, set()))
 
-    async def event_info(self, group_id, uuids) -> dict[str, EventInfo]:  # noqa: ANN001
+    async def event_info(self, group_id, uuids) -> dict[str, EventInfo]:
         return {u: info for u, info in self.event_meta.items() if u in uuids}
 
-    async def episode_refs(self, uuids) -> dict[str, EpisodeRef]:  # noqa: ANN001
+    async def episode_refs(self, uuids) -> dict[str, EpisodeRef]:
         return {u: self.refs[u] for u in uuids if u in self.refs}
 
-    async def neighborhood(self, group_id, node_uuid) -> GraphNeighborhood:  # noqa: ANN001
+    async def neighborhood(self, group_id, node_uuid) -> GraphNeighborhood:
         scope = {node_uuid} | self.events.get(node_uuid, set())
         edges = [e for e in self.edges if {e.source_node_uuid, e.target_node_uuid} & scope]
         ends = {node_uuid} | {e.source_node_uuid for e in edges} | {e.target_node_uuid for e in edges}
         return GraphNeighborhood(nodes=[n for n in self.nodes if n.uuid in ends], edges=edges)
 
-    async def relationship_facts(self, group_id, source_uuid, target_uuid) -> list[RelationshipFact]:  # noqa: ANN001
+    async def relationship_facts(self, group_id, source_uuid, target_uuid) -> list[RelationshipFact]:
         return list(self.relationships.get((source_uuid, target_uuid), []))
 
-    async def remove_episodes(self, group_id, names) -> int:  # noqa: ANN001
+    async def remove_episodes(self, group_id, names) -> int:
         before = len(self.added)
         self.added = [a for a in self.added if not (a["group_id"] == group_id and a["name"] in names)]
         return before - len(self.added)
 
-    async def remove_group(self, group_id) -> int:  # noqa: ANN001
+    async def remove_group(self, group_id) -> int:
         before = len(self.added)
         self.added = [a for a in self.added if a["group_id"] != group_id]
         self.removed_groups = getattr(self, "removed_groups", []) + [group_id]
@@ -120,7 +120,7 @@ MESSAGES_C2 = [
 ]
 
 
-async def _setup(graph_mode: str = "off"):  # noqa: ANN202
+async def _setup(graph_mode: str = "off"):
     contacts = InMemoryContactRepo()
     conversations = InMemoryConversationRepo()
     store = FakeGraphStore()
@@ -217,7 +217,7 @@ async def test_background_ingest_is_serialized_per_user_and_time_ordered_within_
     active = 0
     overlapped = False
 
-    async def slow_add(**kw):  # noqa: ANN003, ANN202
+    async def slow_add(**kw):
         nonlocal active, overlapped
         active += 1
         overlapped = overlapped or active > 1
@@ -267,7 +267,7 @@ async def test_import_background_graph_mode_marks_pending_then_completes() -> No
     assert len(store.added) == 2
 
 
-def _edge(  # noqa: ANN001
+def _edge(
     uuid: str, fact: str, episodes: list[str], valid_at=None, invalid_at=None, src="node-me", dst="node-boss"
 ) -> GraphEdgeHit:
     return GraphEdgeHit(
@@ -390,12 +390,12 @@ async def test_delete_conversation_removes_rows_episodes_and_graph() -> None:
         await svc.delete_conversation("someone-else", c2.id)
 
 
-def _rel(uuid: str, fact: str, episodes: list[str], valid_at=None, invalid_at=None) -> GraphEdgeHit:  # noqa: ANN001
+def _rel(uuid: str, fact: str, episodes: list[str], valid_at=None, invalid_at=None) -> GraphEdgeHit:
     """나(node-me)와 상대(node-peer) 사이의 Relationship 사실."""
     return GraphEdgeHit(uuid, "Relationship", fact, valid_at, invalid_at, episodes, "node-me", "node-peer")
 
 
-async def _state_setup():  # noqa: ANN202
+async def _state_setup():
     """동기가 10/17에 파트장이 되어 말투가 바뀐 대화 (E004). 검색은 초안과 비슷한 '점심'만 돌려준다."""
     contacts = InMemoryContactRepo()
     peer = await contacts.create("u", "이서연", "colleague")
@@ -438,8 +438,8 @@ async def _state_setup():  # noqa: ANN202
     return contacts, peer, store, t
 
 
-def _search_returning(hits: list[GraphEdgeHit]):  # noqa: ANN202
-    async def search(query, group_id, center_node_uuid, limit) -> list[GraphEdgeHit]:  # noqa: ANN001
+def _search_returning(hits: list[GraphEdgeHit]):
+    async def search(query, group_id, center_node_uuid, limit) -> list[GraphEdgeHit]:
         return list(hits)
 
     return search
@@ -493,7 +493,7 @@ async def test_graph_retriever_relationship_state_dedupes_and_can_be_turned_off(
 async def test_graph_retriever_survives_a_failing_relationship_lookup() -> None:
     contacts, peer, store, _ = await _state_setup()
 
-    async def boom(group_id, node_uuid):  # noqa: ANN001, ANN202
+    async def boom(group_id, node_uuid):
         raise RuntimeError("neo4j down")
 
     store.neighborhood = boom  # type: ignore[method-assign]
@@ -596,7 +596,7 @@ async def test_composite_merges_and_degrades() -> None:
     class Broken:
         version = "broken"
 
-        async def retrieve(self, **kwargs):  # noqa: ANN003, ANN202
+        async def retrieve(self, **kwargs):
             raise RuntimeError("neo4j down")
 
     vector = VectorStyleRetriever(conversations, FakeEmbedder(dim=32))
@@ -676,7 +676,7 @@ async def test_reset_wipes_group_or_one_conversation_then_reingests() -> None:
     assert await ingest.reset("someone-else") == (0, 0)
 
 
-def _graph_client(store: FakeGraphStore | None):  # noqa: ANN202
+def _graph_client(store: FakeGraphStore | None):
     """fake 프로바이더 앱에 가짜 그래프 저장소를 꽂은 클라이언트와 헤더."""
     from fastapi.testclient import TestClient
 
@@ -789,7 +789,7 @@ async def test_conversation_deleted_during_ingest_leaves_nothing_in_graph() -> N
     await svc.import_messages("u", c2.id, ImportPayload(messages=MESSAGES_C2))
     orig = store.add_episode
 
-    async def add_then_delete(**kw):  # noqa: ANN003, ANN202
+    async def add_then_delete(**kw):
         await orig(**kw)
         if kw["name"] == "c1:m01":
             # 모델 호출이 도는 사이에 사용자가 c1을 지운다. 삭제 시점에 c1:m01은 아직 '수집됨' 표시 전이라

@@ -253,7 +253,7 @@ def _is_haeyo(word: str) -> bool:
     return len(word) >= 2 and word[-1] in "용욤염여" and word[-2] in _CHAT_YO_PREV
 
 
-def _is_hae(word: str, core: str, final: bool) -> bool:  # noqa: PLR0911, PLR0912 — 어미별 규칙을 한곳에 나열한다
+def _is_hae(word: str, core: str, final: bool) -> bool:  # 어미별 규칙을 한곳에 나열한다
     """반말 어미인가. `final`이 거짓이면(메시지 중간의 조각) 연결 어미는 반말로 세지 않는다."""
     if word in _NOT_PREDICATE:
         return False
@@ -596,7 +596,7 @@ def _ssi_called(line: str, tokens: Sequence[_Token], i: int, first: int, names: 
     return term if _closes_sentence(line, tokens, head, i, first) else None
 
 
-def address_terms(text: str, contact_alias: str) -> list[str]:  # noqa: PLR0912 — 조건을 한곳에 나열한다
+def address_terms(text: str, contact_alias: str) -> list[str]:  # 조건을 한곳에 나열한다
     """메시지에서 상대를 부른 말을 나온 문자열 그대로 돌려준다 (나온 순서, 메시지 안 중복 제거).
     '이름 씨'만 띄어 쓴 꼴로 통일한다 ('영수씨' → '영수 씨').
 

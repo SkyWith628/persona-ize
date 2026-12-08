@@ -43,7 +43,7 @@ class CountingStore(FakeGraphStore):
 
     calls: int = 0
 
-    async def add_episode(self, **kw) -> None:  # noqa: ANN003
+    async def add_episode(self, **kw) -> None:
         self.calls += 1
         await super().add_episode(**kw)
 
@@ -61,7 +61,7 @@ def _msgs(n: int, start: str = "2026-10-05T09:00:00+09:00", prefix: str = "m") -
     ]
 
 
-async def _setup(graph_mode: str = "sync", store: FakeGraphStore | None = None, **caps: int):  # noqa: ANN202
+async def _setup(graph_mode: str = "sync", store: FakeGraphStore | None = None, **caps: int):
     contacts = InMemoryContactRepo()
     conversations = InMemoryConversationRepo()
     store = store or FakeGraphStore()
@@ -319,7 +319,7 @@ async def test_concurrent_users_never_exceed_the_daily_cap_together() -> None:
     await svc.import_messages("v", cv.id, ImportPayload(messages=MESSAGES_C3))  # 2건
     orig = store.add_episode
 
-    async def slow_add(**kw):  # noqa: ANN003, ANN202
+    async def slow_add(**kw):
         await asyncio.sleep(0.01)  # 모델 호출 흉내 — 그 사이 다른 사용자의 수집이 끼어든다
         await orig(**kw)
 
@@ -336,7 +336,7 @@ async def test_two_background_imports_share_one_user_cap() -> None:
     )
     orig = store.add_episode
 
-    async def slow_add(**kw):  # noqa: ANN003, ANN202
+    async def slow_add(**kw):
         await asyncio.sleep(0.005)
         await orig(**kw)
 

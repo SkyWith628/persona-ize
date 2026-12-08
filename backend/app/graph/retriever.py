@@ -217,7 +217,7 @@ class GraphContextRetriever:
             hood = await self._store.neighborhood(user_id, center)
             missing = {u for e in hood.edges for u in e.episode_uuids} - refs.keys()
             refs.update(await self._store.episode_refs(missing))
-        except Exception as exc:  # noqa: BLE001 - 부분 장애는 축소 동작
+        except Exception as exc:  # 부분 장애는 축소 동작
             log.warning("episode lookup for invalidation check failed: %s", exception_kind(exc))
         out: dict[datetime, set[str]] = {}
         for ref in refs.values():
@@ -241,7 +241,7 @@ class GraphContextRetriever:
                 if e.name == STATE_EDGE_NAME and center in (e.source_node_uuid, e.target_node_uuid)
             ]
             refs = await self._store.episode_refs({u for e in edges for u in e.episode_uuids})
-        except Exception as exc:  # noqa: BLE001 - 부분 장애는 축소 동작
+        except Exception as exc:  # 부분 장애는 축소 동작
             log.warning("relationship state lookup failed, continuing without it: %s", exception_kind(exc))
             return []
 

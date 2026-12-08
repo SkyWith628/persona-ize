@@ -92,7 +92,7 @@ async def run(args: argparse.Namespace) -> int:
             try:
                 n = await state.graph_ingest.ingest_pending(user_id)
                 print(f"그래프 에피소드 새로 {n}개")
-            except Exception as exc:  # noqa: BLE001 - 보고하고 종료 코드로 알린다
+            except Exception as exc:  # 보고하고 종료 코드로 알린다
                 graph_failed = True
                 print(f"그래프 수집 중단: {str(exc)[:200]}")
                 print("→ API 크레딧·키·Neo4j를 확인한 뒤 같은 명령을 다시 돌리면 이어서 넣는다.")

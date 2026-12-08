@@ -128,7 +128,7 @@ async def _outcome(record: LogFn, action: str, detail: str) -> None:
     """결과 줄을 남긴다. 실패해도 예외를 올리지 않는다 — 이미 한 일(또는 이미 난 오류)을 가리지 않게."""
     try:
         await record(action, detail)
-    except Exception as exc:  # noqa: BLE001 - 기록 실패의 종류만 서버 로그에 남긴다
+    except Exception as exc:  # 기록 실패의 종류만 서버 로그에 남긴다
         log.warning("admin access log outcome not recorded action=%s kind=%s", action, type(exc).__name__)
 
 
@@ -238,7 +238,7 @@ class MemberAdminService:
         if new_status == "suspended":
             try:
                 sessions = f" sessions={await self._auth.revoke_all_sessions(user_id, datetime.now(UTC))}"
-            except Exception as exc:  # noqa: BLE001 - 결과 줄을 남긴 뒤 다시 올린다
+            except Exception as exc:  # 결과 줄을 남긴 뒤 다시 올린다
                 sessions, revoke_error = f" sessions=error:{_reason(exc)}", exc
         for action in actions:
             await _outcome(log, f"{action}_done", f"{who}{sessions if action == 'member_suspend' else ''}")

@@ -52,7 +52,7 @@ class SlowEmbedder(FakeEmbedder):
         return await super().embed_passages(texts)
 
 
-async def _memory(embedder: FakeEmbedder | None = None):  # noqa: ANN202
+async def _memory(embedder: FakeEmbedder | None = None):
     contacts, conversations = InMemoryContactRepo(), InMemoryConversationRepo()
     svc = ImportService(contacts, conversations, embedder or FakeEmbedder(dim=32))
     boss = await contacts.create("u", "박지현", "superior")
@@ -110,7 +110,7 @@ async def test_deleting_a_conversation_during_indexing_leaves_nothing_behind() -
 
 
 @pytest.fixture
-async def pg(pg_url: str):  # noqa: ANN201
+async def pg(pg_url: str):
     from app.db.session import create_engine, create_session_factory
     from app.repositories.postgres import PostgresContactRepo, PostgresConversationRepo
 
@@ -127,7 +127,7 @@ async def pg(pg_url: str):  # noqa: ANN201
         await engine.dispose()
 
 
-async def test_concurrent_imports_do_not_duplicate_episodes_on_postgres(pg) -> None:  # noqa: ANN001
+async def test_concurrent_imports_do_not_duplicate_episodes_on_postgres(pg) -> None:
     conversations, svc, user, conv = pg
     jobs = await asyncio.gather(*(svc.import_messages(user, conv.id, _file(k)) for k in range(4)))
     assert [(j.status, j.imported) for j in jobs] == [("completed", 40)] * 4
@@ -135,7 +135,7 @@ async def test_concurrent_imports_do_not_duplicate_episodes_on_postgres(pg) -> N
     assert (stats.messages, stats.my_messages, stats.episodes) == (160, 80, 80)  # 예전: 묶음이 여러 벌
 
 
-async def test_same_file_three_times_at_once_on_postgres(pg) -> None:  # noqa: ANN001
+async def test_same_file_three_times_at_once_on_postgres(pg) -> None:
     conversations, svc, user, conv = pg
     jobs = await asyncio.gather(
         *(svc.import_messages(user, conv.id, _file(0)) for _ in range(3)), return_exceptions=True
@@ -145,7 +145,7 @@ async def test_same_file_three_times_at_once_on_postgres(pg) -> None:  # noqa: A
     assert (await conversations.conversation_stats(user, conv.id)).messages == 40
 
 
-async def test_a_conflict_with_another_server_process_returns_the_existing_job(pg) -> None:  # noqa: ANN001
+async def test_a_conflict_with_another_server_process_returns_the_existing_job(pg) -> None:
     """프로세스가 여럿이면 잠금이 서로를 막지 못한다 — 유일 제약 충돌을 500 대신 기존 작업으로 돌려준다."""
     conversations, svc, user, conv = pg
     first = await svc.import_messages(user, conv.id, _file(0))
@@ -154,7 +154,7 @@ async def test_a_conflict_with_another_server_process_returns_the_existing_job(p
     real_find = conversations.find_job
     calls = {"n": 0}
 
-    async def find_late(user_id, conversation_id, digest):  # noqa: ANN001, ANN202
+    async def find_late(user_id, conversation_id, digest):
         calls["n"] += 1
         return None if calls["n"] == 1 else await real_find(user_id, conversation_id, digest)
 

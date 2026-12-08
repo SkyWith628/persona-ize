@@ -18,11 +18,11 @@ from app.importers.pii import mask_pii
 BIG = 400_000  # 이 길이에서 제곱 시간이면 분 단위가 걸린다
 
 
-def _seconds(fn, *args, **kwargs) -> float:  # noqa: ANN001, ANN002, ANN003
+def _seconds(fn, *args, **kwargs) -> float:
     started = time.perf_counter()
     try:
         fn(*args, **kwargs)
-    except Exception:  # noqa: BLE001, S110 - 시간만 잰다 (형식 오류 422는 정상)
+    except Exception:  # 시간만 잰다 (형식 오류 422는 정상)
         pass
     return time.perf_counter() - started
 
