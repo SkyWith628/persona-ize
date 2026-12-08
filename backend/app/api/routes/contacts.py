@@ -128,21 +128,9 @@ async def list_persona_versions(contact_id: UUID, user_id: UserId, state: State)
 async def suggest_persona_settings(contact_id: UUID, user_id: UserId, state: State) -> PersonaSuggestionOut:
     """이 상대에게 보낸 내 과거 메시지에서 문체 수치를 규칙으로 추정한다 (모델 호출 없음, 저장하지 않음).
 
-    추정하지 않는 항목은 저장된 페르소나(없으면 관계 유형 기본값)의 값이다. 성격은 추정하지 않는다.
-    내 메시지가 5건보다 적으면 메시지로는 추정하지 않는다: `based_on_messages`에 본 메시지 수가 나온다.
-
-    그래프가 켜져 있으면 **관계 사실의 시간 순 변화**에서 읽은 제안을 뒤에 붙인다 (`source: "graph"`,
-    `since`: 그 값이 처음 확인된 날). 내 메시지 전체를 한 덩어리로 보는 추정과 달리 "10/17부터 존댓말",
-    "10/21부터 '파트장님'"처럼 바뀐 시점을 말한다. 같은 항목이면 그래프 쪽이 `settings`에 반영된다(뒤에 온
-    근거가 이긴다). 그래프 조회가 실패하면 메시지 근거만 돌려준다.
-
-    말투 프로필(`source: "register"`)은 내 메시지를 문장 단위로 분류해 말투가 **언제 바뀌었는지**를 말한다
-    ("10/21부터 합쇼체 2건, 그 전에는 반말 3건"). 근거 순서는 messages → register → graph. 제안할 것이 있으면
-    `card`에 제안 카드가 온다 — 이전·지금 말투와 근거 메시지, 호칭, 그래프에서 찾은 계기 사건과 범위 단서.
-    `card.ask`가 참이면 말투 프로필의 값은 `settings`에 넣지 않는다 (값을 정해 주지 않고 묻는다).
-    말투 프로필에는 메시지 수 문턱이 없다 — 구간 규칙(같은 쪽 말투 연속 2건, 호칭 2회)만 있고 건수를
-    근거에 적는다. 그래서 내 메시지가 5건보다 적어도 register 근거와 카드는 올 수 있다.
-    계산은 `services/suggestion_service.py`가 한다.
+    근거는 messages → register → graph 순이고 같은 항목이면 뒤에 온 근거가 `settings`에 반영된다.
+    제안할 것이 있으면 `card`에 제안 카드가 온다. `card.ask`가 참이면 말투 프로필의 값은 `settings`에
+    넣지 않는다. 계산은 `services/suggestion_service.py`가 한다.
     """
     contact = await state.contacts.get(user_id, contact_id)
     # 말투 프로필 근거는 설정으로 끌 수 있다 (`REGISTER_SUGGESTIONS=false` → 예전 응답 그대로)

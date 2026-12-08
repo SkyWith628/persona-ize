@@ -1,19 +1,14 @@
 """의존성 주입과 인증.
 
-인증 순서: ① `Authorization: Bearer <토큰>`(비브라우저 클라이언트 — `POST /v1/auth/token`이 발급) → 유효하면
-그 사용자, 아니면 401. 브라우저가 알아서 붙이는 값이 아니므로 CSRF 검사를 하지 않는다. ② 세션 쿠키
-`pi_session`(HttpOnly) → 유효하면 그 사용자. 쓰기 요청(POST/PUT/PATCH/DELETE)은 `X-CSRF-Token` 헤더가
-세션의 토큰과 같아야 한다(403). ③ 둘 다 없고 `AUTH_ALLOW_HEADER_STUB`이면 `X-User-Id` 헤더를 그대로
-사용자 id로 쓴다 — 개발·테스트·평가 스크립트용이며 배포에서는 끈다(운영 모드는 켜진 채로 시작하지 않는다).
-CSRF를 건너뛰는 것은 **세션을 Bearer 헤더로 찾았을 때뿐**이다 — Bearer 헤더가 있으면 쿠키는 보지 않는다.
-어디서도 요청 본문의 user_id를 신뢰하지 않는다 — 항상 이 의존성에서 받은 값을 쓴다.
+인증 순서
+1. `Authorization: Bearer <토큰>`: 유효하면 그 사용자, 아니면 401(쿠키로 넘어가지 않는다). CSRF 검사 없음.
+2. 세션 쿠키 `pi_session`: 쓰기 요청은 `X-CSRF-Token` 헤더가 세션의 토큰과 같아야 한다(403).
+3. 둘 다 없고 `AUTH_ALLOW_HEADER_STUB`이면 `X-User-Id` 헤더를 사용자 id로 쓴다(개발·테스트·평가용).
 
-회원 상태: 정지·승인 대기 계정의 세션은 `AuthService.resolve`가 None으로 돌려준다(저장소가 세션과
-함께 사용자 상태를 읽고 `Session.is_active`가 본다). 그래서 아래 ①·②의 모든 경로(`current_session`,
-`current_user_id`, 관리자 검사)에서 쿠키·Bearer가 똑같이 401로 끊긴다. 헤더 스텁 사용자는 계정이 없어
-상태도 없다.
+요청 본문의 user_id는 신뢰하지 않는다. 정지·승인 대기 계정의 세션은 `AuthService.resolve`가 None을
+돌려주어 쿠키·Bearer 모두 401이 된다.
 
-저장소는 `DATABASE_URL`이 있으면 PostgreSQL, 비어 있으면 인메모리다 (테스트·A/B 실험용).
+저장소는 `DATABASE_URL`이 있으면 PostgreSQL, 비어 있으면 인메모리다.
 검색기: A/B는 없음, C는 벡터 kNN(문체), D는 C + 그래프 사실 맥락(NEO4J_URI가 비면 D = C).
 """
 
