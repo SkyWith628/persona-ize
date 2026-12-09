@@ -313,6 +313,7 @@ def test_graph_is_built_once_and_stays_out_of_repr_and_eq() -> None:
         "address_register_check",
         "judge",
         "judge_mode",
+        "retrieval_top_k",
     ]
 
 
@@ -409,3 +410,20 @@ async def test_concurrent_runs_on_one_instance_do_not_mix_state() -> None:
     assert results["fail"].warnings[1:] == ["거절-2"]
     assert set(results["fail"].token_usage) == {"estimated_input_tokens"}
     assert [len(r.attempt_log) for r in results.values()] == [1, 2, 2]
+
+
+@pytest.mark.anyio
+async def test_retrieval_top_k_reaches_the_retriever() -> None:
+    """`RETRIEVAL_TOP_K` 설정값이 검색기까지 간다."""
+    seen: list[int] = []
+
+    class Recording(NullRetriever):
+        async def retrieve(self, *, top_k: int = 4, **kwargs) -> list:
+            seen.append(top_k)
+            return []
+
+    wf, inp, contact, persona = make(ScriptedProvider([GOOD]))
+    wf.retrievers["C"] = Recording()
+    wf.retrieval_top_k = 7
+    await wf.run(inp.model_copy(update={"condition": "C"}), contact, persona)
+    assert seen == [7]

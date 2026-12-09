@@ -3,7 +3,7 @@
 Neo4j·모델 호출 없이 FakeGraphStore로 본다.
 - 상한에 닿으면 **가장 최근** 메시지를 예산만큼 골라 시각 순으로 넣고 `limited`.
 - 넣은 양은 지워지지 않는 카운터(사용자·일)에 남는다 — 지우고 다시 올려도, 서버를 다시 띄워도
-  오늘 쓴 예산은 되살아나지 않는다 (2026-11-11 검토 D4).
+  오늘 쓴 예산은 되살아나지 않는다.
 - 긴 메시지는 더 많이 센다. 재시작 이어받기는 상한에 닿은 사용자를 다시 돌리지 않고 작업을 `limited`로
   정리한다. 날이 바뀌면 이어서 넣는다. 운영자 경로(스크립트)는 상한도 카운터도 없다.
 """
@@ -43,7 +43,7 @@ class CountingStore(FakeGraphStore):
 
     calls: int = 0
 
-    async def add_episode(self, **kw) -> None:  # noqa: ANN003
+    async def add_episode(self, **kw) -> None:
         self.calls += 1
         await super().add_episode(**kw)
 
@@ -61,7 +61,7 @@ def _msgs(n: int, start: str = "2026-10-05T09:00:00+09:00", prefix: str = "m") -
     ]
 
 
-async def _setup(graph_mode: str = "sync", store: FakeGraphStore | None = None, **caps: int):  # noqa: ANN202
+async def _setup(graph_mode: str = "sync", store: FakeGraphStore | None = None, **caps: int):
     contacts = InMemoryContactRepo()
     conversations = InMemoryConversationRepo()
     store = store or FakeGraphStore()
@@ -319,7 +319,7 @@ async def test_concurrent_users_never_exceed_the_daily_cap_together() -> None:
     await svc.import_messages("v", cv.id, ImportPayload(messages=MESSAGES_C3))  # 2건
     orig = store.add_episode
 
-    async def slow_add(**kw):  # noqa: ANN003, ANN202
+    async def slow_add(**kw):
         await asyncio.sleep(0.01)  # 모델 호출 흉내 — 그 사이 다른 사용자의 수집이 끼어든다
         await orig(**kw)
 
@@ -336,7 +336,7 @@ async def test_two_background_imports_share_one_user_cap() -> None:
     )
     orig = store.add_episode
 
-    async def slow_add(**kw):  # noqa: ANN003, ANN202
+    async def slow_add(**kw):
         await asyncio.sleep(0.005)
         await orig(**kw)
 

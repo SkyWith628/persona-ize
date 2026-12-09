@@ -1,19 +1,14 @@
 """의존성 주입과 인증.
 
-인증 순서: ① `Authorization: Bearer <토큰>`(비브라우저 클라이언트 — `POST /v1/auth/token`이 발급) → 유효하면
-그 사용자, 아니면 401. 브라우저가 알아서 붙이는 값이 아니므로 CSRF 검사를 하지 않는다. ② 세션 쿠키
-`pi_session`(HttpOnly) → 유효하면 그 사용자. 쓰기 요청(POST/PUT/PATCH/DELETE)은 `X-CSRF-Token` 헤더가
-세션의 토큰과 같아야 한다(403). ③ 둘 다 없고 `AUTH_ALLOW_HEADER_STUB`이면 `X-User-Id` 헤더를 그대로
-사용자 id로 쓴다 — 개발·테스트·평가 스크립트용이며 배포에서는 끈다(운영 모드는 켜진 채로 시작하지 않는다).
-CSRF를 건너뛰는 것은 **세션을 Bearer 헤더로 찾았을 때뿐**이다 — Bearer 헤더가 있으면 쿠키는 보지 않는다.
-어디서도 요청 본문의 user_id를 신뢰하지 않는다 — 항상 이 의존성에서 받은 값을 쓴다.
+인증 순서
+1. `Authorization: Bearer <토큰>`: 유효하면 그 사용자, 아니면 401(쿠키로 넘어가지 않는다). CSRF 검사 없음.
+2. 세션 쿠키 `pi_session`: 쓰기 요청은 `X-CSRF-Token` 헤더가 세션의 토큰과 같아야 한다(403).
+3. 둘 다 없고 `AUTH_ALLOW_HEADER_STUB`이면 `X-User-Id` 헤더를 사용자 id로 쓴다(개발·테스트·평가용).
 
-회원 상태: 정지·승인 대기 계정의 세션은 `AuthService.resolve`가 None으로 돌려준다(저장소가 세션과
-함께 사용자 상태를 읽고 `Session.is_active`가 본다). 그래서 아래 ①·②의 모든 경로(`current_session`,
-`current_user_id`, 관리자 검사)에서 쿠키·Bearer가 똑같이 401로 끊긴다. 헤더 스텁 사용자는 계정이 없어
-상태도 없다.
+요청 본문의 user_id는 신뢰하지 않는다. 정지·승인 대기 계정의 세션은 `AuthService.resolve`가 None을
+돌려주어 쿠키·Bearer 모두 401이 된다.
 
-저장소는 `DATABASE_URL`이 있으면 PostgreSQL, 비어 있으면 인메모리다 (테스트·A/B 실험용).
+저장소는 `DATABASE_URL`이 있으면 PostgreSQL, 비어 있으면 인메모리다.
 검색기: A/B는 없음, C는 벡터 kNN(문체), D는 C + 그래프 사실 맥락(NEO4J_URI가 비면 D = C).
 """
 
@@ -130,7 +125,7 @@ def _build_repos(
     )
 
 
-def _build_judge(settings: Settings):  # noqa: ANN202
+def _build_judge(settings: Settings):
     """판정 모델. 꺼져 있으면 None이고 torch를 올리지 않는다. 켰는데 폴더가 틀리면 시작에서 멈춘다."""
     if settings.judge_mode == "off":
         return None
@@ -146,7 +141,7 @@ def _build_judge(settings: Settings):  # noqa: ANN202
     return judge
 
 
-def _build_graph(settings: Settings, embedder: Any, contacts: ContactRepo, conversations: ConversationRepo):  # noqa: ANN202
+def _build_graph(settings: Settings, embedder: Any, contacts: ContactRepo, conversations: ConversationRepo):
     """NEO4J_URI가 있으면 (store, ingest, context_retriever), 없으면 (None, None, None).
 
     graph extra(graphiti-core)는 여기서만 import한다.
@@ -154,7 +149,7 @@ def _build_graph(settings: Settings, embedder: Any, contacts: ContactRepo, conve
     if not settings.neo4j_uri:
         return None, None, None
     # graphiti_core는 import 시점에 load_dotenv()를 불러 .env 전체를 os.environ에 올린다. 그대로 두면
-    # 테스트의 Settings(_env_file=None)이 환경변수로 DATABASE_URL 등을 읽어 Postgres로 붙는다 (11-08).
+    # 테스트의 Settings(_env_file=None)이 환경변수로 DATABASE_URL 등을 읽어 Postgres로 붙는다.
     before = set(os.environ)
     try:
         from app.graph.client import build_graphiti
@@ -210,6 +205,7 @@ def build_state(settings: Settings) -> AppState:
         provider=build_provider(settings),
         retrievers={"A": null, "B": null, "C": vector, "D": d_retriever},
         prompt_version=settings.prompt_version,
+        retrieval_top_k=settings.retrieval_top_k,
         register_warnings=settings.register_warnings,  # 설정·원문에 없는 호칭이 결과에 있으면 경고
         register_post_check=settings.register_post_check,  # 반말/존댓말이 설정과 다르면 한 번 다시
         address_register_check=settings.register_address_check,  # 반말 호칭+존댓말이 섞이면 한 번 다시

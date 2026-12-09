@@ -25,22 +25,22 @@
 
 | 발표 페이지 | 파일명 | 실행 부분 라인 | 코드 설명 |
 |---|---|---|---|
-| 5 모델 넷 | `backend/app/ai/providers/anthropic_provider.py` | `AnthropicProvider.generate` 37–78 | 문장을 생성하는 Claude Opus 5.5를 호출합니다. 고친 문장과 지킨 항목을 정해진 형식으로 받아 옵니다. |
+| 5 모델 넷 | `backend/app/ai/providers/anthropic_provider.py` | `AnthropicProvider.generate` 36–77 | 문장을 생성하는 Claude Opus 5.5를 호출합니다. 고친 문장과 지킨 항목을 정해진 형식으로 받아 옵니다. |
 | 5 모델 넷 | `backend/app/ai/judge.py` | `TransformersJudge` 109–168 | 저희가 직접 학습한 판정 모델(judge-v7)을 불러와 원문과 고친 문장의 뜻이 같은지 판정합니다. 서버 CPU에서 돌아가고 외부로 데이터를 보내지 않습니다. |
 | 5 모델 넷 | `backend/app/graph/client.py` | `GraphAnthropicClient` 48–51 | 대화에서 사람, 사건, 사실을 뽑아 그래프로 정리할 때 쓰는 Claude Haiku 4.5 연결 부분입니다. Graphiti가 보내는 인자 중 지원되지 않는 값을 빼고 호출합니다. |
 | 5 모델 넷 | `backend/app/ai/embeddings.py` | `LocalE5Embedder` 30–65 | 과거 표현을 찾을 때 쓰는 e5-small 임베딩 모델입니다. 서버 안에서 문장을 벡터로 바꿉니다. |
-| 6 하네스 여섯 | `backend/app/core/guard.py` | `inspect_production_settings` 157–263 | 운영 환경에서 위험한 설정이 있는지 검사합니다. 외부 추적 기능이 켜져 있거나 사용량 한도가 없으면 서버가 시작되지 않습니다. |
+| 6 하네스 여섯 | `backend/app/core/guard.py` | `inspect_production_settings` 147–253 | 운영 환경에서 위험한 설정이 있는지 검사합니다. 외부 추적 기능이 켜져 있거나 사용량 한도가 없으면 서버가 시작되지 않습니다. |
 | 6 하네스 여섯 | `backend/app/repositories/usage.py` | `PostgresUsageRepo.reserve_rewrite` 125–148 | 모델을 호출하기 전에 그날 사용량을 먼저 예약합니다. 한도를 넘으면 요청을 거절합니다. |
 
 ## 7쪽 흐름: 다음 단계는 코드가 정한다
 
 | 발표 페이지 | 파일명 | 실행 부분 라인 | 코드 설명 |
 |---|---|---|---|
-| 7 흐름 | `backend/app/services/rewrite_service.py` | `RewriteService._rewrite` 353–432 | 첨삭 서비스의 본체입니다. 상대가 본인 것인지 확인하고, 조건을 정하고, 사용량을 예약한 뒤 워크플로를 실행하고 결과를 저장합니다. |
-| 7 흐름 | `backend/app/services/rewrite_service.py` | `RewriteService.resolve_auto` 206–220 | 조건 A~D를 자동으로 고릅니다. 상대 설정, 가져온 대화, 그래프 기록이 있는지를 보고 판단합니다. |
-| 7 흐름 | `backend/app/ai/workflow.py` | `RewriteWorkflow._build_graph` 264–282 | LangGraph로 첨삭 단계를 연결합니다. 분석, 검색, 프롬프트 조립, 생성, 검증 순서로 진행합니다. |
-| 7 흐름 | `backend/app/ai/workflow.py` | `_after_validate` 193–205 | 검증 결과에 따라 다음 단계를 정합니다. 통과하면 추천하고, 실패하면 실패 이유를 알려 주고 한 번만 다시 쓰게 하며, 그래도 실패하면 원문을 유지합니다. |
-| 7 흐름 | `backend/app/ai/workflow.py` | `RewriteWorkflow.run` 284–294 | 워크플로를 실행하는 함수입니다. 원문이 외부로 나가거나 따로 저장되지 않도록 추적 기능과 체크포인터 없이 실행합니다. |
+| 7 흐름 | `backend/app/services/rewrite_service.py` | `RewriteService._rewrite` 347–426 | 첨삭 서비스의 본체입니다. 상대가 본인 것인지 확인하고, 조건을 정하고, 사용량을 예약한 뒤 워크플로를 실행하고 결과를 저장합니다. |
+| 7 흐름 | `backend/app/services/rewrite_service.py` | `RewriteService.resolve_auto` 200–214 | 조건 A~D를 자동으로 고릅니다. 상대 설정, 가져온 대화, 그래프 기록이 있는지를 보고 판단합니다. |
+| 7 흐름 | `backend/app/ai/workflow.py` | `RewriteWorkflow._build_graph` 248–266 | LangGraph로 첨삭 단계를 연결합니다. 분석, 검색, 프롬프트 조립, 생성, 검증 순서로 진행합니다. |
+| 7 흐름 | `backend/app/ai/workflow.py` | `_after_validate` 176–188 | 검증 결과에 따라 다음 단계를 정합니다. 통과하면 추천하고, 실패하면 실패 이유를 알려 주고 한 번만 다시 쓰게 하며, 그래도 실패하면 원문을 유지합니다. |
+| 7 흐름 | `backend/app/ai/workflow.py` | `RewriteWorkflow.run` 268–278 | 워크플로를 실행하는 함수입니다. 원문이 외부로 나가거나 따로 저장되지 않도록 추적 기능과 체크포인터 없이 실행합니다. |
 
 ## 8쪽 맥락: 조건 A/B/C/D
 
@@ -49,23 +49,23 @@
 | 8 맥락 | `backend/app/prompts/rewrite-v5` | — | 프롬프트 원문입니다. 코드와 분리해 버전별 폴더로 관리하고, 평가할 때 이전 버전도 그대로 다시 돌려 볼 수 있습니다. |
 | 8 맥락 | `backend/app/ai/prompt.py` | `build_prompt` 172–211 | 상대 설정(B), 과거 표현(C), 그래프에서 찾은 사실(D)을 프롬프트로 조립합니다. 그래프 사실은 문장에 직접 넣지 않고 주의 사항으로만 씁니다. |
 | 8 맥락 | `backend/app/ai/prompt.py` | `fit_examples` 139–157 | 예시가 너무 길어지지 않도록 글자 수를 제한합니다. 제한에 걸리지 않으면 이전과 똑같은 프롬프트가 만들어져 평가 결과를 비교할 수 있습니다. |
-| 8 맥락 | `backend/app/ai/voice.py` | `render_voice_block` 116–196 | 사용자가 쓴 메시지에서 자주 쓰는 어미, 문장 길이, 이모티콘 습관을 세어 프롬프트에 넣습니다. 모델은 호출하지 않습니다. |
+| 8 맥락 | `backend/app/ai/voice.py` | `render_voice_block` 107–187 | 사용자가 쓴 메시지에서 자주 쓰는 어미, 문장 길이, 이모티콘 습관을 세어 프롬프트에 넣습니다. 모델은 호출하지 않습니다. |
 | 8 맥락 | `backend/app/ai/retrieval/vector.py` | `VectorStyleRetriever.retrieve` 73–103 | 조건 C입니다. 같은 상대에게 사용자가 실제로 보냈던 메시지 묶음을 벡터 검색으로 찾습니다. |
-| 8 맥락 | `backend/app/graph/retriever.py` | `GraphContextRetriever.retrieve` 126–203 | 조건 D입니다. 지식 그래프에서 상대와 관련된 사건을 찾고, 시점이 맞지 않거나 이미 바뀐 정보, 중복된 정보를 걸러 순서를 정합니다. |
+| 8 맥락 | `backend/app/graph/retriever.py` | `GraphContextRetriever.retrieve` 104–181 | 조건 D입니다. 지식 그래프에서 상대와 관련된 사건을 찾고, 시점이 맞지 않거나 이미 바뀐 정보, 중복된 정보를 걸러 순서를 정합니다. |
 | 8 맥락 | `backend/app/ai/retrieval/composite.py` | `CompositeRetriever.retrieve` 27–54 | 조건 D에서 C의 과거 표현과 그래프 사실을 함께 가져옵니다. |
 
 ## 9쪽 기억: 대화에서 말투 읽기
 
 | 발표 페이지 | 파일명 | 실행 부분 라인 | 코드 설명 |
 |---|---|---|---|
-| 9 기억 | `backend/app/importers/kakao.py` | `parse_kakao` 211–214 | 카카오톡 대화 내보내기 파일(txt, PC 버전 csv)을 읽습니다. |
+| 9 기억 | `backend/app/importers/kakao.py` | `parse_kakao` 202–205 | 카카오톡 대화 내보내기 파일(txt, PC 버전 csv)을 읽습니다. |
 | 9 기억 | `backend/app/importers/telegram.py` | `parse_telegram` 92–130 | 텔레그램 내보내기 파일(result.json)을 읽습니다. |
 | 9 기억 | `backend/app/importers/pii.py` | `mask_pii` 174–182 | 전화번호, 계좌번호 같은 개인정보를 저장하기 전에 가립니다. |
-| 9 기억 | `backend/app/services/import_service.py` | `ImportService.import_parsed` 304–381 | 누가 본인인지 지정하고 중복 메시지를 빼서 저장합니다. 검색용 묶음 만들기와 그래프 저장은 그 뒤에 따로 진행합니다. |
+| 9 기억 | `backend/app/services/import_service.py` | `ImportService.import_parsed` 298–375 | 누가 본인인지 지정하고 중복 메시지를 빼서 저장합니다. 검색용 묶음 만들기와 그래프 저장은 그 뒤에 따로 진행합니다. |
 | 9 기억 | `backend/app/ai/episodes.py` | `build_episodes` 42–75 | 본인이 연달아 보낸 메시지와 바로 앞의 대화를 한 묶음으로 만들어 검색에 씁니다. |
-| 9 기억 | `backend/app/graph/ingest.py` | `GraphIngestService.ingest_user` 266–290 | 가져온 대화를 시간 순서대로 지식 그래프에 넣습니다. 사용량 한도도 여기서 지킵니다. |
-| 9 기억 | `backend/app/ai/register.py` | `build_profile` 860–923 | 문장 끝(합쇼체, 해요체, 반말)을 분류해서 상대별로 말투와 호칭이 언제 바뀌었는지 찾습니다. 모델 없이 규칙으로만 처리합니다. |
-| 9 기억 | `backend/app/services/suggestion_service.py` | `suggest_persona_for_contact` 137–237 | 상대와의 대화를 분석해 설정을 제안합니다. 사용자가 반영 버튼을 누르기 전까지는 저장하지 않습니다. |
+| 9 기억 | `backend/app/graph/ingest.py` | `GraphIngestService.ingest_user` 238–262 | 가져온 대화를 시간 순서대로 지식 그래프에 넣습니다. 사용량 한도도 여기서 지킵니다. |
+| 9 기억 | `backend/app/ai/register.py` | `build_profile` 841–904 | 문장 끝(합쇼체, 해요체, 반말)을 분류해서 상대별로 말투와 호칭이 언제 바뀌었는지 찾습니다. 모델 없이 규칙으로만 처리합니다. |
+| 9 기억 | `backend/app/services/suggestion_service.py` | `suggest_persona_for_contact` 134–234 | 상대와의 대화를 분석해 설정을 제안합니다. 사용자가 반영 버튼을 누르기 전까지는 저장하지 않습니다. |
 | 9 기억 | `backend/app/ai/register_suggest.py` | `build_card` 148–187 | "이 상대에게 쓰는 말투가 바뀌었어요" 같은 제안 카드와 근거가 된 원문을 만듭니다. |
 
 ## 10쪽 안전장치 세 단계
@@ -74,10 +74,10 @@
 |---|---|---|---|
 | 10 안전장치 | `backend/app/ai/preserve.py` | `extract_preserved_items` 295–378 | 원문에서 날짜, 시각, 수량, 금액, 부정 표현, 약속을 규칙으로 뽑습니다. |
 | 10 안전장치 | `backend/app/ai/validation.py` | `validate_output` 20–104 | 첫 번째 단계입니다. 뽑아 둔 항목이 고친 문장에도 그대로 있는지 확인합니다. "10/14"와 "10월 14일"처럼 표기만 다른 것은 같은 것으로 봅니다. |
-| 10 안전장치 | `backend/app/ai/workflow.py` | `RewriteWorkflow._validate` 393–480 | 규칙 검증과 판정 모델을 차례로 실행하고, 다시 쓸지 원문을 유지할지 정합니다. |
-| 10 안전장치 | `backend/app/ai/workflow.py` | `RewriteWorkflow._judge_flags` 587–604 | 두 번째 단계입니다. 규칙 검증을 통과한 문장만 판정 모델로 보냅니다. 판정 모델에 문제가 생겨도 요청 자체는 실패하지 않게 했습니다. |
+| 10 안전장치 | `backend/app/ai/workflow.py` | `RewriteWorkflow._validate` 377–464 | 규칙 검증과 판정 모델을 차례로 실행하고, 다시 쓸지 원문을 유지할지 정합니다. |
+| 10 안전장치 | `backend/app/ai/workflow.py` | `RewriteWorkflow._judge_flags` 571–588 | 두 번째 단계입니다. 규칙 검증을 통과한 문장만 판정 모델로 보냅니다. 판정 모델에 문제가 생겨도 요청 자체는 실패하지 않게 했습니다. |
 | 10 안전장치 | `backend/app/ai/judge.py` | `TransformersJudge.assess` 143–151 | 사실 변경, 부정 뒤집힘, 약속 변경, 사실 추가 네 가지 점수를 계산하고 기준을 넘는 항목을 표시합니다. |
-| 10 안전장치 | `backend/app/ai/workflow.py` | `RewriteWorkflow._fallback` 552–583 | 세 번째 단계입니다. 다시 써도 검증에 실패하면 원문을 그대로 돌려줍니다. |
+| 10 안전장치 | `backend/app/ai/workflow.py` | `RewriteWorkflow._fallback` 536–567 | 세 번째 단계입니다. 다시 써도 검증에 실패하면 원문을 그대로 돌려줍니다. |
 
 ## 11쪽 판정 모델 학습
 
@@ -128,7 +128,7 @@
 |---|---|---|---|
 | 17 시연 | `scripts/demo_check.py` | `main` 1019–1050 | 가입, 대화 가져오기, 첨삭, 말투 제안, 이력 확인, 계정 삭제까지 시연 순서가 끝까지 잘 되는지 모델 호출 없이 확인합니다. |
 | 17 시연 | `backend/app/api/routes/data.py` | `export_my_data` 150–225 | 사용자가 자기 데이터(상대, 설정, 대화, 첨삭 이력)를 JSON 파일로 내려받습니다. |
-| 17 시연 | `backend/app/services/deletion_service.py` | `DeletionService.delete_account` 99–111 | 계정을 삭제합니다. 비밀번호를 다시 확인한 뒤 그래프 데이터부터 지우고 DB를 지웁니다. |
+| 17 시연 | `backend/app/services/deletion_service.py` | `DeletionService.delete_account` 94–106 | 계정을 삭제합니다. 비밀번호를 다시 확인한 뒤 그래프 데이터부터 지우고 DB를 지웁니다. |
 
 ## 18쪽 평가 결과
 

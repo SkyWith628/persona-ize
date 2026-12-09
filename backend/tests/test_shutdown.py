@@ -1,4 +1,4 @@
-"""서버 종료는 뒤에서 도는 일을 무한정 기다리지 않는다 (2026-11-14).
+"""서버 종료는 뒤에서 도는 일을 무한정 기다리지 않는다.
 
 예전에는 `wait_graph_tasks`가 시간 제한 없이 기다려, 그래프 수집이 도는 중에 서버를 내리면 수집이 끝날
 때까지(실측 75초, 긴 대화는 몇 시간) 요청에 답하지 않았다. 이제
@@ -44,13 +44,13 @@ class SlowGraphStore(FakeGraphStore):
         self.delay = delay
         self.started = 0
 
-    async def add_episode(self, **kw):  # noqa: ANN003, ANN201
+    async def add_episode(self, **kw):
         self.started += 1
         await asyncio.sleep(self.delay)
         await super().add_episode(**kw)
 
 
-async def _setup(delay: float, **caps: int):  # noqa: ANN202
+async def _setup(delay: float, **caps: int):
     contacts, conversations = InMemoryContactRepo(), InMemoryConversationRepo()
     store = SlowGraphStore(delay)
     ingest = GraphIngestService(store, conversations, contacts, **caps)

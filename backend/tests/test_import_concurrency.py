@@ -1,4 +1,4 @@
-"""같은 대화방에 가져오기가 겹칠 때 (2026-11-11 정확성 검토 D5).
+"""같은 대화방에 가져오기가 겹칠 때.
 
 저장과 묶음 다시 만들기를 대화방 단위로 한 번에 하나씩 한다. 그전에는
 - 서로 다른 파일 두 건이 겹치면 묶음 교체가 엇갈려 묶음이 두 벌 남거나(PostgreSQL) 늦게 끝난 쪽의
@@ -52,7 +52,7 @@ class SlowEmbedder(FakeEmbedder):
         return await super().embed_passages(texts)
 
 
-async def _memory(embedder: FakeEmbedder | None = None):  # noqa: ANN202
+async def _memory(embedder: FakeEmbedder | None = None):
     contacts, conversations = InMemoryContactRepo(), InMemoryConversationRepo()
     svc = ImportService(contacts, conversations, embedder or FakeEmbedder(dim=32))
     boss = await contacts.create("u", "박지현", "superior")
@@ -94,7 +94,7 @@ async def test_deleting_a_conversation_during_indexing_leaves_nothing_behind() -
     importing = asyncio.create_task(svc.import_messages("u", conv.id, _file(0)))
     await asyncio.sleep(0.01)  # 메시지는 저장됐고 묶음을 만드는 중
     deleted = await svc.delete_conversation("u", conv.id)
-    # 삭제는 임베딩이 끝나기를 기다리지 않는다(2026-11-13). 저장된 메시지는 전부 지워지고,
+    # 삭제는 임베딩이 끝나기를 기다리지 않는다. 저장된 메시지는 전부 지워지고,
     # 뒤늦게 끝난 묶음 생성이 지운 방에 묶음이나 작업을 다시 만들지 않는다.
     assert (deleted.messages, deleted.episodes) == (40, 0)
     with pytest.raises(NotFoundError):
@@ -110,7 +110,7 @@ async def test_deleting_a_conversation_during_indexing_leaves_nothing_behind() -
 
 
 @pytest.fixture
-async def pg(pg_url: str):  # noqa: ANN201
+async def pg(pg_url: str):
     from app.db.session import create_engine, create_session_factory
     from app.repositories.postgres import PostgresContactRepo, PostgresConversationRepo
 
@@ -127,7 +127,7 @@ async def pg(pg_url: str):  # noqa: ANN201
         await engine.dispose()
 
 
-async def test_concurrent_imports_do_not_duplicate_episodes_on_postgres(pg) -> None:  # noqa: ANN001
+async def test_concurrent_imports_do_not_duplicate_episodes_on_postgres(pg) -> None:
     conversations, svc, user, conv = pg
     jobs = await asyncio.gather(*(svc.import_messages(user, conv.id, _file(k)) for k in range(4)))
     assert [(j.status, j.imported) for j in jobs] == [("completed", 40)] * 4
@@ -135,7 +135,7 @@ async def test_concurrent_imports_do_not_duplicate_episodes_on_postgres(pg) -> N
     assert (stats.messages, stats.my_messages, stats.episodes) == (160, 80, 80)  # 예전: 묶음이 여러 벌
 
 
-async def test_same_file_three_times_at_once_on_postgres(pg) -> None:  # noqa: ANN001
+async def test_same_file_three_times_at_once_on_postgres(pg) -> None:
     conversations, svc, user, conv = pg
     jobs = await asyncio.gather(
         *(svc.import_messages(user, conv.id, _file(0)) for _ in range(3)), return_exceptions=True
@@ -145,7 +145,7 @@ async def test_same_file_three_times_at_once_on_postgres(pg) -> None:  # noqa: A
     assert (await conversations.conversation_stats(user, conv.id)).messages == 40
 
 
-async def test_a_conflict_with_another_server_process_returns_the_existing_job(pg) -> None:  # noqa: ANN001
+async def test_a_conflict_with_another_server_process_returns_the_existing_job(pg) -> None:
     """프로세스가 여럿이면 잠금이 서로를 막지 못한다 — 유일 제약 충돌을 500 대신 기존 작업으로 돌려준다."""
     conversations, svc, user, conv = pg
     first = await svc.import_messages(user, conv.id, _file(0))
@@ -154,7 +154,7 @@ async def test_a_conflict_with_another_server_process_returns_the_existing_job(p
     real_find = conversations.find_job
     calls = {"n": 0}
 
-    async def find_late(user_id, conversation_id, digest):  # noqa: ANN001, ANN202
+    async def find_late(user_id, conversation_id, digest):
         calls["n"] += 1
         return None if calls["n"] == 1 else await real_find(user_id, conversation_id, digest)
 

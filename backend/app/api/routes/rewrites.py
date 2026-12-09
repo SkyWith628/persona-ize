@@ -143,7 +143,7 @@ async def create_rewrites_batch(
             return RewriteBatchItemOut(
                 contact_id=contact_id, error=RewriteBatchErrorOut(code=exc.code, message=exc.message)
             )
-        except Exception as exc:  # noqa: BLE001 - 한 상대의 장애로 다른 상대의 결과까지 버리지 않는다
+        except Exception as exc:  # 한 상대의 장애로 다른 상대의 결과까지 버리지 않는다
             # 예외 문구에는 대화 원문이 섞일 수 있다 — 종류만 남기고, 응답에는 단건 500과 같은 문구를 쓴다.
             log.error("batch rewrite item failed: %s", exception_kind(exc))
             return RewriteBatchItemOut(

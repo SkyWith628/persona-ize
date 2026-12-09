@@ -211,7 +211,7 @@ class CommitmentJudge(FakeJudge):
         return [JudgeFlag("commitment_changed", 0.99)] if "늦어져" in rewritten else []
 
 
-# commitment_changed는 오탐만 냈다(12/1 실측 14/14) — 늘 경고만 한다 (backlog D5, 12-02 결정)
+# commitment_changed는 오탐만 냈다(14회 중 14회) — 늘 경고만 한다
 @pytest.mark.anyio
 async def test_commitment_changed_only_warns() -> None:
     wf, provider, args = make([ADDED, GOOD], CommitmentJudge(), "enforce")

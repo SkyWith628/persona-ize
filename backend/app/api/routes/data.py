@@ -141,7 +141,7 @@ async def _export_user(state: AppState, user_id: str) -> dict[str, Any]:
     info: dict[str, Any] = {"user_id": user_id, "username": None, "created_at": None}
     try:
         user = await state.auth.get_user(UUID(user_id))
-    except Exception:  # noqa: BLE001 - UUID가 아니거나(스텁) 없는 사용자
+    except Exception:  # UUID가 아니거나(스텁) 없는 사용자
         return info
     info.update(username=user.username, created_at=user.created_at.isoformat())
     return info

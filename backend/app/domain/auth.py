@@ -43,14 +43,10 @@ _DNS_LABEL_CHARS = _ASCII_LETTERS | _ASCII_DIGITS | frozenset("-")
 def canonical_email(raw: object) -> str | None:
     """이메일을 저장·비교용 모양(앞뒤 공백 제거 + 소문자)으로 바꾼다. 받을 수 없는 값이면 None.
 
-     가입(`auth_service.normalize_email`)과 소셜 로그인(`oauth.clean_email`)이 함께 쓰는 **한 곳**이다
-    . 허용 글자 목록으로만 본다 — 정규식이 아니라서 긴 입력에도 선형이다.
-     - 전체 254자 이하, `@`는 정확히 하나.
-     - 출력 가능한 ASCII만. 폭 없는 문자(U+200B 등)·전각 글자·한글 도메인처럼 눈에는 같아 보여도 다른
-       주소가 되는 값은 받지 않는다 (같은 사람인 척 다른 계정을 만드는 길을 막는다).
-     - local part: 1~64자, 영문·숫자와 ``!#$%&'*+/=?^_`{|}~-``, 점은 맨 앞·맨 뒤·연속으로 올 수 없다.
-     - 도메인: 점으로 나뉜 라벨 둘 이상. 라벨은 1~63자의 영문·숫자·하이픈(하이픈으로 시작·끝 불가),
-       마지막 라벨(TLD)은 영문만 2자 이상 — `user@127.0.0.1`·`user@[::1]` 같은 IP 주소 형식은 거절된다.
+    가입과 소셜 로그인이 함께 쓴다. 정규식 없이 허용 글자 목록으로만 봐서 긴 입력에도 선형이다.
+    - 전체 254자 이하, `@`는 정확히 하나, 출력 가능한 ASCII만(폭 없는 문자·전각 글자·한글 도메인 거절).
+    - local part: 1~64자, 영문·숫자와 ``!#$%&'*+/=?^_`{|}~-``, 점은 맨 앞·맨 뒤·연속으로 올 수 없다.
+    - 도메인: 점으로 나뉜 라벨 둘 이상, 마지막 라벨은 영문 2자 이상(IP 주소 형식은 거절).
     """
     if not isinstance(raw, str):
         return None
@@ -63,7 +59,7 @@ def canonical_email(raw: object) -> str | None:
     if local.startswith(".") or local.endswith(".") or ".." in local:
         return None
     labels = domain.split(".")
-    if len(labels) < 2:  # noqa: PLR2004 - 점이 하나는 있어야 한다
+    if len(labels) < 2:  # 점이 하나는 있어야 한다
         return None
     for label in labels:
         if not 1 <= len(label) <= MAX_DNS_LABEL or not set(label) <= _DNS_LABEL_CHARS:

@@ -34,7 +34,10 @@
 | [dataset-guide.md](guides/dataset-guide.md) | 평가셋과 합성 데이터 형식 |
 | [external-model-data.md](guides/external-model-data.md) | 다른 회사 모델로 합성 데이터를 만들어 교차 검증하는 순서 (생성 모델 고정의 근거) |
 | [demo-script.md](guides/demo-script.md) | 시연 순서 |
-| [reviewer-guide.md](guides/reviewer-guide.md) | 심사위원용 실행 안내: 받아서 띄우고 확인하는 순서 (초안) |
+| [reviewer-guide.md](guides/reviewer-guide.md) | 심사위원용 실행 안내: 받아서 띄우고 확인하는 순서 |
+| [code-map.md](guides/code-map.md) | 코드 정리 페이지: 발표 자료의 쪽과 코드 위치(파일·줄)를 잇는 표 |
+| [idea-to-implementation.md](guides/idea-to-implementation.md) | 아이디어 경진대회 기획안과 달라진 점 |
+| [dev.md](guides/dev.md) | 개발·운영 안내: 로컬 실행, 명령어, 폴더 담당 |
 
 ## project — 진행과 팀
 

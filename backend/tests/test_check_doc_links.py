@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "scripts" / "check_doc_links.py"
 
 
-def _load():  # noqa: ANN202
+def _load():
     if not SCRIPT.is_file():
         pytest.skip("scripts/check_doc_links.py가 없는 설치입니다 (backend만 복사한 이미지).")
     spec = importlib.util.spec_from_file_location("pz_check_doc_links", SCRIPT)
@@ -38,7 +38,7 @@ def _write(root: Path, files: dict[str, str]) -> None:
         path.write_text(text, encoding="utf-8")
 
 
-def _broken(root: Path, **kwargs) -> list[str]:  # noqa: ANN003
+def _broken(root: Path, **kwargs) -> list[str]:
     return [str(b) for b in links.check(root, use_git=False, **kwargs)]
 
 
@@ -166,7 +166,7 @@ def test_walk_skips_hidden_and_vendored_folders(tmp_path: Path) -> None:
 
 def test_git_lists_only_tracked_files(tmp_path: Path) -> None:
     def git(*args: str) -> None:
-        subprocess.run(["git", "-C", str(tmp_path), *args], check=True, capture_output=True)  # noqa: S603, S607
+        subprocess.run(["git", "-C", str(tmp_path), *args], check=True, capture_output=True)
 
     try:
         git("init", "-q")
@@ -194,7 +194,7 @@ def test_main_prints_broken_links_and_exits_1(tmp_path: Path, capsys: pytest.Cap
 
 
 def test_this_repository_has_no_broken_doc_links() -> None:
-    """문서를 옮기거나 지우면 여기서 걸린다 (2026-11-25에 docs/를 design·guides·project로 나눴다)."""
+    """문서를 옮기거나 지우면 여기서 걸린다 (docs/를 design·guides·project로 나눴다)."""
     if not (ROOT / "docs").is_dir():
         pytest.skip("docs/가 없는 설치입니다 (backend만 복사한 이미지).")
     broken = links.check(ROOT)

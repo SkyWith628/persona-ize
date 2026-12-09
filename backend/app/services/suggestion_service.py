@@ -1,19 +1,16 @@
-"""상대별 말투 설정 제안 (`GET /v1/contacts/{id}/persona/suggestion`).
+"""상대별 말투 설정 제안 (`GET /v1/contacts/{id}/persona/suggestion`, graph-redesign 5.1).
 
-설계: docs/design/graph-redesign-2026-11-16.md 5.1.
-
-근거를 내는 곳이 셋이고, `sources`로 고른다 (평가가 출처별 정확도를 따로 재려고 나눠 부른다).
-- `messages`: 내 메시지 전체를 한 덩어리로 본 겉모습 추정 (`ai.style_suggest`). 변화 시점을 모른다.
-- `register`: 문장 단위 말투 분류로 만든 프로필 (`ai.register`) — "10/21부터 합쇼체 2건, 그 전에는 반말 3건".
+근거를 내는 곳이 셋이고 `sources`로 고른다.
+- `messages`: 내 메시지 전체를 한 덩어리로 본 겉모습 추정 (`ai.style_suggest`).
+- `register`: 문장 단위 말투 분류로 만든 프로필 (`ai.register`). 변화 시점을 안다.
 - `graph`: 그래프 관계 사실의 추출 속성 (`graph.persona_signals`).
-응답의 근거 순서는 messages → register → graph이고, 같은 항목이면 뒤에 온 근거가 제안 설정에 반영된다.
+같은 항목이면 뒤에 온 근거가 제안 설정에 반영된다.
 
-제안 카드(`SuggestionCard`)는 말투 프로필이 만들고, 그래프가 켜져 있으면 변화 시점 앞뒤의 계기 사건과
-범위 단서를 붙인다 (`graph.trigger`). 카드가 `ask`이면 말투 프로필의 값은 제안 설정에 넣지 않는다 —
-값을 정해 주지 않고 사용자에게 묻는다. 근거 목록에는 그대로 남는다.
+제안 카드(`SuggestionCard`)는 말투 프로필이 만들고, 그래프가 켜져 있으면 계기 사건과 범위 단서를 붙인다
+(`graph.trigger`). 카드가 `ask`이면 프로필의 값을 제안 설정에 넣지 않고 사용자에게 묻는다.
 
-지키는 것: 모델을 부르지 않는다. 아무것도 저장하지 않는다(승인은 `PUT /persona`). 그래프나 프로필 계산이
-실패하면 그 근거 없이 나머지만 돌려준다.
+모델을 부르지 않고 아무것도 저장하지 않는다(승인은 `PUT /persona`). 그래프나 프로필 계산이 실패하면
+그 근거 없이 나머지만 돌려준다.
 """
 
 from __future__ import annotations
@@ -88,7 +85,7 @@ async def _center_uuid(state: AppState, user_id: str, contact: Contact) -> str |
         return None
     try:
         return await state.graph_store.find_entity_uuid(user_id, contact.name_in_graph)
-    except Exception as exc:  # noqa: BLE001 - 제안은 부가 기능이다. 그래프 장애로 화면을 막지 않는다
+    except Exception as exc:  # 제안은 부가 기능이다. 그래프 장애로 화면을 막지 않는다
         log.warning("graph persona signals failed, continuing without them: %s", exception_kind(exc))
         return None
 
@@ -117,7 +114,7 @@ async def _graph_signals(
         if me is None or me == center:
             return []
         facts = await state.graph_store.relationship_facts(user_id, me, center)
-    except Exception as exc:  # noqa: BLE001 - 제안은 부가 기능이다. 그래프 장애로 화면을 막지 않는다
+    except Exception as exc:  # 제안은 부가 기능이다. 그래프 장애로 화면을 막지 않는다
         log.warning("graph persona signals failed, continuing without them: %s", exception_kind(exc))
         return []
     return graph_persona_signals(facts, base, as_of, me_names=me_names, own_texts=own_texts)
@@ -129,7 +126,7 @@ def _profile(
     """말투 프로필. 계산이 실패하면 None — 제안은 프로필 없이 예전처럼 나간다."""
     try:
         return build_profile(mine, alias, as_of=as_of, k=k)
-    except Exception as exc:  # noqa: BLE001 - 규칙 계산의 버그로 제안 화면 전체를 막지 않는다
+    except Exception as exc:  # 규칙 계산의 버그로 제안 화면 전체를 막지 않는다
         log.warning("register profile failed, continuing without it: %s", exception_kind(exc))
         return None
 

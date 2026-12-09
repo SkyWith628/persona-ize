@@ -289,7 +289,7 @@ async def test_trigger_prefers_before_the_change_and_respects_the_window_and_as_
 @pytest.mark.anyio
 async def test_trigger_lookup_never_raises() -> None:
     class Down(FakeGraphStore):
-        async def neighborhood(self, group_id, node_uuid):  # noqa: ANN001, ANN201
+        async def neighborhood(self, group_id, node_uuid):
             raise RuntimeError("neo4j down")
 
     assert await find_trigger(Down(), "user-a", PEER, CHANGED_AT) == (None, [])
@@ -453,7 +453,7 @@ def test_api_card_survives_a_graph_failure_and_a_missing_contact_node(client: Te
     plain = client.get(url, headers=HEADERS).json()
 
     class Down(FakeGraphStore):
-        async def neighborhood(self, group_id, node_uuid):  # noqa: ANN001, ANN201
+        async def neighborhood(self, group_id, node_uuid):
             raise RuntimeError("neo4j down")
 
     container = client.app.state.container  # type: ignore[attr-defined]

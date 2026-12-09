@@ -520,7 +520,7 @@ async def _probe(coro: Any) -> str:
         return "ok"
     except TimeoutError:
         return "error: timeout"
-    except Exception as exc:  # noqa: BLE001 - 상태 문자열로 보고
+    except Exception as exc:  # 상태 문자열로 보고
         return f"error: {type(exc).__name__}"
 
 

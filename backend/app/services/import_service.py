@@ -3,20 +3,14 @@
 업로드 → 크기·형식 검증 → 화자 지정 → 중복 제거 → 묶음 생성 → 임베딩 → 검색 준비.
 
 - 검증에 실패한 메시지가 하나라도 있으면 아무것도 저장하지 않고 422로 어디가 틀렸는지 돌려준다.
-  "건너뛰고 성공"은 없다.
-- 같은 내용(해시)을 다시 올리면 기존 작업을 돌려준다. 다른 내용인데 메시지 id가 겹치면 겹친 것만 건너뛰고
-  수를 보고한다.
-- 묶음은 대화방 단위로 다시 만든다 (새 메시지가 앞 맥락이 될 수 있어서). 36개 수준에서는 재임베딩 비용이 작다.
-- 그래프 수집은 사용자 단위 직렬(`GraphIngestService.ingest_user`) — 방 사이 시간 순서를 지키기 위해.
-- 메시지 저장은 요청 안에서 끝내고, 묶음 생성·임베딩은 작업(`_index_job`)으로 돌린다. `index_wait`가
-  None(스크립트·평가·테스트 기본)이면 끝날 때까지 기다려 예전과 같고, 초 단위 값(API)이면 그만큼만 기다린 뒤
-  `processing` 작업을 돌려준다 — 나머지는 뒤에서 끝나고 `GET /v1/imports/{id}`로 확인한다. 서버가 도중에
-  죽어 `processing`으로 남은 작업은 다음 시작 때 `resume_indexing`이 이어받는다.
-- 원문 가져오기(`import_parsed`): `app.importers`가 읽은 결과에 화자 지정(me/contact/skip)을 입혀 같은 경로로
-  저장한다. 파서가 못 읽은 줄은 미리보기(`POST /v1/imports/parse`)의 `skipped_lines`·`problems`로 보여 주고,
-  화자 지정 누락·결과 0건·상한 초과는 아무것도 저장하지 않고 422.
-- 개인정보 가림(`mask_pii`)은 API 경로에서만 켠다. 이 서비스를 직접 부르는 평가·합성 적재 스크립트는 기본값
-  (가림 없음)이라 결과가 바뀌지 않는다.
+- 같은 내용(해시)을 다시 올리면 기존 작업을 돌려준다. 메시지 id만 겹치면 겹친 것을 건너뛰고 수를 보고한다.
+- 묶음은 대화방 단위로 다시 만든다(새 메시지가 앞 맥락이 될 수 있다).
+- 메시지 저장은 요청 안에서 끝내고 묶음 생성·임베딩은 작업(`_index_job`)으로 돌린다. `index_wait`가
+  None이면 끝까지 기다리고, 초 단위 값이면 그만큼만 기다린 뒤 `processing` 작업을 돌려준다.
+  서버가 죽어 `processing`으로 남은 작업은 다음 시작 때 `resume_indexing`이 이어받는다.
+- 원문 가져오기(`import_parsed`)는 `app.importers`가 읽은 결과에 화자 지정(me/contact/skip)을 입혀
+  같은 경로로 저장한다.
+- 개인정보 가림(`mask_pii`)은 API 경로에서만 켠다. 평가·합성 적재 스크립트는 가리지 않는다.
 """
 
 from __future__ import annotations
@@ -595,7 +589,7 @@ class ImportService:
                 job.status = "completed"
             except NotFoundError:
                 raise  # 저장하는 사이에 대화방이 지워졌다 — 남길 작업도 없다 (404)
-            except Exception as exc:  # noqa: BLE001 - 임베딩·저장 장애는 작업 실패로 기록하고 재시도 가능하게 둔다
+            except Exception as exc:  # 임베딩·저장 장애는 작업 실패로 기록하고 재시도 가능하게 둔다
                 log.warning("import reindex failed conversation=%s: %s", conv.id, exception_kind(exc))
                 job.status = "failed"
                 job.error_code = "reindex_failed"
@@ -657,7 +651,7 @@ class ImportService:
         if self.graph_mode == "sync":
             try:
                 await self._graph_ingest.ingest_user(user_id, job.id)
-            except Exception as exc:  # noqa: BLE001 - 작업 상태에 failed로 남아 있다
+            except Exception as exc:  # 작업 상태에 failed로 남아 있다
                 log.warning("sync graph ingest failed: %s", exception_kind(exc))
             return await self._conversations.get_job(user_id, job.id)
         task = asyncio.create_task(self._graph_ingest_background(user_id, conversation_id, job.id))
@@ -669,7 +663,7 @@ class ImportService:
         assert self._graph_ingest is not None
         try:
             await self._graph_ingest.ingest_user(user_id, job_id)
-        except Exception as exc:  # noqa: BLE001 - 상태는 ingest가 failed로 기록했다
+        except Exception as exc:  # 상태는 ingest가 failed로 기록했다
             log.warning("background graph ingest failed job=%s: %s", job_id, exception_kind(exc))
 
     async def shutdown(self, grace: float, extra: Iterable[asyncio.Task] = ()) -> int:
@@ -742,7 +736,7 @@ class ImportService:
             names = [f"{conv.source_key}:{m.source_key}" for m in messages if m.graph_ingested_at is not None]
             try:
                 graph_removed = await self._graph_ingest.remove_episodes(user_id, names)
-            except Exception as exc:  # noqa: BLE001 - DB 삭제는 계속한다
+            except Exception as exc:  # DB 삭제는 계속한다
                 graph_error = exception_kind(exc)
                 log.warning("graph removal failed conversation=%s: %s", conv.id, graph_error)
         deleted_messages, deleted_episodes = await self._conversations.delete_conversation(user_id, conv.id)

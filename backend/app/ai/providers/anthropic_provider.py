@@ -3,8 +3,7 @@
 - `client.messages.parse(..., output_format=ModelOutput)` 로 스키마가 보장된 JSON을 받는다.
 - 모델 기본값은 claude-opus-5-5 (설정 LLM_MODEL). 사고 깊이는 `output_config.effort`로 조절한다 (기본 medium).
 - 안전 분류기가 거절하면(`stop_reason == "refusal"`) `ModelRefusalError`를 낸다. 워크플로가 재생성 1회를
-  시도하고, 그래도 거절이면 원문 유지. 다른 모델로 넘기지는 않는다 (project-design §5.3). 11-08 실측에서
-  동생 방 문체 예시가 붙은 평범한 부탁 문장에도 거절이 나왔다.
+  시도하고, 그래도 거절이면 원문 유지. 다른 모델로 넘기지는 않는다 (project-design §5.3).
 - 키는 ANTHROPIC_API_KEY 또는 `ant auth login` 프로필에서 SDK가 읽는다. 로그에 프롬프트 원문을 남기지 않는다.
 """
 

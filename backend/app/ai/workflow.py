@@ -10,39 +10,22 @@ LangGraph `StateGraph`로 짠 상태 그래프다. 단계는 상태에서 필요
     generate 뒤: 응답 → validate / 거절 + 기회 남음 → generate / 장애 또는 기회 없음 → fallback
     validate 뒤: 통과 → recommend / 실패 + 기회 남음 → generate / 기회 없음 → fallback
 
-갈림길은 `generate` 뒤와 `validate` 뒤 두 곳뿐이고 둘 다 상태만 보는 순수 함수다 — 모델이 다음
-단계를 고르지 않는다. 기회는 `1 + MAX_REGENERATIONS`번. 모델 장애는 다시 부르지 않고 바로 원문을
-유지한다(두 번째 시도에서 나면 앞선 출력이 남아 있어도 추천하지 않는다).
+갈림길은 두 곳뿐이고 둘 다 상태만 보는 순수 함수다 — 모델이 다음 단계를 고르지 않는다.
+기회는 `1 + MAX_REGENERATIONS`번. 모델 장애는 다시 부르지 않고 바로 원문을 유지한다.
 
-상태에는 초안·검색된 대화·모델 출력이 들어 있다. 그래서 체크포인터·저장소·캐시 없이 컴파일하고
-(실행이 끝나면 상태는 사라진다) LangSmith 추적도 실행 구간에서 꺼 둔다 — 환경변수로 켜져 있어도
-상태가 밖으로 나가지 않는다.
+상태에는 초안·검색된 대화·모델 출력이 들어 있다. 그래서 체크포인터 없이 컴파일하고 LangSmith 추적도
+실행 구간에서 꺼 둔다.
 
-선택 기능 둘 (graph-redesign 5.5, 기본은 꺼짐 — 꺼져 있으면 위 설명 그대로다):
-- `register_warnings`: 추천 결과에 초안에도 설정에도 없는 호칭이 있으면 경고 한 줄을 붙인다. 검증 결과와
-  재생성에는 관여하지 않는다.
-- `register_post_check`: 사실 검증을 통과한 출력의 반말/존댓말이 설정의 격식과 다르면 한 번 다시 쓴다.
-  그래프 모양은 그대로다(validate → generate 길을 같이 쓴다). 통과한 1차는 상태에 보관해 두고, 2차를
-  쓸 수 없으면(사실 검증 실패·거절·장애) fallback 단계가 원문 대신 1차를 경고와 함께 추천한다.
+보조 점검 (모두 사실 검증을 통과한 출력만 본다)
+- `register_warnings`: 초안에도 설정에도 없는 호칭이 결과에 있으면 경고를 붙인다.
+- `register_post_check`: 반말/존댓말이 설정의 격식과 다르면 한 번 다시 쓴다.
+- `address_register_check`: 반말 호칭("서연아")과 존댓말 어미가 섞였으면 한 번 다시 쓴다.
+- 판정 모델(`judge`, `judge_mode`): `warn`은 경고만 붙이고 `enforce`는 검증 실패(`meaning_changed`)로 보아
+  다시 쓴다. `commitment_changed`는 오탐이 많아 늘 경고만 하고, 길게 써 달라는 요청에서는 `fact_added`도
+  경고만 한다. 판정 모델이 예외를 내면 규칙 검증 결과를 따른다.
 
-호칭·말투 부조화 점검 (`address_register_check`, 운영 기본은 켜짐 — `REGISTER_ADDRESS_CHECK`):
-사실 검증을 통과한 출력이 반말 호칭("서연아")과 존댓말 어미를 섞었으면(`casual_vocative_with_polite`) 한 번
-다시 쓴다. 말투 사후 점검과 같은 길(1차 보관 → 2차를 쓸 수 없으면 1차를 경고와 함께 추천)이다. 다시 써도
-섞여 있으면 경고만 붙인다. 고르는 기준(업무 연락은 존댓말·반말 호칭 빼기, 사적인 부탁·잡담은 반말 유지)은
-`rewrite-v6` 규칙 11과 같다.
-
-의미 보존 판정 모델 (`judge`, `judge_mode` — 기본은 꺼짐, 꺼져 있으면 위 설명 그대로다):
-규칙 검증을 **통과한** 출력만 판정 모델이 한 번 더 본다(`app.ai.judge`). 그래프 모양은 그대로다.
-- `warn`: 모델이 뜻이 달라졌다고 보면 추천 결과에 경고 한 줄을 붙인다. 검증 결과와 재생성에는 관여하지 않는다.
-- `enforce`: 그 출력을 검증 실패(`meaning_changed`)로 본다 — 기회가 남았으면 모델의 지적을 붙여 다시
-  생성한다. 다만 판정은 추정이고 규칙 위반은 근거가 확실하다. 그래서 판정 모델에만 걸린 출력(규칙은 통과)은
-  버리지 않고 보관해 두고, 다시 쓴 결과를 쓸 수 없으면(또 걸림·규칙 실패·거절·장애) 원문 대신 그 출력을
-  경고와 함께 추천한다(말투 사후 점검의 보관과 같은 길). 판정 모델이 실패하면(예외) 규칙 검증 결과를 따른다.
-- 길이를 늘려 달라는 요청(설정 `length=longer` 또는 조정 `longer`)에서는 `fact_added`를 막지 않고 경고만
-  한다 — 길게 쓰면 인사·맺음말이 붙고, 판정 모델은 그런 첨삭을 학습 자료에서 본 적이 없다. 날짜·수량처럼
-  글자로 잡히는 덧붙임은 규칙(`validation.py`)이 그대로 막는다.
-- `commitment_changed`는 요청과 상관없이 막지 않고 경고만 한다 — 실측에서
-  14회 모두 잘못 걸었다("사러 가야지"·"꼭"·"무조건"). 약속의 가능/불가 뒤집힘은 규칙이 막는다.
+보조 점검 때문에 다시 쓸 때는 통과했던 1차 출력을 상태에 보관한다(`held`). 2차를 쓸 수 없으면
+(검증 실패·거절·장애) fallback 단계가 원문 대신 1차를 경고와 함께 추천한다.
 """
 
 from __future__ import annotations
@@ -117,9 +100,9 @@ _WARN_REGISTER_HELD = (
 _WARN_REGISTER_OFF = "결과의 말투(반말/존댓말)가 설정한 격식과 다릅니다. 보내기 전에 확인하세요."
 _WARN_JUDGE = "판정 모델이 원문과 뜻이 달라졌을 수 있다고 봤습니다({notes}). 보내기 전에 확인하세요."
 _WARN_JUDGE_HELD = "다시 쓴 결과를 쓸 수 없어 첫 결과를 추천합니다. " + _WARN_JUDGE
-# 길이를 늘려 달라는 요청에서 막지 않고 경고만 하는 판정 라벨 (모듈 머리말)
+# 길이를 늘려 달라는 요청에서 막지 않고 경고만 하는 판정 라벨
 _RELAXED_WHEN_LONGER = frozenset({"fact_added"})
-# 요청과 상관없이 막지 않고 경고만 하는 판정 라벨 (모듈 머리말, 12-02 결정)
+# 요청과 상관없이 막지 않고 경고만 하는 판정 라벨
 _ALWAYS_RELAXED = frozenset({"commitment_changed"})
 _ADDRESS_SUFFIX = (
     "이전 결과는 사실은 맞지만 반말 호칭 '{vocative}' 뒤에 존댓말 어미를 써서 호칭과 말투가 섞였다.\n"
@@ -239,14 +222,15 @@ class RewriteWorkflow:
     provider: LLMProvider
     retrievers: dict[Condition, Retriever]
     prompt_version: str
-    # 둘 다 기본은 꺼짐이고, 꺼져 있으면 결과가 예전과 글자까지 같다 (모듈 머리말).
+    # 둘 다 기본은 꺼짐이고, 꺼져 있으면 결과가 예전과 글자까지 같다.
     register_warnings: bool = False
     register_post_check: bool = False
-    # 반말 호칭 + 존댓말 어미가 섞이면 한 번 다시 쓴다 (모듈 머리말). 운영 기본은 설정이 켠다.
+    # 반말 호칭 + 존댓말 어미가 섞이면 한 번 다시 쓴다. 운영 기본은 설정이 켠다.
     address_register_check: bool = False
-    # 의미 보존 판정 모델. judge가 없거나 mode가 off면 부르지 않는다 (모듈 머리말).
+    # 의미 보존 판정 모델. judge가 없거나 mode가 off면 부르지 않는다.
     judge: MeaningJudge | None = None
     judge_mode: Literal["off", "warn", "enforce"] = "off"
+    retrieval_top_k: int = 4  # 문체 예시 검색 건수 (RETRIEVAL_TOP_K)
     # 컴파일된 그래프. 인스턴스마다 한 번 만들고 요청끼리 공유한다(요청 상태는 들어 있지 않다).
     # 단계는 실행 때 self.provider·self.retrievers를 읽으므로 만든 뒤에 바꿔 끼워도 반영된다.
     _graph: Any = field(init=False, repr=False, compare=False)
@@ -309,7 +293,7 @@ class RewriteWorkflow:
         retriever = self.retrievers[inp.condition]
         # 검색 결과는 프롬프트 예산에 맞게 줄여서 쓴다 (예시 하나·전체 글자 상한).
         # 검증과 근거 참조도 줄인 목록 기준이다.
-        retrieved = fit_examples(await self._retrieve_safely(retriever, inp))
+        retrieved = fit_examples(await self._retrieve_safely(retriever, inp, self.retrieval_top_k))
         return {"retriever": retriever, "retrieved": retrieved}
 
     async def _compose(self, state: WorkflowState) -> WorkflowState:
@@ -347,7 +331,7 @@ class RewriteWorkflow:
         try:
             gen = await self.provider.generate(system=prompt.system, user=user_prompt)
         except ModelRefusalError as exc:
-            # 거절은 장애가 아니다. 위반처럼 기록하고 재생성 1회를 시도한다 (11-08 E003).
+            # 거절은 장애가 아니다. 위반처럼 기록하고 재생성 1회를 시도한다.
             log.info("model refusal attempt=%d", attempts)
             self._count_unmeasured(usage, prompt.system, user_prompt)
             report = ValidationReport(
@@ -422,7 +406,7 @@ class RewriteWorkflow:
         update["judge_flags"] = [] if blocking else judge_flags
         if blocking and state.get("held") is None:
             # 판정 모델에만 걸렸다(규칙은 통과). 다시 쓴 결과를 쓸 수 없으면 원문 대신 이것을 경고와
-            # 함께 추천한다 — 추정 하나로 멀쩡할 수 있는 결과를 버리지 않는다 (모듈 머리말).
+            # 함께 추천한다 — 추정 하나로 멀쩡할 수 있는 결과를 버리지 않는다.
             update["held"] = output
             update["held_report"] = rule_report
             update["held_judge_flags"] = judge_flags
@@ -599,7 +583,7 @@ class RewriteWorkflow:
         text = strip_address(output.rewritten_text.strip(), address, draft)
         try:
             return await asyncio.to_thread(self.judge.assess, draft, text)
-        except Exception as exc:  # noqa: BLE001 — 어떤 고장이든 규칙 검증 결과를 따른다
+        except Exception as exc:  # 어떤 고장이든 규칙 검증 결과를 따른다
             log.warning("meaning judge failed: %s", type(exc).__name__)
             return []
 
@@ -616,7 +600,9 @@ class RewriteWorkflow:
         )
 
     @staticmethod
-    async def _retrieve_safely(retriever: Retriever, inp: RewriteInput) -> list[RetrievedExample]:
+    async def _retrieve_safely(
+        retriever: Retriever, inp: RewriteInput, top_k: int = 4
+    ) -> list[RetrievedExample]:
         """검색 장애는 이력 미사용으로 축소 동작한다 (project-design §9).
 
         소유권 검증 실패는 서비스 계층에서 먼저 막히므로 여기까지 오지 않는다.
@@ -628,7 +614,8 @@ class RewriteWorkflow:
                 draft_text=inp.draft_text,
                 situation=inp.situation,
                 as_of=inp.as_of,
+                top_k=top_k,
             )
-        except Exception as exc:  # noqa: BLE001 - 검색 계층의 어떤 장애든 축소 동작
+        except Exception as exc:  # 검색 계층의 어떤 장애든 축소 동작
             log.warning("retrieval failed, continuing without history: %s", exception_kind(exc))
             return []

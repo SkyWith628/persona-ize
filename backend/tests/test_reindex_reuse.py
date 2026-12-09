@@ -1,4 +1,4 @@
-"""묶음을 다시 만들 때 본문이 그대로인 묶음은 벡터를 다시 계산하지 않는다 (2026-11-11 검토 D7).
+"""묶음을 다시 만들 때 본문이 그대로인 묶음은 벡터를 다시 계산하지 않는다.
 
 메시지를 조금 더 가져올 때마다 방 전체를 다시 임베딩하면 실제 모델(e5)에서는 가져오기가 분 단위로
 느려진다. 같은 임베딩 버전의 벡터만 다시 쓰고, 버전이 바뀌면 전부 새로 계산한다.
@@ -45,7 +45,7 @@ def _file(day: int, n: int = 6) -> ImportPayload:
 
 
 @pytest.fixture(params=["memory", "postgres"])
-async def setup(request: pytest.FixtureRequest):  # noqa: ANN201
+async def setup(request: pytest.FixtureRequest):
     embedder = CountingEmbedder()
     if request.param == "memory":
         contacts, conversations = InMemoryContactRepo(), InMemoryConversationRepo()
@@ -68,7 +68,7 @@ async def setup(request: pytest.FixtureRequest):  # noqa: ANN201
             await engine.dispose()
 
 
-async def test_only_new_or_changed_episodes_are_embedded(setup) -> None:  # noqa: ANN001
+async def test_only_new_or_changed_episodes_are_embedded(setup) -> None:
     conversations, svc, embedder, user, boss, conv = setup
     first = await svc.import_messages(user, conv.id, _file(5))
     assert first.episodes == 3 and len(embedder.embedded) == 3
@@ -104,7 +104,7 @@ async def test_only_new_or_changed_episodes_are_embedded(setup) -> None:  # noqa
     assert 1 <= len(changed) < 6 and all("끼어든 말" in text for text in changed)
 
 
-async def test_a_different_embedding_version_recomputes_everything(setup) -> None:  # noqa: ANN001
+async def test_a_different_embedding_version_recomputes_everything(setup) -> None:
     conversations, svc, embedder, user, _, conv = setup
     await svc.import_messages(user, conv.id, _file(5))
     assert len(embedder.embedded) == 3

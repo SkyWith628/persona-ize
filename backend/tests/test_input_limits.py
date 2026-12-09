@@ -1,4 +1,4 @@
-"""모델을 부른 뒤에야 저장에서 실패하던 입력, 같은 멱등 키의 동시 요청 (2026-11-11 검토 D9).
+"""모델을 부른 뒤에야 저장에서 실패하던 입력, 같은 멱등 키의 동시 요청.
 
 - 128자를 넘는 `Idempotency-Key`, INTEGER 범위를 넘는 `draft_version`·`persona_version`, 저장할 수 없는
   문자(NUL·깨진 유니코드)는 모델을 부르기 전에 422다. 예전에는 모델 비용을 쓰고 500이었다.
@@ -30,7 +30,7 @@ def _settings(**overrides: object) -> Settings:
 
 
 @pytest.fixture(params=["memory", "postgres"])
-def api(request: pytest.FixtureRequest):  # noqa: ANN201
+def api(request: pytest.FixtureRequest):
     """(저장소 종류, 클라이언트, 프로바이더). 서버 오류는 예외 대신 500 응답으로 본다."""
     overrides = {"database_url": request.getfixturevalue("pg_url")} if request.param == "postgres" else {}
     app = create_app(_settings(**overrides))
@@ -50,12 +50,12 @@ def _contact(client: TestClient, h: dict[str, str]) -> str:
     return r.json()["id"]
 
 
-def test_values_that_cannot_be_stored_are_rejected_before_the_model_call(api) -> None:  # noqa: ANN001
+def test_values_that_cannot_be_stored_are_rejected_before_the_model_call(api) -> None:
     _, client, provider = api
     h = _headers()
     base = {"contact_id": _contact(client, h), "draft_text": "안녕하세요", "condition": "A"}
 
-    def post(extra: dict | None = None, **headers: str):  # noqa: ANN202
+    def post(extra: dict | None = None, **headers: str):
         return client.post("/v1/rewrites", json={**base, **(extra or {})}, headers={**h, **headers})
 
     rejected = {
@@ -84,7 +84,7 @@ def test_values_that_cannot_be_stored_are_rejected_before_the_model_call(api) ->
     assert post({"persona_version": 99, "condition": "B"}).status_code == 404
 
 
-def test_history_paging_with_extreme_timestamps_is_422(api) -> None:  # noqa: ANN001
+def test_history_paging_with_extreme_timestamps_is_422(api) -> None:
     _, client, _ = api
     h = _headers()
     for before in ("0001-01-01T00:00:00%2B14:00", "9999-12-31T23:59:59-14:00", "not-a-date"):
@@ -93,7 +93,7 @@ def test_history_paging_with_extreme_timestamps_is_422(api) -> None:  # noqa: AN
     assert client.get("/v1/rewrites?before=2026-11-11T03:00:00%2B09:00", headers=h).status_code == 200
 
 
-def test_unstorable_characters_in_saved_fields_are_422_not_500(api) -> None:  # noqa: ANN001
+def test_unstorable_characters_in_saved_fields_are_422_not_500(api) -> None:
     _, client, _ = api
     h = _headers()
     cid = _contact(client, h)
@@ -102,7 +102,7 @@ def test_unstorable_characters_in_saved_fields_are_422_not_500(api) -> None:  # 
         "/v1/rewrites", json={"contact_id": cid, "draft_text": "안녕", "condition": "A"}, headers=h
     ).json()["id"]
 
-    def raw(method: str, url: str, body: dict):  # noqa: ANN202
+    def raw(method: str, url: str, body: dict):
         # 깨진 대리 문자는 클라이언트가 JSON 이스케이프(ASCII)로 보낸다
         content = json.dumps(body, ensure_ascii=True).encode("ascii")
         return client.request(method, url, content=content, headers={**h, "Content-Type": "application/json"})
@@ -171,12 +171,12 @@ def test_normalize_messages_reports_bad_ids_and_cleans_text() -> None:
 
 
 class SlowProvider(FakeProvider):
-    async def generate(self, *, system: str, user: str):  # noqa: ANN201
+    async def generate(self, *, system: str, user: str):
         await asyncio.sleep(0.05)
         return await super().generate(system=system, user=user)
 
 
-async def _try(coro):  # noqa: ANN001, ANN202
+async def _try(coro):
     try:
         return await coro
     except DomainError as exc:

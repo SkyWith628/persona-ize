@@ -1,44 +1,19 @@
 """회원가입·로그인·세션 확인.
 
-- 로그인 실패는 이름이 없든 비밀번호가 틀리든 같은 401 메시지이고 걸리는 시간도 같다 (가입 여부 노출 금지).
-- 세션 만료 `SESSION_TTL_DAYS`. 로그아웃은 revoked_at을 찍는다 (토큰 재사용 불가).
-- CSRF: 세션마다 토큰 하나. 쿠키 인증으로 들어온 쓰기 요청은 `X-CSRF-Token`이 이 값과 같아야 한다.
-  같은 세션 토큰을 `Authorization: Bearer`로 보낸 요청은 CSRF 검사를 하지 않는다 (`api/deps.py`).
-- 가입 정책(`signup`): 가입 열림 → 초대 코드(`REGISTER_INVITE_CODE`) → 동의(`REQUIRE_CONSENT`) → 이름·비밀번호
-  형식 → 이름 중복·예약 순으로 본다. 운영 모드에서 `ADMIN_USERNAMES`의 이름은 공개 가입으로 만들 수 없고
-  (선점 방지), 그 응답은 형식 검사 뒤에 "이미 사용 중"으로 나간다 — 어떤 입력으로도 일반 이름과 구분되지 않게.
-  `register`는 정책 없이 계정을 만드는 안쪽 단계다 — 운영 스크립트(`prepare_demo.py`)가 직접 부른다.
-- 이름은 영문·숫자·_·-만 받고, 대소문자만 다른 이름은 같은 이름으로 본다 (`Admin`으로 새로 가입해 `admin`과
-  헷갈리게 하는 일이 없게). 관리자 판정은 `Settings.is_admin_name` 한 곳이다 (대소문자까지 일치).
-- 실패 제한(`FailureLimits`): 같은 (이름, IP)에서 `AUTH_MAX_FAILURES`번 틀리면 그 쌍만 잠근다. 한 IP의 실패
-  합계, 한 이름의 실패 합계는 그 몇 배(`AUTH_IP_FAILURE_FACTOR`·`AUTH_NAME_FAILURE_FACTOR`)에서 잠근다.
-  이름 하나·IP 하나가 같은 한도면 남의 계정을 5번 틀려 15분씩 잠그거나 같은 공유기 뒤의 한 사람이
-  틀려 모두가 막힌다. 쿠키 로그인과 토큰 발급은 같은 기록을 쓰고, 초대 코드 실패도 같은 규칙이다(기록은 따로).
-
-회원관리·소셜 로그인 (`design/iphone-mobile` c001cbb에서 옮김 — 위 규칙 위에 얹었다):
-- 로그인 식별자는 아이디 또는 이메일(`@`가 있으면 이메일 — 아이디에는 `@`가 못 들어간다). 이메일 로그인도
-  같은 `FailureLimits`를 지나고, 없는 이메일·틀린 비밀번호·비밀번호 없는 계정이 모두 같은 401에 같은
-  해시 비용이다.
-- 실패 제한의 "이름"은 **계정**이다: 계정을 찾았으면 키는 그 계정 아이디의 소문자 — 아이디로
-  틀리든 이메일로 틀리든 한 계정의 실패로 세고, 한쪽으로 성공하면 함께 지운다. 계정이 없을 때만 소문자로
-  바꾼 입력값이 키다. 입력값을 그대로 키로 쓰면 아이디와 이메일을 번갈아 대어 한도의 두 배까지 시도할 수
-  있다. 식별자 하나만 보면 있는 계정과 없는 계정이 여전히 같은 횟수에 같은 응답이다. 남는 것: 아이디로
-  잠근 직후 이메일을 대면 첫 시도가 429라 "이 이메일이 그 아이디의 것"임을 알 수 있다(반대도) — 한도를
-  지키는 쪽을 골랐다(`docs/project/decisions.md`).
-- 상태: active만 로그인된다. pending(승인 대기)·suspended(정지)는 **비밀번호가 맞은 뒤에만** 403
-  `account_pending`·`account_suspended`로 알린다(틀리면 여전히 401). 열려 있던 세션·Bearer 토큰은
-  `Session.is_active`가 사용자 상태를 함께 보므로 다음 요청부터 끊긴다.
-- 승인제(`AUTH_SIGNUP_REQUIRES_APPROVAL`): 새 계정은 pending으로 만들고 세션을 열지 않는다(`PendingSignup`).
-  서버에서 만드는 계정(`create_account`, `register`)은 승인 없이 active다.
-- 이메일 가입(`signup_email`): 아이디 가입과 같은 문(가입 열림 → 초대 코드 → 동의)을 지난다. 아이디는 이메일
-  앞부분에서 만들고, `ADMIN_USERNAMES`의 이름과는 (대소문자 무시) 절대 겹치지 않게 한다. 주소 소유는 확인하지
-  않는다 → `email_verified=False`.
-- 소셜 로그인(`login_with_identity`): ① 이미 묶인 (provider, subject) → 그 사용자. ② 제공자가 **확인해 준**
-  이메일이 기존 계정의 **확인된** 이메일과 같으면 그 계정에 묶는다. 기존 계정의 이메일이 확인되지 않은
-  것(이메일 가입)이면 묶지 않고 409 `email_in_use` — 남의 주소로 먼저 가입해 둔 계정에 주인이 딸려 들어가는
-  일을 막는다. ③ 아니면 새 계정(가입 열림·초대 코드·동의·승인제를 그대로 따른다). 확인되지 않은 이메일은
-  계정에 적지 않는다.
-- 관리자: `role == "admin"` 이거나 이름이 `ADMIN_USERNAMES`에 있으면 관리자다(`is_admin` 한 곳).
+- 로그인 실패는 이름이 없든 비밀번호가 틀리든 같은 401이고 걸리는 시간도 같다(가입 여부를 알리지 않는다).
+  pending·suspended 계정은 비밀번호가 맞은 뒤에만 403으로 알린다.
+- 로그인 식별자는 아이디 또는 이메일(`@`가 있으면 이메일). 이름은 영문·숫자·_·-만 받고 대소문자만 다른
+  이름은 같은 이름으로 본다.
+- 가입(`signup`)은 가입 열림 → 초대 코드 → 동의 → 형식 → 중복·예약 순으로 본다. 운영 모드에서
+  `ADMIN_USERNAMES`의 이름은 공개 가입으로 만들 수 없고 응답은 "이미 사용 중"과 같다.
+  `register`·`create_account`는 정책 없이 계정을 만드는 안쪽 단계다(스크립트용).
+- 승인제(`AUTH_SIGNUP_REQUIRES_APPROVAL`)면 새 계정은 pending이고 세션을 열지 않는다.
+- 실패 제한(`FailureLimits`): (계정, IP) 쌍은 `AUTH_MAX_FAILURES`번, IP 합계와 계정 합계는 그 몇 배에서
+  잠근다. 아이디로 틀리든 이메일로 틀리든 한 계정의 실패로 센다.
+- 소셜 로그인(`login_with_identity`): 묶인 (provider, subject)가 있으면 그 사용자. 제공자가 확인해 준
+  이메일이 기존 계정의 확인된 이메일과 같으면 그 계정에 묶고, 확인되지 않은 이메일이면 409 `email_in_use`.
+  둘 다 아니면 가입 정책을 그대로 따라 새 계정을 만든다.
+- 관리자 판정은 `is_admin` 한 곳: `role == "admin"` 또는 `ADMIN_USERNAMES`의 이름.
 """
 
 from __future__ import annotations
@@ -126,7 +101,7 @@ def normalize_email(raw: str) -> str:
 def username_seed(text: str) -> str:
     """이메일 앞부분·제공자 이름에서 아이디 후보를 만든다 (영문 소문자·숫자·_·-, 3~24자). 안 되면 `user`."""
     seed = _SEED_STRIP_RE.sub("_", text.lower()).strip("_-")[:MAX_SEED_CHARS].rstrip("_-")
-    return seed if len(seed) >= 3 and any(ch.isalnum() for ch in seed) else "user"  # noqa: PLR2004
+    return seed if len(seed) >= 3 and any(ch.isalnum() for ch in seed) else "user"
 
 
 def clean_display_name(raw: str | None) -> str | None:

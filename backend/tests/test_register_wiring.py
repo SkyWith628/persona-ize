@@ -177,7 +177,7 @@ def test_rewrite_service_profile_runs_off_the_event_loop_on_a_bounded_window() -
         seen: dict[str, object] = {}
         real = register.build_profile
 
-        def spy(messages, alias, **kwargs):  # noqa: ANN001, ANN003, ANN202
+        def spy(messages, alias, **kwargs):
             seen["thread"] = threading.get_ident()
             seen["count"] = len(messages)
             return real(messages, alias, **kwargs)

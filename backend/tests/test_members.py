@@ -1,11 +1,11 @@
-"""회원관리·소셜 로그인 (2026-11-16, `design/iphone-mobile` c001cbb의 test_members.py를 main에 맞춰 옮김).
+"""회원관리·소셜 로그인.
 
 - 이메일 가입·이메일 로그인, 승인제(대기 계정은 로그인 불가), 정지(세션·Bearer 즉시 차단)
 - OAuth: state(쿠키 묶임·일회용·만료)·PKCE·돌아갈 경로 검사·확인된 이메일로만 연결,
   새 계정의 가입 문(닫힘·초대·동의·승인)
 - 제공자 HTTP는 `httpx.MockTransport`, 라우트는 가짜 제공자 — 네트워크를 쓰지 않는다
 - 회원관리 규칙(자기 보호·설정상의 관리자 보호·기록 먼저)은 인메모리로, 관리자 API는 PostgreSQL 통합으로 본다
-  (main의 관리자 API는 인메모리 저장소에서 503이다 — `pg_url`이 없으면 그 부분은 건너뛴다)
+  (관리자 API는 인메모리 저장소에서 503이다 — `pg_url`이 없으면 그 부분은 건너뛴다)
 """
 
 from __future__ import annotations
@@ -68,7 +68,7 @@ def _client(**overrides: Any) -> TestClient:
     return TestClient(create_app(_settings(**overrides)))
 
 
-def _state(client: TestClient):  # noqa: ANN202
+def _state(client: TestClient):
     return client.app.state.container  # type: ignore[attr-defined]
 
 
@@ -236,7 +236,7 @@ def test_empty_admin_usernames_warning_does_not_claim_nobody_can_be_admin() -> N
 def test_proxy_access_log_redacts_oauth_code_and_state() -> None:
     """Caddy 접근 로그에 소셜 로그인 콜백의 인가 코드·state가 남지 않게 쿼리 값을 가린다 (Caddyfile).
 
-    문법과 실제 가림은 `caddy:2-alpine`(v2.11.9)으로 확인했다(2026-11-17).
+    문법과 실제 가림은 `caddy:2-alpine`(v2.11.9)으로 확인했다.
     여기서는 그 설정이 빠지지 않는지만 본다.
     """
     caddyfile = Path(__file__).resolve().parents[2] / "docker" / "caddy" / "Caddyfile"
@@ -264,7 +264,7 @@ def test_email_helpers() -> None:
             normalize_email(bad)
     with pytest.raises(InvalidInputError):
         normalize_email("x" * 250 + "@example.com")
-    # 눈에는 같아 보여도 다른 주소가 되는 값·IP 주소 형식은 받지 않는다 (2026-11-17 보안 검토)
+    # 눈에는 같아 보여도 다른 주소가 되는 값·IP 주소 형식은 받지 않는다
     for bad in (
         "min\u200bsu@example.com",  # 폭 없는 공백
         "minsu@exam\u200dple.com",  # 폭 없는 결합자
@@ -1312,7 +1312,7 @@ def test_member_admin_rules_self_protection_and_protected_config_admin() -> None
     svc = _state(client).member_admin
     log = Log()
 
-    def run(coro):  # noqa: ANN001, ANN202
+    def run(coro):
         return asyncio.run(coro)
 
     # 자기 자신: 정지·권한 내리기·삭제 불가
@@ -1377,7 +1377,7 @@ def test_last_active_admin_cannot_be_demoted_suspended_deleted_or_delete_itself(
     state = _state(client)
     service, repo, names = state.auth_service, state.auth, ("boss", "ghost")
 
-    def run(coro):  # noqa: ANN001, ANN202
+    def run(coro):
         return asyncio.run(coro)
 
     chief = run(service.create_account("chief", PW, role="admin"))
@@ -1447,7 +1447,7 @@ def test_stale_approve_with_expected_status_does_not_lift_a_suspension() -> None
     svc, repo = state.member_admin, state.auth
     member = ids["member"]
 
-    def run(coro):  # noqa: ANN001, ANN202
+    def run(coro):
         return asyncio.run(coro)
 
     # 두 관리자가 같은 "승인 대기" 줄을 보고 있다. chief가 승인했다가 곧 정지했다.
@@ -1471,7 +1471,7 @@ def test_stale_approve_with_expected_status_does_not_lift_a_suspension() -> None
     log.lines.clear()
     real_get = repo.get_user
 
-    async def stale_get(user_id: UUID):  # noqa: ANN202 - 서비스에게만 예전 상태를 보여 준다
+    async def stale_get(user_id: UUID):  # 서비스에게만 예전 상태를 보여 준다
         user = await real_get(user_id)
         return user.model_copy(update={"status": "pending"}) if user_id == member else user
 
@@ -1603,7 +1603,7 @@ def test_role_admin_passes_the_admin_check_and_admin_writes_need_csrf() -> None:
         ("DELETE", target, None),
     )
 
-    def call(c: TestClient, method: str, path: str, body: Any, headers: dict[str, str] | None = None):  # noqa: ANN202
+    def call(c: TestClient, method: str, path: str, body: Any, headers: dict[str, str] | None = None):
         return c.request(method, path, json=body, headers=headers)
 
     # 로그인 없음 401 (헤더 스텁도), 일반 회원 403
@@ -1621,7 +1621,7 @@ def test_role_admin_passes_the_admin_check_and_admin_writes_need_csrf() -> None:
         assert _code(call(member, method, path, body, member_csrf)) == (403, "forbidden"), path
 
     # 권한이 admin인 사용자(ADMIN_USERNAMES에 없음)와 설정상의 관리자 모두 관리자 검사를 통과한다
-    # (인메모리 저장소라 그 다음 단계에서 503 — main의 401 → 403 → 503 순서 그대로)
+    # (인메모리 저장소라 그 다음 단계에서 503 — 401 → 403 → 503 순서 그대로)
     for name in ("chief", "boss"):
         admin = TestClient(client.app)
         login = admin.post("/v1/auth/login", json={"username": name, "password": PW})
@@ -1754,7 +1754,7 @@ def test_create_user_tool_reads_a_real_pipe_and_does_not_wait_on_a_null_device()
     )
 
     def run(**stdin: Any) -> subprocess.CompletedProcess[str]:
-        return subprocess.run(  # noqa: S603 - 이 테스트가 만든 고정 코드만 돌린다
+        return subprocess.run(  # 이 테스트가 만든 고정 코드만 돌린다
             [sys.executable, "-c", code], capture_output=True, text=True, timeout=60, check=False, **stdin
         )
 
@@ -1778,7 +1778,7 @@ def _pg_url_cleaned(pg_url: str) -> Iterator[str]:
     """이 파일의 PostgreSQL 테스트가 쓰는 `pg_url` — 끝나면 그 테스트가 넣은 사용자와 접근 기록을 지운다.
 
     테스트 DB는 세션 동안 여러 파일이 함께 쓴다. 여기서 남긴 `admin_access_log` 행 때문에 뒤에 도는
-    `test_admin.py`의 "접근 기록은 전부 그 관리자의 것" 검사가 깨졌다(2026-11-17) — 시작할 때 있던 행의
+    `test_admin.py`의 "접근 기록은 전부 그 관리자의 것" 검사가 깨졌다 — 시작할 때 있던 행의
     id를 적어 두고, 끝나면 그 밖의 행을 지운다(사용자를 지우면 세션·소셜 연결은 CASCADE).
     """
     import asyncpg
@@ -1790,7 +1790,7 @@ def _pg_url_cleaned(pg_url: str) -> Iterator[str]:
     async def _ids() -> dict[str, list[UUID]]:
         conn = await asyncpg.connect(dsn(pg_url))
         try:
-            return {t: [r["id"] for r in await conn.fetch(f"SELECT id FROM {t}")] for t in tables}  # noqa: S608
+            return {t: [r["id"] for r in await conn.fetch(f"SELECT id FROM {t}")] for t in tables}
         finally:
             await conn.close()
 
@@ -1798,7 +1798,7 @@ def _pg_url_cleaned(pg_url: str) -> Iterator[str]:
         conn = await asyncpg.connect(dsn(pg_url))
         try:
             for table in tables:
-                await conn.execute(f"DELETE FROM {table} WHERE id <> ALL($1::uuid[])", before[table])  # noqa: S608
+                await conn.execute(f"DELETE FROM {table} WHERE id <> ALL($1::uuid[])", before[table])
         finally:
             await conn.close()
 
@@ -1842,7 +1842,7 @@ def test_schema_defaults_constraints_and_identity_repo_on_postgres(pg_url: str) 
             mail = f"{_pg_name()}@example.com"
             for column, value in (("email", mail.upper()), ("status", "banned"), ("role", "owner")):
                 with pytest.raises(asyncpg.CheckViolationError):
-                    await conn.execute(f"UPDATE users SET {column} = $1 WHERE id = $2", value, legacy)  # noqa: S608
+                    await conn.execute(f"UPDATE users SET {column} = $1 WHERE id = $2", value, legacy)
             await conn.execute("UPDATE users SET email = $1 WHERE id = $2", mail, legacy)
             with pytest.raises(asyncpg.UniqueViolationError):
                 await conn.execute(
@@ -1994,7 +1994,7 @@ def test_member_admin_api_end_to_end_on_postgres(pg_url: str) -> None:
         assert client.get("/v1/admin/members", params={"query": tag, "limit": 1}).json()["total"] == 2
         assert client.get("/v1/admin/members", params={"status": "nope"}).status_code == 422
         assert client.get("/v1/admin/members", params={"limit": 0}).status_code == 422
-        # main의 기존 사용자 목록은 그대로다 (줄인 id, 예전 필드)
+        # 기존 사용자 목록은 그대로다 (줄인 id, 예전 필드)
         assert set(client.get("/v1/admin/users", params={"limit": 1}).json()["items"][0]) == {
             "user_id",
             "username",
@@ -2225,7 +2225,7 @@ def test_two_admins_racing_to_remove_each_other_leave_one_admin_on_postgres(pg_u
             b = await service.create_account(_pg_name("adm"), PW, role="admin")
             log = Log()
 
-            def remove(actor: UUID, target: UUID):  # noqa: ANN202
+            def remove(actor: UUID, target: UUID):
                 if op == "delete":
                     return svc.delete_member(log, actor, target)
                 change = {"role": "user"} if op == "demote" else {"status": "suspended"}

@@ -1,36 +1,14 @@
 """회원관리 (관리자): 목록·검색, 승인·정지·권한, 세션 폐기, 계정 삭제.
 
-`design/iphone-mobile` c001cbb의 `user_admin_service.py`를 main의 관리자 구조에 맞춰 옮겼다.
-- 응답에 대화 원문·첨삭 문장은 없다. 회원을 다루는 데 필요한 것만 나간다(아이디·이메일·표시 이름·상태·권한·
-  로그인 수단).
-- 정지하면 그 사용자의 세션(쿠키·Bearer)을 모두 폐기한다. 폐기를 놓쳐도 `Session.is_active`가 상태를 본다.
-
-기록: 새 표를 만들지 않고 main의 `admin_access_log`에 남긴다. 부르는 쪽
-(관리자 라우트)이 `log(action, detail)`을 넘긴다.
-- **바꾸기 전에** 한 줄(`member_suspend` 등) — 이 기록에 실패하면 아무것도 바꾸지 않는다(main의 관리자
-  서비스와 같은 규칙).
-- **끝난 뒤** 결과 한 줄: `<action>_done`(정지·세션 폐기는 `sessions=<폐기한 수>`, 삭제는 지운 수) 또는
-  `<action>_failed reason=<오류 코드 | 예외 종류>`. 결과 줄을 못 적어도 이미 한 일은 되돌릴 수 없으므로
-  서버 로그에 경고만 남기고 응답은 그대로 낸다.
-- **거절된 시도**(409 `cannot_modify_self`·`protected_admin`·`member_changed`)도 `member_refused`로 남긴다:
-  `target=… op=update|delete status=… role=… reason=<코드>`. 형식이 틀린 요청(422)·없는 회원(404)은 대상이
-  없어 남기지 않는다.
-- 대상은 **줄인 사용자 id**(`u_abc…12`)로만 적는다. 아이디·이메일·표시 이름은 적지 않는다 — 이메일로 가입한
-  회원의 아이디는 이메일 앞부분이라, 계정을 지운 뒤에도 기록에 개인정보가 남기 때문이다(main의 규칙:
-  관리자 기록의 `detail`에는 매개변수·코드·수만 들어간다).
-
-자기 보호 규칙 (활성 관리자가 0명이 되지 않게):
-1. 관리자는 **자기 자신**을 정지·권한 내리기·삭제할 수 없다 (409 `cannot_modify_self`).
-2. `ADMIN_USERNAMES`에 적힌 계정(운영자가 설정으로 지정한 관리자)은 이 API로 정지·삭제할 수 없다
-   (409 `protected_admin`). 권한 열을 바꾸는 것은 되지만 그 계정은 설정 때문에 여전히 관리자다 — 빼려면
-   환경변수에서 이름을 지운다. 화면에서 올린 관리자가 설정상의 관리자를 잠그는 일을 막는다.
-3. 위 둘만으로는 두 관리자가 **동시에** 서로를 내리거나 지울 때 둘 다 통과한다. 그래서 저장소가 변경과
-   같은 트랜잭션에서 "이 일 뒤에도 다른 활성 관리자가 남는가"를 다시 본다 — 안 남으면 409 `last_admin`
-   (`repositories/auth.py`의 `is_active_admin`: 상태 active + 권한 admin 또는 `ADMIN_USERNAMES`의 이름,
-   실제로 있는 계정만 센다). 본인 탈퇴(`DELETE /v1/auth/me`)도 같은 규칙이다(`DeletionService`).
-
-오래된 화면 (`expected_status`): 요청에 이 값을 실으면 그 회원의 지금 상태가 같을 때만 바꾼다. 다르면
-409 `member_changed` — 승인 대기로 보이던 줄의 "승인"이, 그 사이 다른 관리자가 건 정지를 풀지 않는다.
+- 응답에 대화 원문·첨삭 문장은 없다. 정지하면 그 사용자의 세션을 모두 폐기한다.
+- 기록은 `admin_access_log`에 남긴다. 바꾸기 전에 한 줄(실패하면 아무것도 바꾸지 않는다), 끝난 뒤 결과
+  한 줄(`<action>_done` / `<action>_failed`). 거절된 시도(409)는 `member_refused`. 대상은 줄인 사용자 id로만
+  적는다 — 아이디·이메일은 계정을 지운 뒤에도 기록에 남기 때문이다.
+- 자기 보호(활성 관리자가 0명이 되지 않게):
+  1. 자기 자신을 정지·권한 내리기·삭제할 수 없다 (409 `cannot_modify_self`).
+  2. `ADMIN_USERNAMES`의 계정은 이 API로 정지·삭제할 수 없다 (409 `protected_admin`).
+  3. 두 관리자가 동시에 서로를 내리는 경우는 저장소가 같은 트랜잭션에서 다시 본다 (409 `last_admin`).
+- `expected_status`를 실으면 그 회원의 지금 상태가 같을 때만 바꾼다 (다르면 409 `member_changed`).
 """
 
 from __future__ import annotations
@@ -128,7 +106,7 @@ async def _outcome(record: LogFn, action: str, detail: str) -> None:
     """결과 줄을 남긴다. 실패해도 예외를 올리지 않는다 — 이미 한 일(또는 이미 난 오류)을 가리지 않게."""
     try:
         await record(action, detail)
-    except Exception as exc:  # noqa: BLE001 - 기록 실패의 종류만 서버 로그에 남긴다
+    except Exception as exc:  # 기록 실패의 종류만 서버 로그에 남긴다
         log.warning("admin access log outcome not recorded action=%s kind=%s", action, type(exc).__name__)
 
 
@@ -238,7 +216,7 @@ class MemberAdminService:
         if new_status == "suspended":
             try:
                 sessions = f" sessions={await self._auth.revoke_all_sessions(user_id, datetime.now(UTC))}"
-            except Exception as exc:  # noqa: BLE001 - 결과 줄을 남긴 뒤 다시 올린다
+            except Exception as exc:  # 결과 줄을 남긴 뒤 다시 올린다
                 sessions, revoke_error = f" sessions=error:{_reason(exc)}", exc
         for action in actions:
             await _outcome(log, f"{action}_done", f"{who}{sessions if action == 'member_suspend' else ''}")

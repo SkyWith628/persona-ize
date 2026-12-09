@@ -34,18 +34,18 @@ class FakeClock:
         self.now += seconds
 
 
-def _settings(**overrides) -> Settings:  # noqa: ANN003
+def _settings(**overrides) -> Settings:
     return Settings(_env_file=None, llm_provider="fake", embedding_provider="fake", **overrides)  # type: ignore[call-arg]
 
 
-def _app_with_clock(**overrides):  # noqa: ANN003, ANN202
+def _app_with_clock(**overrides):
     app = create_app(_settings(**overrides))
     clock = FakeClock()
     app.state.rate_limiter.clock = clock
     return app, clock
 
 
-async def _call(app, *, method: str = "POST", path: str = "/", headers=(), chunks=(b"",)) -> list[dict]:  # noqa: ANN001
+async def _call(app, *, method: str = "POST", path: str = "/", headers=(), chunks=(b"",)) -> list[dict]:
     """ASGI 앱을 직접 부른다 — 본문을 여러 조각(chunked)으로 흘려보낼 수 있다."""
     scope: dict[str, Any] = {
         "type": "http",
@@ -101,7 +101,7 @@ def test_body_limit_by_content_length_and_by_actual_size() -> None:
     assert declared.headers["x-request-id"] and declared.headers["cache-control"] == "no-store"
 
     # 길이를 밝히지 않은 요청(chunked): 실제로 받은 양으로 막는다
-    def stream():  # noqa: ANN202
+    def stream():
         yield big[:200]
         yield big[200:]
 
@@ -121,7 +121,7 @@ def test_body_limit_by_content_length_and_by_actual_size() -> None:
 async def test_body_limit_counts_chunks_and_stops_reading() -> None:
     received: list[int] = []
 
-    async def reader(scope, receive, send) -> None:  # noqa: ANN001
+    async def reader(scope, receive, send) -> None:
         while True:
             message = await receive()
             received.append(len(message.get("body", b"")))
@@ -147,7 +147,7 @@ async def test_body_limit_counts_chunks_and_stops_reading() -> None:
     assert _status(await _call(limited, headers=[("Content-Length", "1_0")], chunks=[b"x" * 10])) == 200
 
     # 응답을 이미 시작한 뒤에 넘치면 응답을 덮어쓸 수 없다 → 예외를 그대로 올린다
-    async def late_reader(scope, receive, send) -> None:  # noqa: ANN001
+    async def late_reader(scope, receive, send) -> None:
         await send({"type": "http.response.start", "status": 200, "headers": []})
         await receive()
 
@@ -240,7 +240,7 @@ def test_rate_limit_general_per_ip_with_retry_after() -> None:
     # /v1 밖(헬스체크·화면·정적 파일)은 세지도 막지도 않는다
     for path in ("/healthz", "/", "/static/proto.js"):
         assert {client.get(path).status_code for _ in range(5)} == {200}, path
-    # 단, DB·Neo4j에 붙는 깊은 헬스체크는 /v1 요청과 같은 한도로 센다 (2026-11-11 검토 — 예전에는 무제한)
+    # 단, DB·Neo4j에 붙는 깊은 헬스체크는 /v1 요청과 같은 한도로 센다 (예전에는 무제한)
     assert client.get("/healthz?deep=true").status_code == 429
 
     clock.advance(30.2)

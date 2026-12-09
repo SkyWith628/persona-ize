@@ -1,4 +1,4 @@
-"""가져오기의 묶음 생성·임베딩을 요청 밖에서 끝내기 (2026-11-13).
+"""가져오기의 묶음 생성·임베딩을 요청 밖에서 끝내기.
 
 메시지 저장은 요청 안에서 끝나고, 묶음 생성이 `index_wait` 안에 끝나지 않으면 `processing` 작업을 돌려준다.
 나머지는 뒤에서 끝나 작업이 `completed`/`failed`로 닫힌다. `index_wait=None`(스크립트·평가)은 예전처럼
@@ -54,7 +54,7 @@ class SlowEmbedder(FakeEmbedder):
         return await super().embed_passages(texts)
 
 
-async def _setup(embedder: FakeEmbedder, index_wait: float | None):  # noqa: ANN202
+async def _setup(embedder: FakeEmbedder, index_wait: float | None):
     contacts, conversations = InMemoryContactRepo(), InMemoryConversationRepo()
     svc = ImportService(contacts, conversations, embedder, index_wait=index_wait)
     boss = await contacts.create("u", "박지현", "superior")

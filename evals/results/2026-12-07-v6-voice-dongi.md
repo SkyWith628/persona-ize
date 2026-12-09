@@ -1,6 +1,6 @@
 # `rewrite-v6` + 말투 지문 — 동기 사례 반말 호칭 섞임 확인 (2026-12-07)
 
-`run_eval.py --provider anthropic --model claude-opus-5-5 --prompt rewrite-v6 --voice`, 사고 깊이 `medium`, main `c885a70`, 맥북. 비교 기준은 11/27 v5 측정([메모](2026-11-27-v5-voice-dev16-repeat3.md))의 같은 사례·조건.
+`run_eval.py --provider anthropic --model claude-opus-5-5 --prompt rewrite-v6 --voice`, 사고 깊이 `medium`, main `c885a70`, 맥북. 비교 기준은 11/27 v5 측정([메모](2026-11-27-v5-voice-dev16-repeat3.md))의 같은 사례·조건. 이 확인의 계기는 [블라인드 평가](2026-12-07-blind-eval.md)의 동기 사례다.
 "섞임" = `validation.casual_vocative_with_polite(결과, "서연")`이 호칭을 찾고 `register.has_polite_sentence`가 참인 실행(동기 사례만).
 
 ## 동기 4사례 (E004·E009·E011·E012) × C·D × 3회

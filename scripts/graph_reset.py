@@ -30,7 +30,7 @@ sys.path.insert(0, str(ROOT / "backend"))
 from app.api.deps import build_state  # noqa: E402
 from app.core.config import Settings  # noqa: E402
 
-SECONDS_PER_MESSAGE = 12  # 11-08 실측 10~15초
+SECONDS_PER_MESSAGE = 12  # 메시지 하나에 10~15초 걸린다
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -43,12 +43,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     return p.parse_args(argv)
 
 
-async def _resolve_user(state, raw: str) -> str:  # noqa: ANN001
+async def _resolve_user(state, raw: str) -> str:
     found = await state.auth.find_user_by_username(raw)
     return str(found[0].id) if found else raw
 
 
-async def _pending_count(state, user_id: str) -> int:  # noqa: ANN001
+async def _pending_count(state, user_id: str) -> int:
     """이 사용자의 메시지 중 아직 그래프에 들어가지 않은 수."""
     n = 0
     for conv in await state.conversations.list(user_id):
