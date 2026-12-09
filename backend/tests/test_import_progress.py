@@ -1,4 +1,4 @@
-"""가져오기의 말투 분석(묶음 임베딩) 진행률 (2026-11-14).
+"""가져오기의 말투 분석(묶음 임베딩) 진행률.
 
 임베딩을 `EMBED_BATCH`개씩 나눠 돌리고, 배치가 끝날 때마다 "전체 묶음 N개 중 M개"를 프로세스 메모리에 적는다.
 화면이 이미 읽는 `GET /v1/conversations/{id}/stats`의 `latest_job`과 `GET /v1/imports/{id}`에
@@ -59,7 +59,7 @@ class GatedEmbedder(FakeEmbedder):
         return await super().embed_passages(texts)
 
 
-async def _setup(embedder: FakeEmbedder, index_wait: float | None = 0.0):  # noqa: ANN202
+async def _setup(embedder: FakeEmbedder, index_wait: float | None = 0.0):
     contacts, conversations = InMemoryContactRepo(), InMemoryConversationRepo()
     svc = ImportService(contacts, conversations, embedder, index_wait=index_wait)
     boss = await contacts.create("u", "박지현", "superior")
@@ -67,7 +67,7 @@ async def _setup(embedder: FakeEmbedder, index_wait: float | None = 0.0):  # noq
     return conversations, svc, conv
 
 
-async def _until(predicate, timeout: float = 5.0) -> None:  # noqa: ANN001
+async def _until(predicate, timeout: float = 5.0) -> None:
     deadline = time.monotonic() + timeout
     while not predicate():
         assert time.monotonic() < deadline, "기다리던 상태가 오지 않았다"
@@ -188,7 +188,7 @@ async def test_unknown_jobs_have_no_progress() -> None:
 # ---- API: 화면이 읽는 응답에 실려 나간다 ---------------------------------------------------------
 
 
-def _poll(read, wanted, timeout: float = 10.0):  # noqa: ANN001, ANN202
+def _poll(read, wanted, timeout: float = 10.0):
     deadline = time.monotonic() + timeout
     while True:
         got = read()

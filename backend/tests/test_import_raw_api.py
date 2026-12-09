@@ -365,7 +365,7 @@ def test_failed_reindex_can_be_retried_with_the_same_upload(
     url = f"/v1/conversations/{conv_id}/imports/raw"
     body = {"text": PC_SNIPPET, "speaker_map": PC_MAP}
 
-    async def boom(texts):  # noqa: ANN001, ANN202
+    async def boom(texts):
         raise RuntimeError("embedder down")
 
     state.embedder.embed_passages = boom

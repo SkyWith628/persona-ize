@@ -137,7 +137,7 @@ async def test_artifacts_falls_back_to_the_window_when_neighborhood_fails() -> N
     # 검색 결과에는 무효화된 사실 둘만 온다 — 무효화한 메시지(c1:m05)는 이웃 조회로만 찾을 수 있다
     hits = [e for e in store.edges if e.uuid in ("hour", "sameday")]
 
-    async def search(query, group_id, center_node_uuid, limit) -> list[GraphEdgeHit]:  # noqa: ANN001
+    async def search(query, group_id, center_node_uuid, limit) -> list[GraphEdgeHit]:
         return list(hits)
 
     store.search = search  # type: ignore[method-assign]
@@ -146,7 +146,7 @@ async def test_artifacts_falls_back_to_the_window_when_neighborhood_fails() -> N
         "sameday",
     ]
 
-    async def broken(group_id, node_uuid) -> GraphNeighborhood:  # noqa: ANN001
+    async def broken(group_id, node_uuid) -> GraphNeighborhood:
         raise RuntimeError("neo4j down")
 
     store.neighborhood = broken  # type: ignore[method-assign]
@@ -159,7 +159,7 @@ async def test_only_artifacts_mode_reads_the_neighborhood_for_invalidation() -> 
     calls = 0
     original = store.neighborhood
 
-    async def counting(group_id, node_uuid) -> GraphNeighborhood:  # noqa: ANN001
+    async def counting(group_id, node_uuid) -> GraphNeighborhood:
         nonlocal calls
         calls += 1
         return await original(group_id, node_uuid)

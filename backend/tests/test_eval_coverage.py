@@ -19,7 +19,7 @@ DRAFTS = ROOT / "evals" / "eval_cases.draft.csv"
 RELATIONS = ["팀장", "동기", "동생", "친구"]
 
 
-def _load(folder: str, name: str):  # noqa: ANN202
+def _load(folder: str, name: str):
     """저장소 루트의 evals·scripts는 패키지가 아니라 파일로 읽는다."""
     path = ROOT / folder / f"{name}.py"
     if not path.is_file():
@@ -33,12 +33,12 @@ def _load(folder: str, name: str):  # noqa: ANN202
 
 
 @pytest.fixture(scope="module")
-def cov():  # noqa: ANN201
+def cov():
     return _load("evals", "coverage")
 
 
 @pytest.fixture(scope="module")
-def validator():  # noqa: ANN201
+def validator():
     return _load("scripts", "validate_data_files")
 
 

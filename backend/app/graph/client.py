@@ -68,7 +68,7 @@ class EmbedderAdapter(EmbedderClient):
 
 
 def ensure_ca_bundle() -> None:
-    """Aura(`neo4j+s://`)용. SSL_CERT_FILE이 비어 있으면 certifi 번들을 지정한다 (스파이크 11-08 발견)."""
+    """Aura(`neo4j+s://`)용. SSL_CERT_FILE이 비어 있으면 certifi 번들을 지정한다."""
     if os.getenv("SSL_CERT_FILE", "").strip():
         return
     try:

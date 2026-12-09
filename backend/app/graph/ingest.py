@@ -1,42 +1,14 @@
 """그래프 수집: 아직 안 들어간 메시지를 발화 시각 순으로 `add_episode` 한다.
 
-- group_id = user_id. 사용자 그래프는 서로 섞이지 않는다.
-- Graphiti는 넣는 순서대로 이전 사실을 무효화하므로 시간 순이 필수다. 그래서 수집은 **사용자 단위로 직렬**이다
-  (`ingest_user`: 사용자별 잠금, 미수집 메시지를 대화방 가리지 않고 전체 시각 순으로). 가져오기 직후
-  백그라운드 수집도 이 경로를 탄다 — 다른 방의 가져오기가 겹치면 뒤 작업이 잠금을 기다렸다가 남은 것을 넣는다.
-- 메시지마다 `graph_ingested_at`을 찍어 재실행이 멱등하다. 에피소드 하나가 haiku로 10~15초 걸린다.
-- 실패하면 그 메시지부터 다시 시도할 수 있게 앞선 메시지의 표시는 남긴다.
-- 수집 도중 대화방(또는 상대·계정)이 지워지면 그 방의 남은 메시지는 넣지 않고, 모델을 부르는 사이에
-  지워졌으면 방금 넣은 에피소드를 되돌린다 — 지운 대화가 그래프에 남지 않게.
-
-비용 상한 (메시지 1건 = 에피소드 1건 = 모델 호출 여러 번)
-- 세는 단위: 메시지 1건이 1, 본문 1,000자마다 1을 더한다 (`domain.conversation.graph_units`).
-  에피소드의 모델 비용이 본문 길이를 따라가기 때문이다.
-- **지워지지 않는 카운터**: API 경로로 넣을 때마다 `usage_counters.graph_episodes`(사용자·일)에 더한다.
-  대화를 지워도 줄지 않는다 — 가져오기→삭제를 되풀이해 상한을 피하지 못하게.
-- `user_message_cap`: 사용자가 오늘 더 넣을 수 있는 양 = 상한 − max(지금 그래프에 든 양, 오늘 넣은 양).
-- `daily_global_cap`: 하루(사용량 날짜, 기본 KST) 동안 전체 사용자가 넣는 양 = 오늘 카운터의 합계.
-  계정을 지우면 그 사용자의 카운터 행도 지워지므로, 이 프로세스가 센 값과 견줘 큰 쪽을 쓴다.
-- 예산이 모자라면 **가장 최근 메시지부터** 예산만큼 골라, 고른 것을 시각 순으로 넣는다(사건 맥락은 최근
-  것이 쓸모 있다). 나중에 예산이 생겨 더 오래된 메시지를 넣으면 넣는 순서가 발화 순서와 뒤바뀌는데,
-  Graphiti가 선후를 발화 시각(valid_at)으로 따지더라도 그 구간의 무효화 판단은 덜 정확할 수 있다.
-- 상한과 카운터는 **API 경로**(`ingest_user`: 가져오기 뒤 수집, 재시작·주기 이어받기)에만 건다. 운영자가
-  직접 돌리는 경로(`ingest_pending`·`ingest_conversation`, `ingest_user(enforce_caps=False)` —
-  합성 적재, 평가, `scripts/graph_reset.py`)는 상한도 카운터도 건드리지 않는다.
-- 상한에 닿으면 작업은 `limited`(graph_error에 `user_cap`/`daily_cap`), 남은 메시지는 미수집으로 둔다.
-  같은 사용자의 다른 작업이 `pending`/`running`으로 남아 있으면(프로세스가 죽었던 경우) 함께 `limited`로
-  정리한다. 문체 검색(C)은 상한과 무관하다.
-- `resume_all`은 예산이 0인 사용자를 건너뛴다(모델 호출 없음). 날이 바뀌어 예산이 생기면 이어서 넣는다.
-- 한계: 잠금과 프로세스 집계는 서버 프로세스 하나 안에서만 유효하다.
-
-거듭 실패하는 메시지 — `max_attempts`(`GRAPH_EPISODE_MAX_ATTEMPTS`, 기본 3, 0이면 끔)
-- 실패를 메시지마다 센다(`messages.graph_attempts`). 같은 실행 안에서 바로 다시 시도하고, 횟수를 다
-  쓰면 그 메시지를 **보류**(`graph_held_at`)하고 다음 메시지로 넘어간다 — 늘 실패하는 메시지 하나가 뒤를
-  막고 비용을 쓰지 않게. 보류된 메시지는 미수집으로 세지 않으므로 다시 돌지 않는다. 운영자가 관리자 화면의
-  "다시 시도"(`release_held` → `start_resume`, 보류만 풂)나 `scripts/graph_reset.py`로 푼다.
-- **일시 장애는 세지 않는다**(`is_transient`: 연결·시간 초과·요청 한도·인증·5xx·Neo4j 접속). 그때는
-  실행을 멈추고 작업을 `failed`로 남긴다 — 장애 동안 메시지가 줄줄이 보류되면 안 된다.
-- 보류가 연달아 `GIVE_UP_STREAK`건 나오면 메시지 탓이 아니라 설정·모델 쪽 문제로 보고 실행을 멈춘다.
+- group_id = user_id. Graphiti는 넣는 순서대로 이전 사실을 무효화하므로 사용자 단위로 잠그고
+  대화방을 가리지 않고 시각 순으로 넣는다. 메시지마다 `graph_ingested_at`을 찍어 다시 돌려도 안전하다.
+- 수집 도중 대화방이 지워지면 남은 메시지는 넣지 않고, 방금 넣은 에피소드는 되돌린다.
+- 비용 상한은 API 경로(`ingest_user`)에만 건다. 단위는 `graph_units`(메시지 1건 + 1,000자마다 1)이고,
+  대화를 지워도 줄지 않는 카운터(`usage_counters.graph_episodes`)로 센다. 예산이 모자라면 최근 메시지부터
+  고른다. 상한에 닿으면 작업은 `limited`로 끝난다. 합성 적재·평가·`graph_reset.py`에는 상한이 없다.
+- 실패는 메시지마다 센다. `max_attempts`번 실패하면 그 메시지를 보류하고 다음으로 넘어간다.
+  일시 장애(`is_transient`)는 세지 않고 실행을 멈춘다. 보류가 `GIVE_UP_STREAK`건 이어져도 멈춘다.
+- 잠금과 집계는 프로세스 하나 안에서만 유효하다(워커 1개 전제).
 """
 
 from __future__ import annotations
@@ -316,7 +288,7 @@ class GraphIngestService:
         """수집 뒤 이름 대조. 실패해도 수집 결과는 그대로다 (다음 수집 뒤에 다시 한다)."""
         try:
             await self.reconcile_names(user_id)
-        except Exception as exc:  # noqa: BLE001 - 대조 실패가 끝난 수집을 실패로 만들지 않는다
+        except Exception as exc:  # 대조 실패가 끝난 수집을 실패로 만들지 않는다
             log.warning("graph name check failed user=%s: %s", user_id, exception_kind(exc))
 
     async def reconcile_names(self, user_id: str) -> dict[UUID, str]:
@@ -609,7 +581,7 @@ class GraphIngestService:
                 continue
             try:
                 done[user_id] = await self.ingest_user(user_id)
-            except Exception as exc:  # noqa: BLE001 - 한 사용자 실패가 다른 사용자를 막지 않는다
+            except Exception as exc:  # 한 사용자 실패가 다른 사용자를 막지 않는다
                 log.warning("graph retry failed user=%s: %s", user_id, exception_kind(exc))
         if done:
             log.info("graph retry: %s", done)
@@ -715,7 +687,7 @@ class GraphIngestService:
                     continue
             try:
                 done[user_id] = await self.ingest_user(user_id)
-            except Exception as exc:  # noqa: BLE001 - 한 사용자 실패가 다른 사용자를 막지 않는다
+            except Exception as exc:  # 한 사용자 실패가 다른 사용자를 막지 않는다
                 log.warning("graph resume failed user=%s: %s", user_id, exception_kind(exc))
                 continue
             await self._conversations.close_stale_graph_jobs(user_id)

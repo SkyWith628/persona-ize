@@ -1,4 +1,4 @@
-"""사용자별 보관 한도와 길이 한도 (2026-11-11 보안 검토 D8).
+"""사용자별 보관 한도와 길이 한도.
 
 - `MAX_CONTACTS_PER_USER`, `MAX_CONVERSATIONS_PER_USER`, `MAX_MESSAGES_PER_USER`를 넘는 요청은 아무것도
   저장하지 않고 422 `quota_exceeded`. API 경로에서만 건다 (스크립트는 서비스를 직접 부른다).
@@ -25,7 +25,7 @@ def _settings(**overrides: object) -> Settings:
 
 
 @pytest.fixture(params=["memory", "postgres"])
-def api(request: pytest.FixtureRequest):  # noqa: ANN201
+def api(request: pytest.FixtureRequest):
     """한도를 작게 잡은 서버: 상대 2명, 대화방 2개, 메시지 5건."""
     overrides: dict[str, object] = {
         "max_contacts_per_user": 2,
@@ -42,11 +42,11 @@ def _headers() -> dict[str, str]:
     return {"X-User-Id": f"u-{uuid.uuid4().hex[:10]}"}
 
 
-def _contact(client: TestClient, h: dict[str, str], alias: str = "박지현"):  # noqa: ANN202
+def _contact(client: TestClient, h: dict[str, str], alias: str = "박지현"):
     return client.post("/v1/contacts", json={"alias": alias, "relationship_type": "friend"}, headers=h)
 
 
-def _conversation(client: TestClient, h: dict[str, str], contact_id: str, key: str):  # noqa: ANN202
+def _conversation(client: TestClient, h: dict[str, str], contact_id: str, key: str):
     return client.post("/v1/conversations", json={"contact_id": contact_id, "source_key": key}, headers=h)
 
 
@@ -54,7 +54,7 @@ def _lines(start: int, n: int) -> str:
     return "".join(f"2026-10-05 09:{i:02d} | me | {i}번째 메시지입니다\n" for i in range(start, start + n))
 
 
-def _quota(r) -> str:  # noqa: ANN001
+def _quota(r) -> str:
     assert r.status_code == 422, r.text
     assert r.json()["code"] == "quota_exceeded"
     return r.json()["message"]
@@ -86,7 +86,7 @@ def test_message_quota_counts_only_new_messages_and_stores_nothing_when_exceeded
     c1 = _conversation(client, h, cid, "c1").json()["id"]
     c2 = _conversation(client, h, cid, "c2").json()["id"]
 
-    def raw(conv: str, text: str, **extra: object):  # noqa: ANN202
+    def raw(conv: str, text: str, **extra: object):
         return client.post(f"/v1/conversations/{conv}/imports/raw", json={"text": text, **extra}, headers=h)
 
     def total() -> int:

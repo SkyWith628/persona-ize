@@ -1,17 +1,12 @@
-"""상대 삭제·계정 삭제 (project-design §9: 삭제는 원문·에피소드·임베딩·그래프까지 추적).
+"""상대 삭제·계정 삭제 (project-design §9: 삭제는 원문·에피소드·임베딩·그래프까지 따라간다).
 
-- 상대 삭제: 그 상대의 대화방을 하나씩 지운다(각 대화방의 그래프 에피소드 → DB CASCADE). 그 뒤 상대 행을
-  지우면 페르소나 버전·첨삭 요청·결과·피드백이 FK CASCADE로 따라간다. 다른 상대의 그래프 사실은 남는다.
-- 계정 삭제: 비밀번호 확인 → 상대 전부 삭제 → 그래프 group(user_id) 통째로 삭제(남은 노드 정리) → 사용량·
-  세션·사용자 행 삭제. 되돌릴 수 없다. 비밀번호가 없는 소셜 전용 계정은 세션(+CSRF)만으로 지우고, 관리자가
-  지울 때(`delete_account_as_admin`)는 비밀번호를 묻지 않는다 — 권한 검사와 기록은 부르는 쪽이 한다.
+- 상대 삭제: 그 상대의 대화방을 하나씩 지우고(그래프 에피소드 → DB) 상대 행을 지운다. 페르소나 버전·
+  첨삭 요청·결과·피드백은 FK CASCADE로 따라간다.
+- 계정 삭제: 비밀번호 확인 → 상대 전부 삭제 → 그래프 group 삭제 → 사용량·세션·사용자 행 삭제.
+  소셜 전용 계정은 세션만으로 지우고, 관리자가 지울 때(`delete_account_as_admin`)는 비밀번호를 묻지 않는다.
 - 그래프 삭제가 실패해도 DB 삭제는 진행하고 사유를 돌려준다(원문 삭제가 우선).
-- 마지막 활성 관리자는 지우지 않는다 (본인 탈퇴와 관리자 삭제 모두): 활성 관리자 =
-  상태가 active이고 권한이 admin이거나 이름이 `ADMIN_USERNAMES`에 있는, 실제로 있는 계정
-  (`repositories.auth.is_active_admin`). 그 계정이 하나뿐이면 409 `last_admin` — 다른 관리자를 먼저
-  지정해야 한다. 자료를 지우기 **전에** 한 번 보고(거절이면 아무것도 지우지 않는다), 사용자 행을 지우는
-  순간에 저장소가 같은 트랜잭션에서 한 번 더 본다 — 두 관리자가 동시에 서로를 지워도 한 명은 남는다.
-  두 번째 검사에서 걸린 쪽은(그 사이 다른 관리자가 사라진 경우뿐이다) 자료는 지워졌고 계정만 남는다.
+- 마지막 활성 관리자는 지우지 않는다(409 `last_admin`). 자료를 지우기 전에 한 번 보고, 사용자 행을 지우는
+  순간에 저장소가 같은 트랜잭션에서 한 번 더 본다.
 """
 
 from __future__ import annotations
@@ -62,7 +57,7 @@ class DeletionService:
         import_service: ImportService,
         usage: UsageRepo,
         auth: AuthRepo,
-        graph_store=None,  # noqa: ANN001 - GraphStore | None
+        graph_store=None,  # GraphStore | None
         *,
         admin_names: Collection[str] = (),
     ) -> None:
@@ -133,7 +128,7 @@ class DeletionService:
         if self._graph is not None:
             try:
                 result.graph_nodes_removed = await self._graph.remove_group(user_id)
-            except Exception as exc:  # noqa: BLE001 - DB 삭제는 계속
+            except Exception as exc:  # DB 삭제는 계속
                 result.graph_error = exception_kind(exc)
                 log.warning("graph group removal failed user=%s: %s", user_id, result.graph_error)
         await self._usage.delete_user(user_id)

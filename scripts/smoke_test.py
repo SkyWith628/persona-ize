@@ -222,7 +222,7 @@ class Client:
             jar = SimpleCookie()
             try:
                 jar.load(raw)
-            except Exception:  # noqa: BLE001 - 못 읽는 쿠키는 무시
+            except Exception:  # 못 읽는 쿠키는 무시
                 continue
             for name, morsel in jar.items():
                 if morsel.value == "" or morsel["max-age"] == "0":
@@ -272,7 +272,7 @@ class Smoke:
             self.failures += 1
             self._line("실패", name, str(exc), started)
             return False
-        except Exception as exc:  # noqa: BLE001 - 예상 못 한 응답 모양도 실패로 보고하고 계속
+        except Exception as exc:  # 예상 못 한 응답 모양도 실패로 보고하고 계속
             self.failures += 1
             self._line("실패", name, f"{type(exc).__name__}: {exc}", started)
             return False

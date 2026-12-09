@@ -50,7 +50,7 @@ def _parsed() -> ParsedImport:
     )
 
 
-async def _setup(graph_mode: str = "off", *, with_graph: bool = False):  # noqa: ANN202
+async def _setup(graph_mode: str = "off", *, with_graph: bool = False):
     contacts, conversations = InMemoryContactRepo(), InMemoryConversationRepo()
     store = FakeGraphStore()
     ingest = GraphIngestService(store, conversations, contacts) if with_graph else None
@@ -66,14 +66,14 @@ async def _setup(graph_mode: str = "off", *, with_graph: bool = False):  # noqa:
     return conversations, svc, store, conv
 
 
-async def _who(conversations, conv) -> dict[str, tuple[str | None, str]]:  # noqa: ANN001
+async def _who(conversations, conv) -> dict[str, tuple[str | None, str]]:
     return {
         m.source_key: (m.speaker_name, m.speaker_role)
         for m in await conversations.list_messages("u", conv.id)
     }
 
 
-async def _speakers(conversations, conv) -> list[tuple[str | None, str, int]]:  # noqa: ANN001
+async def _speakers(conversations, conv) -> list[tuple[str | None, str, int]]:
     return [(sp.name, sp.speaker_role, sp.messages) for sp in await conversations.speakers("u", conv.id)]
 
 

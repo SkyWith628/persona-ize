@@ -18,7 +18,7 @@ from app.tools.synthetic_csv import ConversionError, convert, map_columns, parse
 CHARACTERS = {"박지현": "superior", "김준호": "family"}
 
 
-def _rows(*tuples: tuple[str, ...], header=("대화방", "번호", "날짜시간", "말한 사람", "내용", "상대")):  # noqa: ANN001
+def _rows(*tuples: tuple[str, ...], header=("대화방", "번호", "날짜시간", "말한 사람", "내용", "상대")):
     return [dict(zip(header, t, strict=True)) for t in tuples]
 
 

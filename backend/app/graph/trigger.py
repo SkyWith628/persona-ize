@@ -1,22 +1,14 @@
-"""말투가 바뀐 계기와 적용 범위 단서를 그래프에서 찾는다 (docs/design/graph-redesign-2026-11-16.md 3.3).
+"""말투가 바뀐 계기와 적용 범위 단서를 그래프에서 찾는다 (graph-redesign 3.3).
 
 규칙 프로필(`app.ai.register`)은 "10/21부터 합쇼체"까지만 안다. 왜 바뀌었는지(파트장 발령)와 어디까지
-적용되는지("사적으로는 편하게 하자")는 메시지 겉모습에 없고 그래프에 있다.
+적용되는지("사적으로는 편하게 하자")는 그래프에 있다.
 
-무엇을 읽는가
-- 계기: 상대 노드 이웃의 `Event` 노드 중 **그 사건을 말한 에피소드(메시지)의 시각**이 변화 시점 T의
-  앞뒤 `TRIGGER_WINDOW` 안인 것. T **이전**에서 가장 가까운 것을 고르고, 없으면 T와 그 이후에서 가장 가까운
-  것. T는 새 말투로 쓴 첫 메시지의 시각이라, 그 메시지가 말한 사건(회의록 공유)은 계기가 아니라 결과다.
-- 범위 단서: 상대에 닿은 `Relationship` 사실 중 근거 에피소드가 같은 기간에 있는 것의 사실 문장과
-  출처 메시지 id.
-
-믿을 만한가
-- 기존 이웃 조회(`GraphStore.neighborhood`)와 에피소드 조회(`episode_refs`)만 쓴다. 모델 호출이 없다.
-- **무효화 표시(invalid_at)는 보지 않는다** — 추출 부산물이 많았다 (`retriever.py` 설명). 사실 시각
-  (valid_at)도 쓰지 않는다: 모델이 정한 값이라 흔들린다. 메시지 발화 시각만 쓴다.
-- 결과는 사용자에게 보여 주는 제안의 근거일 뿐이다. 첨삭 프롬프트에 내용으로 들어가지 않는다.
-- 그래프가 죽었거나 값이 이상하면 계기도 단서도 없는 것으로 한다. 예외를 올리지 않는다.
-- ±7일은 판단이다 (설계 8절 미해결 질문).
+- 계기: 상대 노드 이웃의 `Event` 가운데, 그 사건을 말한 메시지의 시각이 변화 시점 T의 앞뒤
+  `TRIGGER_WINDOW` 안인 것. T 이전에서 가장 가까운 것을 먼저 고른다 — T의 메시지가 말한 사건은
+  계기가 아니라 결과다.
+- 범위 단서: 상대에 닿은 `Relationship` 사실 중 근거 메시지가 같은 기간에 있는 것.
+- 무효화 표시와 사실 시각(valid_at)은 쓰지 않고 메시지 발화 시각만 쓴다(`retriever.py`와 같은 이유).
+- 모델 호출이 없다. 그래프가 죽었거나 값이 이상하면 예외 없이 계기도 단서도 없는 것으로 한다.
 """
 
 from __future__ import annotations
@@ -138,6 +130,6 @@ async def find_trigger(
                 picked[hint.text] = (first, hint)  # 같은 문장은 한 번만
         scope = [hint for _, hint in sorted(picked.values(), key=lambda p: (p[0], p[1].text))]  # 시간 순
         return trigger, scope
-    except Exception as exc:  # noqa: BLE001 - 제안의 부가 근거다. 그래프 장애로 제안을 막지 않는다
+    except Exception as exc:  # 제안의 부가 근거다. 그래프 장애로 제안을 막지 않는다
         log.warning("graph trigger lookup failed, continuing without it: %s", exception_kind(exc))
         return None, []

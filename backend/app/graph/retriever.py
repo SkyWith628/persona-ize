@@ -1,43 +1,21 @@
-"""D 경로 사실 맥락 검색기 (design.md §3-2 `purpose=context`).
+"""D 경로 사실 맥락 검색기 (design.md §3-2 `purpose=context`). 모델 호출은 없다.
 
-- 질의 = 상황 + 초안. Graphiti 하이브리드 검색(BM25 + 임베딩, RRF)으로 엣지(사실 문장)를 받는다.
-- 범위: 사용자 그래프(group_id=user_id) 안에서 상대 노드를 중심으로 거리 재정렬하고, **양 끝 중 하나가 상대
-  노드이거나 상대와 연결된 Event 노드인 엣지만** 남긴다. 거리 재정렬만으로는 다른 방의 사실이 섞였다(11-08
-  첫 실측: 팀장 질의에 친구 방 홈커밍, 동기 질의에 동생 방 케이크). Person 이웃(사용자 자신, 다른 상대)은
-  기준으로 삼지 않는다 — 사용자 노드는 모든 방에 걸쳐 있어서 걸러지는 게 없기 때문이다.
-  상대 노드는 그래프에 넣을 때 쓴 이름(`Contact.name_in_graph` — 별칭을 바꿔도 처음 수집한 이름)으로
-  찾는다. 그 이름과 정확히 일치하는 노드가 없으면(아직 수집 전, 호칭으로만 병합된 경우) **사실 맥락을
-  비운다** — 필터 없이 돌려주면 다른 상대의 사실이 섞일 수 있다.
-- 요청 이전 데이터만: 출처 에피소드 중 하나라도 `as_of` 이후면 그 사실을 버린다 (평가에서 미래 유출 방지).
-  이미 무효화된(invalid_at ≤ as_of) 사실도 버린다 — 지금 어조를 정하는 데는 현재 관계가 맞다.
-- 재정렬: Graphiti의 순위는 BM25 비중이 커서 "주간보고 초안 공유"처럼 질의와 무관한 사실이
-  상위에 왔다. 남은 후보를 **질의-사실 임베딩 유사도(로컬 e5) + 최근성**으로 다시 매기고, 1위보다 많이
-  떨어지는 사실은 버린다. LLM 호출은 없다.
-- 결과 `text`는 사실 문장 그대로. 프롬프트의 [사실 맥락] 블록에 들어가며 "어조 조정에만 사용"한다.
-- 관계 상태 슬롯(v3, 11-16): 위 검색은 **초안과 비슷한 사실**을 고른다. 그런데 어조를 정하는 것은 초안과
-  비슷한 사실이 아니라 지금의 관계다 — "어제 예민했어요, 미안합니다"(E004)에 점심 제안이 뽑히고, 정작 필요한
-  "'파트장님'이라 부르며 존댓말을 쓴다"는 빠졌다. 그래서 질의와 무관하게 **상대 노드에 닿은 Relationship
-  사실 가운데 가장 최근 `STATE_RECENT`건**을 먼저 넣고, 그 뒤에 질의 검색 결과를 둔다. LLM 호출은 없다.
-  - **무효화 여부는 보지 않는다.** 로컬 그래프 둘(demo·eval, 합성 36건)에서 무효화된 사실 26건 중 11건이
-    유효 시각 1시간 안에 무효화됐다 — 같은 대화 안에서 다음 메시지가 앞 사실을 덮어쓴 추출 부산물이다.
-    "'파트장님'으로 존댓말로 대한다", "공식 자리에서는 존댓말을 쓰기로 했다"처럼 지금도 참인 사실이 무효로
-    찍혀 있어, 무효화를 '관계가 바뀌었다'는 신호로 쓰면 틀린 안내가 된다(처음엔 그렇게 만들었다가 실측 뒤
-    뺐다). 최근 순으로 넣으면 실제로 바뀐 경우에도 새 사실이 함께 들어가고, 프롬프트에 날짜가 찍힌다.
-  - 질의 검색 쪽의 무효화 필터(위)는 그대로다 — 바꾸려면 평가로 따로 확인한다.
-  - `as_of` 이후 출처는 여기서도 버린다. `state_slots=False`면 v2와 같다.
-- 질의 검색의 무효화 처리 방식(`invalidation_mode`, 11-16 재설계 4.4): 위 필터를 통째로 없애면 바뀐 회의
-  날짜처럼 실제로 대체된 사실이 돌아와 거짓 경고를 낼 수 있고, 그대로 두면 추출 부산물 때문에 지금도 참인
-  사실이 빠진다. 어느 쪽이 나은지는 평가로 정해야 해서 세 방식을 고를 수 있게만 했다. **기본은 `trust`로
-  지금까지와 똑같다.** 관계 상태 슬롯은 이 값과 무관하다(원래 무효화를 보지 않는다).
-  - `trust`: 무효화된(invalid_at ≤ as_of) 사실을 버린다.
+- 질의 = 상황 + 초안. Graphiti 하이브리드 검색으로 엣지(사실 문장)를 받는다.
+- 범위: 양 끝 중 하나가 상대 노드이거나 상대와 연결된 Event 노드인 엣지만 남긴다. 상대 노드는 그래프에
+  넣을 때 쓴 이름(`Contact.name_in_graph`)으로 찾고, 못 찾으면 사실 맥락을 비운다(다른 상대의 사실이
+  섞이지 않게).
+- 출처 에피소드가 `as_of` 이후인 사실은 버린다(평가에서 미래 유출 방지).
+- 재정렬: Graphiti 순위는 BM25 비중이 커서 무관한 사실이 올라온다. 남은 후보를 질의-사실 임베딩
+  유사도(e5) + 최근성으로 다시 매기고 1위보다 많이 떨어지는 사실은 버린다.
+- 관계 상태 슬롯: 어조는 초안과 비슷한 사실보다 지금의 관계가 정한다. 그래서 질의와 무관하게 상대 노드의
+  Relationship 사실 가운데 최근 `STATE_RECENT`건을 먼저 넣는다. 여기서는 무효화 여부를 보지 않는다
+  (같은 대화 안에서 찍힌 무효화의 상당수가 추출 부산물이었다). `state_slots=False`면 끈다.
+- 질의 검색의 무효화 처리(`invalidation_mode`):
+  - `trust`(기본): 무효화된(invalid_at ≤ as_of) 사실을 버린다.
   - `ignore`: invalid_at을 보지 않는다.
-  - `artifacts`: 추출 부산물로 보이는 무효화만 무시한다(그 사실을 남긴다). 부산물로 보는 경우는 둘이다.
-    (1) invalid_at이 유효 시각에서 `ARTIFACT_WINDOW`(1시간) 안이다. (2) 무효화한 메시지가 이 사실의 출처와
-    같은 대화이고 같은 날(KST)이다. 엣지에는 '누가 무효화했는지'가 없어서, (2)는 상대 주변 사실들의 출처
-    에피소드 가운데 **발화 시각이 invalid_at과 정확히 같은 것**을 무효화한 메시지로 본다(Graphiti는 새
-    사실의 유효 시각을 옛 사실의 invalid_at으로 쓴다). 그런 에피소드를 못 찾으면 부산물인지 알 수 없으므로
-    무효화를 믿는다 — 며칠 뒤에 대체된 사실은 어느 경우에도 계속 걸러진다.
-  - `trust`가 아니면 버전 문자열에 `+inv-artifacts`/`+inv-ignore`가 붙어 실행 기록에서 구분된다.
+  - `artifacts`: 추출 부산물로 보이는 무효화만 무시한다. invalid_at이 유효 시각에서 `ARTIFACT_WINDOW`
+    안이거나, 무효화한 메시지가 같은 대화·같은 날(KST)인 경우다. 판단할 수 없으면 무효화를 믿는다.
+  `trust`가 아니면 버전 문자열에 `+inv-…`가 붙는다.
 """
 
 from __future__ import annotations
@@ -75,7 +53,7 @@ EVENT_TYPE_WEIGHT = {
 DEFAULT_IMPORTANCE = 5  # 모델이 importance를 안 채운 사건
 STATE_EDGE_NAME = "Relationship"  # schema.EDGE_TYPES — 사람↔사람 관계·말투·호칭 사실
 STATE_RECENT = 3  # 가장 최근 관계 사실 몇 건을 질의와 무관하게 넣는가
-# 질의 검색에서 invalid_at을 어떻게 다룰지 (모듈 설명 참고). 기본 trust = 지금까지의 동작
+# 질의 검색에서 invalid_at을 어떻게 다룰지 (모듈 설명 참고). 기본은 trust
 InvalidationMode = Literal["trust", "artifacts", "ignore"]
 ARTIFACT_WINDOW = timedelta(hours=1)  # 유효해진 뒤 이 시간 안의 무효화는 추출 부산물로 본다
 KST = timezone(timedelta(hours=9))  # '같은 날'은 사용자의 달력(한국 시간) 기준이다
@@ -162,7 +140,7 @@ class GraphContextRetriever:
             if allowed is not None and not ({h.source_node_uuid, h.target_node_uuid} & allowed):
                 continue
             eps = [refs[u] for u in h.episode_uuids if u in refs]
-            # 같은 메시지에서 나온 사실이 둘이면 하나만 (2차 실측: c1:m01 "주간보고" 사실이 두 번 들어감)
+            # 같은 메시지에서 나온 사실이 둘이면 하나만
             source_key = frozenset(e.name for e in eps)
             if source_key and source_key in seen_sources:
                 continue
@@ -217,7 +195,7 @@ class GraphContextRetriever:
             hood = await self._store.neighborhood(user_id, center)
             missing = {u for e in hood.edges for u in e.episode_uuids} - refs.keys()
             refs.update(await self._store.episode_refs(missing))
-        except Exception as exc:  # noqa: BLE001 - 부분 장애는 축소 동작
+        except Exception as exc:  # 부분 장애는 축소 동작
             log.warning("episode lookup for invalidation check failed: %s", exception_kind(exc))
         out: dict[datetime, set[str]] = {}
         for ref in refs.values():
@@ -241,7 +219,7 @@ class GraphContextRetriever:
                 if e.name == STATE_EDGE_NAME and center in (e.source_node_uuid, e.target_node_uuid)
             ]
             refs = await self._store.episode_refs({u for e in edges for u in e.episode_uuids})
-        except Exception as exc:  # noqa: BLE001 - 부분 장애는 축소 동작
+        except Exception as exc:  # 부분 장애는 축소 동작
             log.warning("relationship state lookup failed, continuing without it: %s", exception_kind(exc))
             return []
 
@@ -300,7 +278,7 @@ class GraphContextRetriever:
             c.base = base
             c.score = base * _event_weight(event)
         # 임계는 가중 전 점수(질의 관련성)로 자른다. 가중 점수로 자르면 중요도 낮은 사건이 관련성과 무관하게
-        # 잘려 나간다 (11-09 repeat3: 최유진 '밥 약속' 사실이 빠져 recall 1.0→0.5). 최소 2건은 남긴다.
+        # 잘려 나간다. 최소 2건은 남긴다.
         candidates.sort(key=lambda c: -c.base)
         best_base = candidates[0].base
         kept = [c for i, c in enumerate(candidates) if i < MIN_KEEP or best_base - c.base <= RELATIVE_CUTOFF]

@@ -49,11 +49,11 @@ PROD = {
 }
 
 
-def _settings(**overrides) -> Settings:  # noqa: ANN003
+def _settings(**overrides) -> Settings:
     return Settings(_env_file=None, llm_provider="fake", embedding_provider="fake", **overrides)  # type: ignore[call-arg]
 
 
-def _client(**overrides) -> TestClient:  # noqa: ANN003
+def _client(**overrides) -> TestClient:
     return TestClient(create_app(_settings(**overrides)))
 
 
@@ -70,7 +70,7 @@ def test_guard_does_nothing_in_development() -> None:
 
 
 def test_guard_refuses_each_unsafe_setting_and_lists_all_at_once() -> None:
-    def errors(**overrides) -> str:  # noqa: ANN003
+    def errors(**overrides) -> str:
         return "\n".join(inspect_production_settings(_settings(**{**PROD, **overrides})).errors)
 
     assert errors() == ""
@@ -384,7 +384,7 @@ def test_route_can_override_default_headers() -> None:
     assert r.headers["x-content-type-options"] == "nosniff"  # 정하지 않은 것은 기본값
 
 
-def test_favicon_is_svg_when_present_and_204_otherwise(tmp_path, monkeypatch: pytest.MonkeyPatch) -> None:  # noqa: ANN001
+def test_favicon_is_svg_when_present_and_204_otherwise(tmp_path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr("app.main.WEB_DIR", tmp_path)
     (tmp_path / "index.html").write_text("<!doctype html><title>t</title>", encoding="utf-8")
     client = _client()
@@ -397,7 +397,7 @@ def test_favicon_is_svg_when_present_and_204_otherwise(tmp_path, monkeypatch: py
 
 
 def test_static_serves_screen_files_but_not_dotfiles_or_unit_tests(
-    tmp_path,  # noqa: ANN001
+    tmp_path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr("app.main.WEB_DIR", tmp_path)
@@ -434,7 +434,7 @@ def test_settings_dependency_returns_this_apps_settings() -> None:
 # ---------- 오류 모양 ----------
 
 
-def _assert_error(r, status: int, code: str) -> dict:  # noqa: ANN001
+def _assert_error(r, status: int, code: str) -> dict:
     assert r.status_code == status, r.text
     body = r.json()
     assert body["code"] == code, body
@@ -472,7 +472,7 @@ def test_error_shape_401_403_404_405_409() -> None:
     }
 
 
-def test_missing_page_is_404_with_both_shapes(tmp_path, monkeypatch: pytest.MonkeyPatch) -> None:  # noqa: ANN001
+def test_missing_page_is_404_with_both_shapes(tmp_path, monkeypatch: pytest.MonkeyPatch) -> None:
     """화면 파일이 아직 없을 때(/admin·/privacy·/terms): 라우트가 올린 detail(dict)을 최상위로도 올린다."""
     monkeypatch.setattr("app.main.WEB_DIR", tmp_path)
     (tmp_path / "terms.html").write_text("<!doctype html><title>약관</title>", encoding="utf-8")
@@ -753,7 +753,7 @@ async def test_housekeeping_wrapper_prefers_run_housekeeping(monkeypatch: pytest
 
     calls: list[object] = []
 
-    async def fake_run(state) -> dict[str, int]:  # noqa: ANN001
+    async def fake_run(state) -> dict[str, int]:
         calls.append(state)
         return {"sessions": 2, "rewrites": 7}
 
@@ -778,7 +778,7 @@ async def test_housekeeping_loop_survives_failures(
         if len(sleeps) > 3:
             raise asyncio.CancelledError  # lifespan이 서버를 내릴 때처럼
 
-    async def flaky(_state) -> dict[str, int]:  # noqa: ANN001
+    async def flaky(_state) -> dict[str, int]:
         runs.append(len(runs))
         if len(runs) == 1:
             raise RuntimeError("db down")
@@ -794,7 +794,7 @@ async def test_housekeeping_loop_survives_failures(
 
 
 def test_housekeeping_task_runs_only_when_interval_is_set() -> None:
-    def task_names(**overrides) -> set[str]:  # noqa: ANN003
+    def task_names(**overrides) -> set[str]:
         app = create_app(_settings(**overrides))
         with TestClient(app) as client:
             assert client.get("/healthz").status_code == 200
@@ -835,12 +835,12 @@ async def test_periodic_loop_also_resumes_pending_graph_ingest(monkeypatch: pyte
         if len(sleeps) > 2:
             raise asyncio.CancelledError
 
-    async def broken_housekeeping(_state) -> dict[str, int]:  # noqa: ANN001
+    async def broken_housekeeping(_state) -> dict[str, int]:
         raise RuntimeError("db down")
 
     resumes: list[int] = []
 
-    async def flaky_resume(_state) -> dict[str, int]:  # noqa: ANN001
+    async def flaky_resume(_state) -> dict[str, int]:
         resumes.append(len(resumes))
         if len(resumes) == 1:
             raise RuntimeError("neo4j down")

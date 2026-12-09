@@ -176,7 +176,7 @@ def test_admin_username_must_match_exactly() -> None:
 # ---------- 접근 검사 (인메모리) ----------
 
 
-def _code(response) -> str | None:  # noqa: ANN001
+def _code(response) -> str | None:
     body = response.json()
     return body.get("code") or (body.get("detail") or {}).get("code")
 
@@ -238,7 +238,7 @@ class _LogDownRepo:
     async def log_access(self, *args: Any) -> None:
         raise RuntimeError("log down")
 
-    def __getattr__(self, name: str):  # noqa: ANN204
+    def __getattr__(self, name: str):
         async def _read(*args: Any, **kwargs: Any) -> None:
             self.reads.append(name)
 
@@ -290,7 +290,7 @@ def test_admin_screen_follows_the_screen_rules() -> None:
 # ---------- PostgreSQL 통합 ----------
 
 
-def _run(coro):  # noqa: ANN001, ANN202
+def _run(coro):
     return asyncio.run(coro)
 
 
@@ -300,7 +300,7 @@ def _dsn(pg_url: str) -> str:
     return dsn(pg_url)
 
 
-async def _connect(pg_url: str):  # noqa: ANN202
+async def _connect(pg_url: str):
     import asyncpg
 
     return await asyncpg.connect(_dsn(pg_url))
@@ -336,7 +336,7 @@ def _payload(status: str, checks: list[str], latency_ms: int, token_usage: dict[
     ).model_dump(mode="json")
 
 
-async def _add_contact(conn, user_id: str, relationship_type: str, at: datetime) -> UUID:  # noqa: ANN001
+async def _add_contact(conn, user_id: str, relationship_type: str, at: datetime) -> UUID:
     contact_id = uuid4()
     await conn.execute(
         "INSERT INTO contacts (id, user_id, alias, relationship_type, created_at)"
@@ -351,7 +351,7 @@ async def _add_contact(conn, user_id: str, relationship_type: str, at: datetime)
 
 
 async def _add_rewrite(
-    conn,  # noqa: ANN001
+    conn,
     *,
     user_id: str,
     contact_id: UUID,
@@ -402,7 +402,7 @@ async def _add_rewrite(
 
 
 async def _add_feedback(
-    conn,  # noqa: ANN001
+    conn,
     *,
     request_id: UUID,
     user_id: str,
@@ -428,7 +428,7 @@ async def _add_feedback(
     )
 
 
-async def _add_usage(conn, user_id: str, day: date, rewrites: int, tokens_in: int, tokens_out: int) -> None:  # noqa: ANN001
+async def _add_usage(conn, user_id: str, day: date, rewrites: int, tokens_in: int, tokens_out: int) -> None:
     await conn.execute(
         """
         INSERT INTO usage_counters (user_id, day, rewrites, input_tokens, output_tokens, updated_at)
@@ -442,7 +442,7 @@ async def _add_usage(conn, user_id: str, day: date, rewrites: int, tokens_in: in
     )
 
 
-async def _add_conversation(conn, user_id: str, contact_id: UUID, at: datetime) -> UUID:  # noqa: ANN001
+async def _add_conversation(conn, user_id: str, contact_id: UUID, at: datetime) -> UUID:
     conversation_id = uuid4()
     await conn.execute(
         """
@@ -460,7 +460,7 @@ async def _add_conversation(conn, user_id: str, contact_id: UUID, at: datetime) 
 
 
 async def _add_message(
-    conn,  # noqa: ANN001
+    conn,
     user_id: str,
     conversation_id: UUID,
     at: datetime,
@@ -484,7 +484,7 @@ async def _add_message(
 
 
 async def _add_job(
-    conn,  # noqa: ANN001
+    conn,
     user_id: str,
     conversation_id: UUID,
     at: datetime,
@@ -547,7 +547,7 @@ class AdminEnv:
             "username": username,
         }
 
-    def admin_get(self, path: str):  # noqa: ANN201
+    def admin_get(self, path: str):
         self.use(self.boss_token)
         return self.client.get(path)
 
@@ -568,7 +568,7 @@ class AdminEnv:
 
 
 @pytest.fixture(scope="module")
-def env(pg_url: str):  # noqa: ANN201
+def env(pg_url: str):
     pytest.importorskip("sqlalchemy")
     pytest.importorskip("asyncpg")
     with TestClient(create_app(_settings(database_url=pg_url))) as client:
@@ -1041,7 +1041,7 @@ def test_isolated_window_gives_exact_numbers(pg_url: str) -> None:
     )
     admin = AdminIdentity(user_id=str(uuid4()), username="boss")
 
-    async def _seed(conn) -> None:  # noqa: ANN001
+    async def _seed(conn) -> None:
         await conn.execute(
             "INSERT INTO users (id, username, password_hash, created_at, consent_version)"
             " VALUES ($1, $2, 'x', $3, '2001-03-01')",
@@ -1127,7 +1127,7 @@ def test_isolated_window_gives_exact_numbers(pg_url: str) -> None:
         for graph_status in ("pending", "running", "failed", "limited", "completed", "skipped"):
             await _add_job(conn, registered, conv, at(3), graph_status)
 
-    async def _cleanup(conn) -> None:  # noqa: ANN001
+    async def _cleanup(conn) -> None:
         """넣은 행을 지운다. 2001년 사용량 행이 남으면 정리 작업 테스트(오래된 카운터 삭제 수)가 틀어진다."""
         owners = [registered, stub, heavy]
         # 상대를 지우면 요청·결과·피드백·대화방·메시지·작업이 FK CASCADE로 함께 지워진다
@@ -1136,7 +1136,7 @@ def test_isolated_window_gives_exact_numbers(pg_url: str) -> None:
         await conn.execute("DELETE FROM users WHERE id = $1", UUID(registered))
         await conn.execute("DELETE FROM admin_access_log WHERE admin_user_id = $1", admin.user_id)
 
-    async def _go():  # noqa: ANN202
+    async def _go():
         engine = create_engine(pg_url)
         repo = AdminRepo(create_session_factory(engine))
         service = AdminService(settings, repo, graph_store=None)
@@ -1360,7 +1360,7 @@ def test_overview_counts_judge_regenerations(pg_url: str) -> None:
         ({"attempt_log": "broken", "validator_version": None}, small),
     ]
 
-    async def _go():  # noqa: ANN202
+    async def _go():
         engine = create_engine(pg_url)
         service = AdminService(settings, AdminRepo(create_session_factory(engine)), graph_store=None)
         conn = await _connect(pg_url)
@@ -1475,12 +1475,12 @@ class _CountingIngest:
     def __init__(self) -> None:
         self.calls: list[str] = []
 
-    async def release_held(self, user_id: str | None = None, conversation_id: UUID | None = None):  # noqa: ANN201
+    async def release_held(self, user_id: str | None = None, conversation_id: UUID | None = None):
         scope = [str(v) for v in (user_id, conversation_id) if v is not None]
         self.calls.append(":".join(["release", *scope]))
         return {"u1": 2, "u2": 1}
 
-    def start_resume(self, user_ids) -> bool:  # noqa: ANN001
+    def start_resume(self, user_ids) -> bool:
         self.calls.append("start:" + ",".join(sorted(user_ids)))
         return True
 
@@ -1562,7 +1562,7 @@ class HeldEnv:
         assert r.status_code == 200, r.text
         return r.json()
 
-    def retry(self, body: dict[str, Any] | None = None):  # noqa: ANN201
+    def retry(self, body: dict[str, Any] | None = None):
         headers = self.as_boss()
         if body is None:
             return self.client.post(RETRY_PATH, headers=headers)
@@ -1585,7 +1585,7 @@ HELD_AT = datetime(2026, 11, 20, 3, 0, tzinfo=UTC)
 
 
 @pytest.fixture
-def held_env():  # noqa: ANN201
+def held_env():
     """사용자 ua(방 c1 2건·c2 1건)와 ub(방 c1 2건)의 메시지가 전부 보류된 상태."""
     from app.graph.ingest import GraphIngestService
     from app.services.import_service import ImportMessage, ImportPayload
@@ -1770,7 +1770,7 @@ def test_retry_held_releases_and_reingests_in_the_background(env: AdminEnv) -> N
     calls: dict[str, int] = {}
     orig = store.add_episode
 
-    async def add_episode(**kw):  # noqa: ANN003, ANN202
+    async def add_episode(**kw):
         # 붙여넣기 가져오기는 메시지 키를 서버가 만든다 — 처음 본 에피소드 하나를 (고칠 때까지) 실패시킨다
         name = kw["name"]
         calls[name] = calls.get(name, 0) + 1

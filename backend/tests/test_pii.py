@@ -1,4 +1,4 @@
-"""개인정보 가림의 정탐·오탐 목록과 **시간 상한** (2026-11-11 보안·정확성 검토).
+"""개인정보 가림의 정탐·오탐 목록과 **시간 상한**.
 
 - 시간: 계좌 낱말 패턴의 `\\s*[:：]?\\s*`가 맞닿아 제곱 시간이었다 — "은행" 뒤 공백 3만 자(30KB 요청 한 건)에
   23초 동안 서버 전체가 멈췄다. 이제 모든 패턴의 반복 수가 정해져 있다. 패턴을 고치면 여기 테스트를 돌린다.
@@ -18,11 +18,11 @@ from app.importers.pii import mask_pii
 BIG = 400_000  # 이 길이에서 제곱 시간이면 분 단위가 걸린다
 
 
-def _seconds(fn, *args, **kwargs) -> float:  # noqa: ANN001, ANN002, ANN003
+def _seconds(fn, *args, **kwargs) -> float:
     started = time.perf_counter()
     try:
         fn(*args, **kwargs)
-    except Exception:  # noqa: BLE001, S110 - 시간만 잰다 (형식 오류 422는 정상)
+    except Exception:  # 시간만 잰다 (형식 오류 422는 정상)
         pass
     return time.perf_counter() - started
 

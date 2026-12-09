@@ -67,7 +67,7 @@ def test_empty_output() -> None:
 
 
 def test_english_draft_keeps_dates_and_separated_numbers() -> None:
-    """영어 대화 (2026-11-23): 달·요일·자릿수 쉼표가 든 수가 바뀌면 실패하고, 표기만 바뀌면 통과한다."""
+    """영어 대화: 달·요일·자릿수 쉼표가 든 수가 바뀌면 실패하고, 표기만 바뀌면 통과한다."""
     draft = "will send the signed agreement by Friday Oct 17. 2.8% from Nov 15 and 4,500 pcs per month"
     items = extract_preserved_items(draft)
 
@@ -92,7 +92,7 @@ def _violations(draft: str, text: str) -> set[str]:
 
 
 def test_review_2026_11_23_holes_are_closed() -> None:
-    """검증 단계 리뷰(2026-11-23)에서 재현한 것들."""
+    """검증 단계 리뷰에서 재현한 것들."""
     # 사실이 바뀌었는데 통과하던 것
     assert "preserve_missing" in _violations("회의는 14:30에 시작합니다", "회의는 15:30에 시작합니다.")
     assert "negation_changed" in _violations("금요일은 어렵습니다", "안녕하세요, 금요일 가능합니다.")

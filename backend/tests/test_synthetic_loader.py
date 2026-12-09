@@ -1,4 +1,4 @@
-"""합성 대화 적재(`load_synthetic`)는 묶음 생성이 끝날 때까지 기다린다 (2026-11-16).
+"""합성 대화 적재(`load_synthetic`)는 묶음 생성이 끝날 때까지 기다린다.
 
 `build_state`는 API용 대기 시간(`IMPORT_INDEX_WAIT_SECONDS`)을 넣는다. 임베딩이 그보다 오래 걸리면
 (모델을 처음 올리는 실행) 가져오기가 `processing`으로 돌아와 스크립트가 실패로 보고하고, 닫히면서 묶음

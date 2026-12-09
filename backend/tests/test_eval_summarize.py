@@ -343,7 +343,7 @@ def test_reproduces_the_hand_written_2026_11_24_report() -> None:
 
 
 def test_judge_columns_are_counted_only_when_the_file_has_them() -> None:
-    """판정 모델 열(2026-12-01)이 있으면 조건별로 세고, 예전 파일이면 표에 줄을 만들지 않는다."""
+    """판정 모델 열이 있으면 조건별로 세고, 예전 파일이면 표에 줄을 만들지 않는다."""
     judged = [
         _row(judge_regenerated=True, judge_warned=False, judge_kept_first=False),
         _row(repeat=2, judge_regenerated=True, judge_warned=True, judge_kept_first=True),

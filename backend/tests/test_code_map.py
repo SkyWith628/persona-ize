@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "scripts" / "code_map.py"
 
 
-def _load():  # noqa: ANN202
+def _load():
     if not SCRIPT.is_file():
         pytest.skip("scripts/code_map.py가 없는 설치입니다 (backend만 복사한 이미지).")
     spec = importlib.util.spec_from_file_location("pz_code_map", SCRIPT)

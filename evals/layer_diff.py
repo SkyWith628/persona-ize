@@ -99,7 +99,7 @@ async def layers(
     워크플로의 단계 함수를 직접 부른다 — `workflow.py`의 단계 구성이 바뀌면 여기도 고친다.
     """
     state: dict[str, Any] = {"inp": inp, "contact": contact, "persona": persona, "started": 0.0}
-    for step in (workflow._analyze, workflow._retrieve, workflow._compose):  # noqa: SLF001
+    for step in (workflow._analyze, workflow._retrieve, workflow._compose):
         state |= await step(state)
     return {
         "style": [ex.text for ex in state["retrieved"] if ex.purpose == "style"],
@@ -147,7 +147,7 @@ async def run_with_state(state: AppState, args: argparse.Namespace) -> Path:
         cases = [c for c in cases if c["case_id"] in wanted]
         if not cases:
             raise SystemExit(f"--case에 맞는 사례가 없습니다: {sorted(wanted)}")
-    if len(characters) < 2:  # noqa: PLR2004
+    if len(characters) < 2:
         raise SystemExit("상대가 둘 이상 있어야 견줄 수 있습니다 (characters.csv)")
     contacts = await run_eval.prepare_contacts(state, args, characters)
     personas = {relation: run_eval.build_persona(ch) for relation, ch in characters.items()}

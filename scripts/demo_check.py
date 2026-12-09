@@ -445,7 +445,7 @@ class DemoCheck:
             self.report.failed.append(f"{label} — {exc}")
             self._line("실패", name, str(exc), started)
             return False
-        except Exception as exc:  # noqa: BLE001 - 예상 못 한 응답 모양도 실패로 보고하고 다음 단계로
+        except Exception as exc:  # 예상 못 한 응답 모양도 실패로 보고하고 다음 단계로
             # 예외 문장에는 응답 내용이 섞일 수 있다 — 종류만 남긴다 (빠진 항목 이름은 우리가 쓴 키라 괜찮다)
             hint = f" {exc.args[0]!r}" if isinstance(exc, KeyError) and exc.args else ""
             self.report.failed.append(f"{label} — {type(exc).__name__}{hint}")

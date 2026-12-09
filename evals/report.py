@@ -19,7 +19,7 @@
 
 집계는 `evals/summarize.py`의 것을 그대로 쓴다(목표 대비·조건별·`fm*`·사람 점수·사례별 표). 여기서 더하는
 것은 ① 버전 섞임 점검 ② 단계별 차이(A→B, B→C, C→D) ③ D 채택 조건 네 가지의 근거 표 ④ 실패·재생성 실행
-목록 ⑤ 관계 × 상황 칸별 표(`evals/coverage.py`의 칸 정의) ⑥ 지연 분석(11/25 지연 분석이 손으로 낸 것)이다.
+목록 ⑤ 관계 × 상황 칸별 표(`evals/coverage.py`의 칸 정의) ⑥ 지연 분석이다.
 
 D 채택 조건(`docs/design/design.md` ⑤ 평가)에 배치한 열 — 열의 뜻은 `run_eval.py`가 채우는 방식 그대로다
 - 흩어진 사건 연결: `recall`(정답 `relevant_msg_ids` 중 검색기가 돌려준 예시의 출처가 덮은 비율 — 문체 예시와
@@ -57,7 +57,7 @@ sys.path.insert(0, str(ROOT / "evals"))
 import summarize as sm  # noqa: E402
 
 
-def _load_coverage():  # noqa: ANN202
+def _load_coverage():
     """`evals/coverage.py` — 이름이 PyPI의 coverage 패키지와 겹쳐 파일 경로로 읽는다."""
     name = "pz_coverage"
     if name in sys.modules:

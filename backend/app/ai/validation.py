@@ -13,7 +13,7 @@ from app.domain.rewrite import ModelOutput, PreservedItem, RetrievedExample, Val
 from app.domain.titles import ORG_TITLES, title_of
 
 # 친족 호칭(부르는 말). 이름 없는 호칭은 말투 요소지만, 친족 호칭은 방향이 틀리기 쉬워 설정과 대조한다
-# (11-09 repeat3: 동생에게 '형'을 붙임 — 그래프 사실 "형 또 그랬냐"를 호칭 힌트로 오해).
+# (동생에게 '형'을 붙인 적이 있다 — 그래프 사실 "형 또 그랬냐"를 호칭 힌트로 읽었다).
 _KINSHIP_VOCATIVE = re.compile(r"(?<![가-힣])(형님|누님|형|누나|오빠|언니|엄마|아빠)(?=[,\s!?~]|$)")
 
 
@@ -165,8 +165,8 @@ def address_leaks(
 def casual_vocative_with_polite(output_text: str, contact_alias: str) -> str | None:
     """반말 호칭(상대 이름+'아/야')과 존댓말 어미가 한 메시지에 섞였으면 그 호칭을, 아니면 None.
 
-    "서연아, 오후 4시까지 드릴게요"처럼 부르는 말은 반말인데 문장 끝은 존댓말인 꼴이다. 블라인드 평가
-    (12-07)에서 가장 낮은 점수를 받았다. 이름 목록 없이 '-아/-야'만으로는 '괜찮아,' 같은 말과 구별할 수
+    "서연아, 오후 4시까지 드릴게요"처럼 부르는 말은 반말인데 문장 끝은 존댓말인 꼴이다. 블라인드 평가에서
+    가장 낮은 점수를 받은 유형이다. 이름 목록 없이 '-아/-야'만으로는 '괜찮아,' 같은 말과 구별할 수
     없어서 별칭이 있을 때만 본다(`address_leaks`와 같은 이유). 순수 함수다.
     """
     names = _alias_names(contact_alias)

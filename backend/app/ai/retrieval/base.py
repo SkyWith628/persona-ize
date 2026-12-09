@@ -2,7 +2,7 @@
 
 - A/B: NullRetriever (검색 없음)
 - C: VectorStyleRetriever (`vector.py`) — 같은 상대에게 쓴 본인 발화 묶음 kNN, purpose=style
-- D: C + GraphContextRetriever (3주차, Graphiti) — 사건·관계 맥락, purpose=context
+- D: C + GraphContextRetriever (Graphiti) — 사건·관계 맥락, purpose=context
 """
 
 from __future__ import annotations

@@ -1,4 +1,4 @@
-"""회원관리·소셜 로그인: users 확장, user_identities (2026-11-16)
+"""회원관리·소셜 로그인: users 확장, user_identities
 
 - users.email / email_verified / display_name / role / status / last_login_at
   - 기존 행은 role='user', status='active', email_verified=false로 채워진다 (server_default).

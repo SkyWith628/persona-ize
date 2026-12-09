@@ -40,20 +40,20 @@ WITH_KEY = {"anthropic_api_key": "not-a-real-key"}
 INVITE = {"register_invite_code": "come-in-2026"}
 
 
-def _settings(**overrides) -> Settings:  # noqa: ANN003
+def _settings(**overrides) -> Settings:
     base = {"llm_provider": "fake", "embedding_provider": "fake", "anthropic_api_key": ""}
     return Settings(_env_file=None, **{**base, **overrides})  # type: ignore[arg-type]
 
 
-def _prod(**overrides) -> Settings:  # noqa: ANN003
+def _prod(**overrides) -> Settings:
     return _settings(**{**PROD, **overrides})
 
 
-def _errors(**overrides) -> list[str]:  # noqa: ANN003
+def _errors(**overrides) -> list[str]:
     return list(inspect_production_settings(_prod(**overrides)).errors)
 
 
-def _warnings(**overrides) -> list[str]:  # noqa: ANN003
+def _warnings(**overrides) -> list[str]:
     return list(inspect_production_settings(_prod(**overrides)).warnings)
 
 
@@ -503,7 +503,7 @@ VICTIM = ("victim01", "correct-horse-battery")
 ATTACKER_IP, VICTIM_IP, NAT_IP = "203.0.113.9", "198.51.100.7", "192.0.2.10"
 
 
-def _auth(**overrides) -> AuthService:  # noqa: ANN003
+def _auth(**overrides) -> AuthService:
     return AuthService(_settings(**overrides), InMemoryAuthRepo())
 
 
@@ -703,7 +703,7 @@ def test_c4_admin_name_looks_like_any_other_name_whatever_is_sent() -> None:
     assert client.post("/v1/auth/register", json=taken).status_code == 201
     client.cookies.clear()
 
-    def register(name: str, password: str):  # noqa: ANN202
+    def register(name: str, password: str):
         return client.post("/v1/auth/register", json={"username": name, "password": password})
 
     # 짧은 비밀번호면 어떤 이름이든 같은 422 — 관리자 이름, 대소문자만 다른 것, 이미 있는 이름, 없는 이름
@@ -767,7 +767,7 @@ def test_c5_deep_health_check_is_cached_for_a_few_seconds(monkeypatch: pytest.Mo
     probes: list[str] = []
     database_up = True
 
-    async def probe(_state) -> None:  # noqa: ANN001
+    async def probe(_state) -> None:
         probes.append("postgres")
         if not database_up:
             raise ConnectionRefusedError("database is down")
@@ -816,7 +816,7 @@ async def test_c5_concurrent_deep_checks_share_one_probe(monkeypatch: pytest.Mon
     peak = 0
     probes = 0
 
-    async def slow_probe(_state) -> None:  # noqa: ANN001
+    async def slow_probe(_state) -> None:
         nonlocal running, peak, probes
         probes += 1
         running += 1
@@ -866,7 +866,7 @@ def test_c6_daily_limits_say_when_to_retry() -> None:
     assert seconds_until_usage_day_ends(9, late + timedelta(seconds=29, microseconds=500_000)) == 1
     assert seconds_until_usage_day_ends(0, late) == 9 * 3600 + 30  # 사용량 날짜를 UTC로 세는 설정
 
-    def rewrite_twice(**limits) -> tuple:  # noqa: ANN003
+    def rewrite_twice(**limits) -> tuple:
         client = TestClient(create_app(_settings(**limits)))
         h = _stub()
         made = client.post("/v1/contacts", json={"alias": "박지현", "relationship_type": "friend"}, headers=h)

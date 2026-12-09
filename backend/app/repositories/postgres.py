@@ -221,7 +221,7 @@ class PostgresContactRepo:
         return _contact(row)
 
     @staticmethod
-    async def _owned_contact(s, user_id: str, contact_id: UUID) -> ContactRow:  # noqa: ANN001
+    async def _owned_contact(s, user_id: str, contact_id: UUID) -> ContactRow:
         row = await s.scalar(
             select(ContactRow).where(ContactRow.id == contact_id, ContactRow.user_id == user_id)
         )
@@ -368,7 +368,7 @@ class PostgresRewriteRepo:
         return int(result.rowcount or 0)
 
     @staticmethod
-    async def _owned_request(s, user_id: str, request_id: UUID) -> RewriteRequestRow:  # noqa: ANN001
+    async def _owned_request(s, user_id: str, request_id: UUID) -> RewriteRequestRow:
         row = await s.scalar(
             select(RewriteRequestRow).where(
                 RewriteRequestRow.id == request_id, RewriteRequestRow.user_id == user_id

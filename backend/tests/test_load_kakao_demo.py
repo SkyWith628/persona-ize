@@ -51,7 +51,7 @@ GROUP = """동기방 님과 카카오톡 대화
 """
 
 
-def _script():  # noqa: ANN202
+def _script():
     """`scripts/load_kakao_demo.py`를 모듈로 읽는다 (저장소 루트의 scripts는 패키지가 아니다)."""
     path = Path(__file__).resolve().parents[2] / "scripts" / "load_kakao_demo.py"
     if not path.is_file():
@@ -67,7 +67,7 @@ def _script():  # noqa: ANN202
 
 
 @pytest.fixture
-async def state():  # noqa: ANN201
+async def state():
     settings = Settings(_env_file=None, llm_provider="fake", embedding_provider="fake")  # type: ignore[call-arg]
     s = build_state(settings)
     try:
@@ -76,7 +76,7 @@ async def state():  # noqa: ANN201
         await s.close()
 
 
-async def _demo_user(state) -> str:  # noqa: ANN001
+async def _demo_user(state) -> str:
     result = await state.auth_service.register("demo", "persona-demo-2026")
     return str(result.user.id)
 
@@ -113,12 +113,12 @@ def _config(tmp_path: Path, *, group: dict | None = None) -> Path:
     return path
 
 
-def _args(config: Path, **over) -> argparse.Namespace:  # noqa: ANN003
+def _args(config: Path, **over) -> argparse.Namespace:
     base = {"config": config, "user": "demo", "dry_run": False, "yes": True, "graph": False}
     return argparse.Namespace(**(base | {"keep_existing": False} | over))
 
 
-async def _snapshot(state, user_id: str) -> dict[str, tuple]:  # noqa: ANN001
+async def _snapshot(state, user_id: str) -> dict[str, tuple]:
     """별칭 → (관계, 호칭, 페르소나 버전, 방 키, 내 이름, 메시지 수, 내 메시지 수, 묶음 수)."""
     out = {}
     convs = await state.conversations.list(user_id)
@@ -139,7 +139,7 @@ async def _snapshot(state, user_id: str) -> dict[str, tuple]:  # noqa: ANN001
     return out
 
 
-async def test_dry_run_reads_the_files_and_changes_nothing(state, tmp_path, capsys) -> None:  # noqa: ANN001
+async def test_dry_run_reads_the_files_and_changes_nothing(state, tmp_path, capsys) -> None:
     mod = _script()
     user_id = await _demo_user(state)
     old = await state.contacts.create(user_id, "예전 상대", "friend")
@@ -153,7 +153,7 @@ async def test_dry_run_reads_the_files_and_changes_nothing(state, tmp_path, caps
     assert "못 읽은 줄 0" in printed and "바꾼 것 없음" in printed
 
 
-async def test_load_replaces_contacts_with_personas_and_messages(state, tmp_path, capsys) -> None:  # noqa: ANN001
+async def test_load_replaces_contacts_with_personas_and_messages(state, tmp_path, capsys) -> None:
     mod = _script()
     user_id = await _demo_user(state)
     await state.contacts.create(user_id, "예전 상대", "friend")
@@ -174,7 +174,7 @@ async def test_load_replaces_contacts_with_personas_and_messages(state, tmp_path
     assert "실패:" not in capsys.readouterr().out
 
 
-async def test_file_with_unexpected_speakers_is_reported_and_not_saved(state, tmp_path, capsys) -> None:  # noqa: ANN001
+async def test_file_with_unexpected_speakers_is_reported_and_not_saved(state, tmp_path, capsys) -> None:
     mod = _script()
     user_id = await _demo_user(state)
 
@@ -191,7 +191,7 @@ async def test_file_with_unexpected_speakers_is_reported_and_not_saved(state, tm
     assert snap["이서연"][:7] == ("colleague", None, 1, "k3", ME, 2, 1)
 
 
-async def test_nothing_is_deleted_when_no_file_is_loadable(state, tmp_path) -> None:  # noqa: ANN001
+async def test_nothing_is_deleted_when_no_file_is_loadable(state, tmp_path) -> None:
     mod = _script()
     user_id = await _demo_user(state)
     old = await state.contacts.create(user_id, "예전 상대", "friend")
@@ -203,7 +203,7 @@ async def test_nothing_is_deleted_when_no_file_is_loadable(state, tmp_path) -> N
     assert [c.id for c in await state.contacts.list(user_id)] == [old.id]
 
 
-async def test_running_twice_gives_the_same_result(state, tmp_path) -> None:  # noqa: ANN001
+async def test_running_twice_gives_the_same_result(state, tmp_path) -> None:
     mod = _script()
     user_id = await _demo_user(state)
     config = _config(tmp_path)
@@ -223,7 +223,7 @@ async def test_running_twice_gives_the_same_result(state, tmp_path) -> None:  # 
     assert await _snapshot(state, user_id) == first
 
 
-async def test_graph_ingest_and_missing_contact_node_warning(state, tmp_path, capsys) -> None:  # noqa: ANN001
+async def test_graph_ingest_and_missing_contact_node_warning(state, tmp_path, capsys) -> None:
     mod = _script()
     user_id = await _demo_user(state)
     store = FakeGraphStore()
@@ -243,7 +243,7 @@ async def test_graph_ingest_and_missing_contact_node_warning(state, tmp_path, ca
         assert s.graph_ingested == s.messages
 
 
-async def test_config_and_user_errors_change_nothing(state, tmp_path, capsys) -> None:  # noqa: ANN001
+async def test_config_and_user_errors_change_nothing(state, tmp_path, capsys) -> None:
     mod = _script()
     config = _config(tmp_path)
     assert await mod.run(_args(config, user="없는사람"), state) == 2  # 이름을 id로 쓰지 않는다
@@ -256,14 +256,14 @@ async def test_config_and_user_errors_change_nothing(state, tmp_path, capsys) ->
     assert "relationship_type" in capsys.readouterr().out
 
 
-async def test_without_yes_it_asks_once_and_only_y_proceeds(state, tmp_path, monkeypatch, capsys) -> None:  # noqa: ANN001
+async def test_without_yes_it_asks_once_and_only_y_proceeds(state, tmp_path, monkeypatch, capsys) -> None:
     mod = _script()
     user_id = await _demo_user(state)
     old = await state.contacts.create(user_id, "예전 상대", "friend")
     config = _config(tmp_path)
     asked: list[str] = []
 
-    def answer_with(reply: str):  # noqa: ANN202
+    def answer_with(reply: str):
         def fake_input(prompt: str = "") -> str:
             asked.append(prompt)
             return reply
@@ -291,7 +291,7 @@ async def test_without_yes_it_asks_once_and_only_y_proceeds(state, tmp_path, mon
 
 
 @pytest.mark.parametrize("encoding", ["cp949", "utf-16", "utf-8-sig"])
-async def test_reads_files_in_other_encodings(state, tmp_path, encoding) -> None:  # noqa: ANN001
+async def test_reads_files_in_other_encodings(state, tmp_path, encoding) -> None:
     mod = _script()
     user_id = await _demo_user(state)
     config = _config(tmp_path)

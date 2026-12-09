@@ -54,7 +54,7 @@ sys.path.insert(0, str(ROOT / "backend"))
 from app.services.admin_service import estimate_token_cost  # noqa: E402
 from app.tools.blind_sheet import SHEET_FIXED_COLUMNS  # noqa: E402
 
-# 설계서(docs/design/project-design.md) §8 지표 표의 초기 목표. 실측 뒤 조정될 수 있다 — 고칠 곳은 여기뿐이다.
+# 설계서(docs/design/project-design.md) §8 지표 표의 목표. 고칠 곳은 여기뿐이다.
 TARGETS = {
     "fact_preservation": 0.98,  # 핵심 사실 보존 (이상)
     "style_score": 4.0,  # 블라인드 5점 평균 (이상)

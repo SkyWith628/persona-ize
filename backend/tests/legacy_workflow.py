@@ -1,8 +1,8 @@
-"""2026-11-14 LangGraph로 옮기기 전의 구현을 대조용으로 얼려 둔 것 — 테스트에서만 쓴다. 고치지 않는다.
+"""LangGraph로 옮기기 전의 구현을 대조용으로 얼려 둔 것 — 테스트에서만 쓴다. 고치지 않는다.
 
 커밋 7b54c7e의 `backend/app/ai/workflow.py` 그대로다. 클래스 이름만 `LegacyRewriteWorkflow`로 바꿨다.
 `tests/test_workflow_parity.py`가 같은 입력을 이 구현과 `app.ai.workflow.RewriteWorkflow`에 넣어 견준다.
-예외 하나: 결과에 `validator_version`을 찍는 두 줄(2026-11-16)은 지금 구현과 같이 넣었다.
+예외 하나: 결과에 `validator_version`을 찍는 두 줄은 지금 구현과 같이 넣었다.
 새 필드라 옛 구현에는 없었고, 빼 두면 대조가 모든 시나리오에서 이 필드 하나로 어긋난다.
 아래는 원래 머리말.
 
@@ -97,7 +97,7 @@ class LegacyRewriteWorkflow:
             try:
                 gen = await self.provider.generate(system=prompt.system, user=user_prompt)
             except ModelRefusalError as exc:
-                # 거절은 장애가 아니다. 위반처럼 기록하고 재생성 1회를 시도한다 (11-08 E003).
+                # 거절은 장애가 아니다. 위반처럼 기록하고 재생성 1회를 시도한다.
                 log.info("model refusal attempt=%d", attempts)
                 self._count_unmeasured(usage, prompt.system, user_prompt)
                 last_report = ValidationReport(
@@ -219,6 +219,6 @@ class LegacyRewriteWorkflow:
                 situation=inp.situation,
                 as_of=inp.as_of,
             )
-        except Exception as exc:  # noqa: BLE001 - 검색 계층의 어떤 장애든 축소 동작
+        except Exception as exc:  # 검색 계층의 어떤 장애든 축소 동작
             log.warning("retrieval failed, continuing without history: %s", exception_kind(exc))
             return []

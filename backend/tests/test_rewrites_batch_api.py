@@ -33,7 +33,7 @@ def _contact(client: TestClient, headers: dict[str, str], alias: str, persona: d
     return cid
 
 
-def _batch(client: TestClient, headers: dict[str, str], contact_ids: list[str], **extra: object):  # noqa: ANN202
+def _batch(client: TestClient, headers: dict[str, str], contact_ids: list[str], **extra: object):
     return client.post(
         "/v1/rewrites/batch",
         json={"contact_ids": contact_ids, "draft_text": DRAFT, **extra},
@@ -135,7 +135,7 @@ def test_unexpected_failure_of_one_contact_is_reported_per_item(
     service = client.app.state.container.rewrite_service
     real = service.rewrite
 
-    async def flaky(inp, key):  # noqa: ANN001, ANN202
+    async def flaky(inp, key):
         if str(inp.contact_id) == boss:
             raise RuntimeError("대화 원문이 섞였을 수 있는 예외 문구")
         return await real(inp, key)

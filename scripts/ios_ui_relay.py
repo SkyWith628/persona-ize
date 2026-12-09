@@ -58,7 +58,7 @@ class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     relay: Relay
 
-    def log_message(self, format: str, *args: object) -> None:  # noqa: A002 - 부모 서명
+    def log_message(self, format: str, *args: object) -> None:  # 부모 서명
         pass  # 기록은 `Relay.record`가 한 줄씩 남긴다
 
     def _reply(self, status: int, payload: object) -> None:
@@ -149,13 +149,13 @@ class Handler(BaseHTTPRequestHandler):
         if self.command != "HEAD":
             self.wfile.write(data)
 
-    do_GET = _forward  # noqa: N815 - http.server가 부르는 이름
-    do_POST = _forward  # noqa: N815 - http.server가 부르는 이름
-    do_PUT = _forward  # noqa: N815 - http.server가 부르는 이름
-    do_PATCH = _forward  # noqa: N815 - http.server가 부르는 이름
-    do_DELETE = _forward  # noqa: N815 - http.server가 부르는 이름
-    do_HEAD = _forward  # noqa: N815 - http.server가 부르는 이름
-    do_OPTIONS = _forward  # noqa: N815 - http.server가 부르는 이름
+    do_GET = _forward  # noqa: N815 — http.server가 부르는 이름
+    do_POST = _forward  # noqa: N815 — http.server가 부르는 이름
+    do_PUT = _forward  # noqa: N815 — http.server가 부르는 이름
+    do_PATCH = _forward  # noqa: N815 — http.server가 부르는 이름
+    do_DELETE = _forward  # noqa: N815 — http.server가 부르는 이름
+    do_HEAD = _forward  # noqa: N815 — http.server가 부르는 이름
+    do_OPTIONS = _forward  # noqa: N815 — http.server가 부르는 이름
 
 
 def main() -> None:

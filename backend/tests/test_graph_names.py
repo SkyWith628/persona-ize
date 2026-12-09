@@ -20,7 +20,7 @@ pytestmark = pytest.mark.anyio
 EPISODES = ["c1:m01", "c1:m02"]
 
 
-async def _setup(alias: str = "김상무님", nodes: tuple[str, ...] = ("김상무",)):  # noqa: ANN202
+async def _setup(alias: str = "김상무님", nodes: tuple[str, ...] = ("김상무",)):
     """상대 `alias`의 방 c1(메시지 2건). 그래프에는 나(김민수)와 `nodes` 이름의 Person 노드가 생긴다."""
     contacts = InMemoryContactRepo()
     conversations = InMemoryConversationRepo()
@@ -128,7 +128,7 @@ async def test_candidates_come_only_from_this_contacts_rooms() -> None:
 async def test_nothing_ingested_means_no_check_and_failure_is_swallowed() -> None:
     contacts, store, ingest, _, contact, _ = await _setup()
 
-    async def broken(group_id, episode_names):  # noqa: ANN001, ANN202
+    async def broken(group_id, episode_names):
         raise RuntimeError("neo4j down")
 
     store.person_names = broken  # type: ignore[method-assign]
@@ -137,7 +137,7 @@ async def test_nothing_ingested_means_no_check_and_failure_is_swallowed() -> Non
 
     calls: list[str] = []
 
-    async def counting(group_id, episode_names):  # noqa: ANN001, ANN202
+    async def counting(group_id, episode_names):
         calls.append(group_id)
         return []
 

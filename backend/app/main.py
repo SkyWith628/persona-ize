@@ -51,36 +51,36 @@ class PublicStaticFiles(StaticFiles):
         return await super().get_response(path, scope)
 
 
-async def _warm_up_embedder(container) -> None:  # noqa: ANN001
+async def _warm_up_embedder(container) -> None:
     """로컬 e5 모델을 미리 올린다. 첫 가져오기·C/D 첨삭이 10초 넘게 걸리던 것을 서버 시작 직후로 옮긴다."""
     try:
         await container.embedder.embed_query("워밍업")
         log.info("embedder warmed up: %s", container.embedder.version)
-    except Exception as exc:  # noqa: BLE001 - 워밍업 실패는 서비스 장애가 아니다
+    except Exception as exc:  # 워밍업 실패는 서비스 장애가 아니다
         log.warning("embedder warm-up failed: %s", safe_exception_message(exc))
 
 
-async def _resume_graph(container) -> None:  # noqa: ANN001
+async def _resume_graph(container) -> None:
     """이전 프로세스가 끝내지 못한 그래프 수집을 이어받는다 (백그라운드, 실패해도 서비스는 뜬다)."""
     try:
         done = await container.graph_ingest.resume_all()
         if done:
             log.info("graph resume: %s", done)
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         log.warning("graph resume failed: %s", safe_exception_message(exc))
 
 
-async def _resume_imports(container) -> None:  # noqa: ANN001
+async def _resume_imports(container) -> None:
     """이전 프로세스가 끝내지 못한 가져오기의 묶음 생성을 이어받는다 (모델 호출 없음)."""
     try:
         started = await container.import_service.resume_indexing()
         if started:
             log.info("import resume: %s", started)
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         log.warning("import resume failed: %s", safe_exception_message(exc))
 
 
-async def _warn_missing_admins(container) -> None:  # noqa: ANN001
+async def _warn_missing_admins(container) -> None:
     """운영 모드: `ADMIN_USERNAMES`의 이름으로 가입된 계정이 없으면 알린다.
 
     관리자 여부는 이름으로만 정한다. 운영에서는 그 이름을 공개 가입으로 만들 수 없으므로(선점 방지)
@@ -93,7 +93,7 @@ async def _warn_missing_admins(container) -> None:  # noqa: ANN001
             for name in sorted(settings.admin_username_set)
             if not await container.auth.username_exists(name)
         ]
-    except Exception as exc:  # noqa: BLE001 - 확인 실패가 시작을 막지 않는다
+    except Exception as exc:  # 확인 실패가 시작을 막지 않는다
         log.warning("admin account check failed: %s", type(exc).__name__)
         return
     if not missing:
@@ -168,7 +168,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(data.router)
     app.include_router(admin.router)
 
-    # 데모 화면: 빌드 없는 정적 파일 (app/web). React(apps/web)는 뒤로 미뤘다.
+    # 화면: 빌드 없는 정적 파일 (app/web)
     app.mount("/static", PublicStaticFiles(directory=WEB_DIR), name="static")
 
     @app.get("/", include_in_schema=False)
@@ -183,7 +183,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return Response(status_code=204)  # 아이콘이 없어도 브라우저의 자동 요청이 404 로그를 남기지 않게
 
     # 화면 주소: /admin(운영 대시보드), /privacy·/terms(안내 문서). 파일이 아직 없으면 404.
-    def _page(filename: str):  # noqa: ANN202
+    def _page(filename: str):
         async def page() -> FileResponse:
             path = WEB_DIR / filename
             if not path.is_file():

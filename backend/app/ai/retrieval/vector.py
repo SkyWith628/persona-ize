@@ -117,7 +117,7 @@ class VectorStyleRetriever:
             hits = await self._conversations.search_episodes(
                 user_id, contact_id, query, top_k, before=before, after=after
             )
-        except Exception as exc:  # noqa: BLE001 - 프로필 계산·검색 어디서 실패하든 좁히지 않은 검색으로 간다
+        except Exception as exc:  # 프로필 계산·검색 어디서 실패하든 좁히지 않은 검색으로 간다
             log.debug("말투 구간 걸러내기 실패, 좁히지 않고 검색: %s", type(exc).__name__)
             return None
         # top_k가 1이면 한 건으로도 요청을 다 채운 것이다.

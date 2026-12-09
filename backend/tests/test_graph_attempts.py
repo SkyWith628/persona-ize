@@ -1,4 +1,4 @@
-"""거듭 실패하는 메시지의 그래프 수집 (2026-11-13).
+"""거듭 실패하는 메시지의 그래프 수집.
 
 에피소드 하나가 늘 실패하면 예전에는 그 사용자의 수집이 거기서 멈추고 이어받을 때마다 다시 시도했다.
 이제 메시지마다 실패를 세어 `max_attempts`번까지만 시도하고, 넘으면 보류하고 다음 메시지로 넘어간다.
@@ -35,7 +35,7 @@ def _failing(
     calls: Counter = Counter()
     orig = store.add_episode
 
-    async def add_episode(**kw):  # noqa: ANN003, ANN202
+    async def add_episode(**kw):
         name = kw["name"]
         calls[name] += 1
         if failures.get(name, 0) > 0:
@@ -47,7 +47,7 @@ def _failing(
     return calls
 
 
-async def _imported(max_attempts: int = 3):  # noqa: ANN202
+async def _imported(max_attempts: int = 3):
     _, conversations, store, ingest, svc, _, _, c1, c2 = await _setup()
     ingest.max_attempts = max_attempts
     job = await svc.import_messages("u", c1.id, ImportPayload(messages=MESSAGES_C1))
@@ -167,7 +167,7 @@ def test_stats_api_reports_held_messages() -> None:
     calls: Counter = Counter()
     orig = store.add_episode
 
-    async def add_episode(**kw):  # noqa: ANN003, ANN202
+    async def add_episode(**kw):
         calls[kw["name"]] += 1
         if next(iter(calls)) == kw["name"]:
             raise BadOutputError("기록에 남으면 안 된다")
@@ -193,7 +193,7 @@ def test_stats_api_reports_held_messages() -> None:
     assert stats["graph_limited"] is False and stats["latest_job"]["graph_status"] == "completed"
 
 
-async def _admin_held(sessions) -> int:  # noqa: ANN001
+async def _admin_held(sessions) -> int:
     from datetime import UTC, datetime, timedelta
 
     from app.repositories.admin import AdminRepo
@@ -330,7 +330,7 @@ async def test_a_released_message_that_still_fails_is_held_again() -> None:
 # ---------- 보류 목록과 범위를 고른 풀기 (관리자 화면의 보류 표, 2026-11-25) ----------
 
 
-async def _check_held_groups_and_scoped_release(contacts, conversations, svc) -> None:  # noqa: ANN001
+async def _check_held_groups_and_scoped_release(contacts, conversations, svc) -> None:
     """두 저장소(인메모리·PostgreSQL)가 같은 규칙을 따르는지 보는 시나리오.
 
     DB를 다른 테스트와 함께 쓸 수 있어 목록은 이 시나리오의 사용자 것만 골라 본다.
@@ -345,10 +345,10 @@ async def _check_held_groups_and_scoped_release(contacts, conversations, svc) ->
         await svc.import_messages(owner, conv.id, ImportPayload(messages=payload))
         convs[owner, key] = conv
 
-    async def rows(owner: str, key: str):  # noqa: ANN202
+    async def rows(owner: str, key: str):
         return await conversations.list_messages(owner, convs[owner, key].id)
 
-    async def fail(owner: str, message, times: int, hold_at: datetime | None) -> None:  # noqa: ANN001
+    async def fail(owner: str, message, times: int, hold_at: datetime | None) -> None:
         for i in range(times):
             last = i == times - 1
             await conversations.record_graph_failure(
@@ -363,7 +363,7 @@ async def _check_held_groups_and_scoped_release(contacts, conversations, svc) ->
     await fail(b, b1[0], 1, None)  # 세기만 했다 — 보류가 아니다
     await fail(b, b1[1], 3, t0 + timedelta(hours=2))
 
-    async def mine(limit: int = 10_000):  # noqa: ANN202
+    async def mine(limit: int = 10_000):
         return [g for g in await conversations.held_graph_groups(limit) if g.user_id in (a, b)]
 
     groups = await mine()

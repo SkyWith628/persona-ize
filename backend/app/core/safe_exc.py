@@ -100,7 +100,7 @@ def safe_exception_message(exc: BaseException) -> str:
     if _message_is_trusted(exc):
         try:
             text = _clean(str(exc), MAX_MESSAGE_CHARS)
-        except Exception:  # noqa: BLE001 - __str__이 깨진 예외
+        except Exception:  # __str__이 깨진 예외
             text = ""
         return f"{name}: {text}" if text else name
     details = " ".join(_identifiers(exc))

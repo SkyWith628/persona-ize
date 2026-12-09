@@ -461,7 +461,7 @@ class PostgresConversationRepo:
         return _job(row)
 
     @staticmethod
-    async def _owned(s, user_id: str, conversation_id: UUID) -> ConversationRow:  # noqa: ANN001
+    async def _owned(s, user_id: str, conversation_id: UUID) -> ConversationRow:
         row = await s.scalar(
             select(ConversationRow).where(
                 ConversationRow.id == conversation_id, ConversationRow.user_id == user_id
