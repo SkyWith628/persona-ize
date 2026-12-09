@@ -205,7 +205,7 @@ async def test_import_sync_graph_mode_fills_job_graph_fields() -> None:
 async def test_background_ingest_is_serialized_per_user_and_time_ordered_within_a_run() -> None:
     """두 방을 잇달아 가져오면 뒤 작업이 잠금을 기다리고, 한 번의 수집 안에서는 시각 순으로 들어간다.
 
-    첫 수집은 묶음 생성이 끝나자마자 시작하므로(2026-11-13) 그때 저장돼 있던 메시지만 본다 — 뒤에 가져온 방의
+    첫 수집은 묶음 생성이 끝나자마자 시작하므로 그때 저장돼 있던 메시지만 본다 — 뒤에 가져온 방의
     메시지는 다음 수집이 넣는다. 수집을 시작할 때 쌓여 있던 것끼리의 방 사이 순서는
     `test_resume_all_ingests_pending_users_and_closes_stale_jobs`가 본다.
     """

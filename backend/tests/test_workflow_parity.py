@@ -1,6 +1,6 @@
 """첨삭 워크플로 대조: 같은 입력을 예전 구현과 지금 구현에 넣고 바깥 동작이 같은지 본다.
 
-- 예전 구현: `tests/legacy_workflow.py`의 `LegacyRewriteWorkflow` (2026-11-14 LangGraph로 옮기기 전의 사본)
+- 예전 구현: `tests/legacy_workflow.py`의 `LegacyRewriteWorkflow` (LangGraph로 옮기기 전의 사본)
 - 지금 구현: `app.ai.workflow.RewriteWorkflow`
 
 견주는 것: `RewriteResult` 전체(`latency_ms`만 뺀다 — 잰 시간이라 매번 다르다), 올라온 예외의 종류와 문구,

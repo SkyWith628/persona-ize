@@ -237,7 +237,7 @@ def test_kakao_csv_quotes_newlines_and_bad_rows() -> None:
 
 
 def test_kakao_csv_real_export_shapes() -> None:
-    """실물 PC 내보내기(.csv)에서 본 꼴 (2026-11-13, 내용은 합성): BOM, 삭제된 메시지 행, 톡게시판 알림."""
+    """실물 PC 내보내기(.csv)에서 본 꼴 (내용은 합성): BOM, 삭제된 메시지 행, 톡게시판 알림."""
     text = (
         "﻿Date,User,Message\r\n"
         '2026-10-05 09:25:10,"박지현","박지현님이 김민수님을 초대했습니다."\r\n'
@@ -262,7 +262,7 @@ def test_kakao_csv_real_export_shapes() -> None:
 
 
 def test_kakao_pc_txt_real_export_shapes() -> None:
-    """실물 PC 내보내기(.txt, 단체방)에서 본 꼴 (2026-11-14, 내용은 합성).
+    """실물 PC 내보내기(.txt, 단체방)에서 본 꼴 (내용은 합성).
 
     CRLF, `저장한 날짜 : 2026-11-14 08:13:04`, 대괄호 없는 초대 줄, 이모지·공백이 든 이름,
     화자·시각 없이 한 줄로 남는 `메시지가 삭제되었습니다.`(구분선 바로 뒤에도, 메시지 뒤에도 온다).

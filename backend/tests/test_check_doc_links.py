@@ -194,7 +194,7 @@ def test_main_prints_broken_links_and_exits_1(tmp_path: Path, capsys: pytest.Cap
 
 
 def test_this_repository_has_no_broken_doc_links() -> None:
-    """문서를 옮기거나 지우면 여기서 걸린다 (2026-11-25에 docs/를 design·guides·project로 나눴다)."""
+    """문서를 옮기거나 지우면 여기서 걸린다 (docs/를 design·guides·project로 나눴다)."""
     if not (ROOT / "docs").is_dir():
         pytest.skip("docs/가 없는 설치입니다 (backend만 복사한 이미지).")
     broken = links.check(ROOT)

@@ -240,7 +240,7 @@ def test_rate_limit_general_per_ip_with_retry_after() -> None:
     # /v1 밖(헬스체크·화면·정적 파일)은 세지도 막지도 않는다
     for path in ("/healthz", "/", "/static/proto.js"):
         assert {client.get(path).status_code for _ in range(5)} == {200}, path
-    # 단, DB·Neo4j에 붙는 깊은 헬스체크는 /v1 요청과 같은 한도로 센다 (2026-11-11 검토 — 예전에는 무제한)
+    # 단, DB·Neo4j에 붙는 깊은 헬스체크는 /v1 요청과 같은 한도로 센다 (예전에는 무제한)
     assert client.get("/healthz?deep=true").status_code == 429
 
     clock.advance(30.2)

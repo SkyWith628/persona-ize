@@ -1,4 +1,4 @@
-"""그래프의 관계 사실에서 읽는 페르소나 갱신 제안 (2026-11-16).
+"""그래프의 관계 사실에서 읽는 페르소나 갱신 제안.
 
 D 조건에서 그래프 사실은 첨삭 문장을 거의 바꾸지 못했다 — 문장을 바꾸는 것은 설정이다. 그래프는 사실마다
 시각이 있어 "언제부터 존댓말인지", "언제부터 '파트장님'인지"를 말할 수 있다.
@@ -147,7 +147,7 @@ def _seen(fact: RelationshipFact, day: int, hour: int) -> RelationshipFact:
 
 
 def test_order_and_dates_follow_the_evidence_message_time_not_the_model_valid_at() -> None:
-    # 실측: 모델이 한국 시간을 UTC로 적어 valid_at이 근거 메시지보다 9시간 늦은 사실이 섞인다.
+    # 모델이 한국 시간을 UTC로 적어 valid_at이 근거 메시지보다 9시간 늦은 사실이 섞인다.
     # 10/16 23:30 KST(=14:30Z)에 반말, 10/17 08:00 KST(=10/16 23:00Z)에 존댓말·'파트장님'으로 바뀌었다.
     # 반말 사실의 valid_at만 9시간 밀려(23:30Z) 존댓말 사실(23:00Z)보다 뒤에 온다.
     casual = replace(
@@ -255,7 +255,7 @@ def test_suggestion_api_without_graph_or_nodes_is_unchanged(client: TestClient) 
     url = f"/v1/contacts/{contact['id']}/persona/suggestion"
     plain = client.get(url, headers=HEADERS).json()  # 그래프 꺼짐
     # 그래프 근거는 없다. 말투 프로필 근거(register, 기본 켜짐)는 그래프와 무관하게 나온다 — 이 이력은
-    # 반말 3건 → 합쇼체 2건이라 register가 격식을 제안한다 (2026-11-16 이전에는 messages만 있었다).
+    # 반말 3건 → 합쇼체 2건이라 register가 격식을 제안한다 (이전에는 messages만 있었다).
     assert all(s["source"] != "graph" for s in plain["signals"])
     assert all(s["since"] is None for s in plain["signals"] if s["source"] == "messages")
 
@@ -283,7 +283,7 @@ def test_suggestion_api_gives_graph_signals_even_with_few_messages(client: TestC
         entities={"이서연": "n-peer", "김민수": "n-me"}, relationships={("n-me", "n-peer"): PROMOTED}
     )
     body = client.get(f"/v1/contacts/{contact['id']}/persona/suggestion", headers=HEADERS).json()
-    # 문장 끝의 '파트장님'은 말투 프로필도 읽는다(2026-11-24, 1회 관찰) — 그래프 근거 둘은 그대로 붙는다
+    # 문장 끝의 '파트장님'은 말투 프로필도 읽는다 (1회 관찰) — 그래프 근거 둘은 그대로 붙는다
     assert [s["source"] for s in body["signals"]] == ["register", "graph", "graph"]
     assert body["settings"]["formality"] == 4 and body["settings"]["address_term"] == "파트장님"
 
@@ -306,7 +306,7 @@ def test_graph_address_does_not_override_the_one_counted_in_my_messages(client: 
         s["value"] for s in body["signals"] if s["source"] == "graph" and s["field"] == "address_term"
     ]
     assert from_graph == []  # 더 최근인 '영수 씨'도, 내 이름의 일부인 '과장'도 내지 않는다
-    # 말투 프로필은 '영수 씨'를 한 번 나온 후보로 읽고(2026-11-24) 확정된 '상무님'은 그대로 둔다.
+    # 말투 프로필은 '영수 씨'를 한 번 나온 후보로 읽고 확정된 '상무님'은 그대로 둔다.
     # 이 메시지가 해요체로 읽히면서 두 말투가 섞인 카드(묻는 카드)가 되어 설정 값은 정해 주지 않는다.
     (from_register,) = [s for s in body["signals"] if s["field"] == "address_term"]
     assert (from_register["source"], from_register["value"]) == ("register", "영수 씨")

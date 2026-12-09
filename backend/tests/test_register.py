@@ -555,7 +555,7 @@ def test_naive_and_aware_datetimes_do_not_crash() -> None:
     assert p.observations == 2
 
 
-# ── 리뷰에서 나온 사례 (2026-11-16) ─────────────────────────────────────────────────────────────
+# ── 리뷰에서 나온 사례 ─────────────────────────────────────────────────────────────
 def _speech(p: register.RegisterProfile) -> list[tuple[str, int, str]]:
     return [(s.value, s.count, s.status) for s in p.speech]
 
@@ -707,7 +707,7 @@ def test_trailing_call_is_stripped_at_most_three_times() -> None:
     assert classify_sentence("감사합니다 " + "팀장님 " * 4) == "unknown"
 
 
-# ── '이름 씨' 호칭 (2026-11-24) ─────────────────────────────────────────────────────────────────
+# ── '이름 씨' 호칭 ─────────────────────────────────────────────────────────────────
 @pytest.mark.parametrize(
     ("text", "alias", "expected"),
     [
@@ -798,7 +798,7 @@ def test_many_ssi_calls_stay_linear() -> None:
     assert time.perf_counter() - started < 1.0
 
 
-# ── 문장 끝의 직함 호칭 (2026-11-24) ────────────────────────────────────────────────────────────
+# ── 문장 끝의 직함 호칭 ────────────────────────────────────────────────────────────
 @pytest.mark.parametrize(
     ("text", "alias", "expected"),
     [

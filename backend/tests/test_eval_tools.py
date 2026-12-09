@@ -701,7 +701,7 @@ async def test_suggestion_accuracy_segment_k_reaches_the_profile() -> None:
     assert seen == {None: "합쇼체", 3: "혼용"}
 
 
-# ---- 실패 신호 열 · 말투 지문 · 층별 겹침 (2026-11-18) -------------------------------------------
+# ---- 실패 신호 열 · 말투 지문 · 층별 겹침 -------------------------------------------
 
 
 def _result(**over: Any) -> Any:
@@ -873,7 +873,7 @@ async def test_layer_diff_compares_every_pair_without_calling_the_model_or_keepi
     assert case["original_text"] not in raw and "팀장님" not in raw  # 숫자와 관계 이름뿐이다
 
 
-# ---- 판정 모델 열 (2026-12-01, backlog D2) -------------------------------------------------------
+# ---- 판정 모델 열 -------------------------------------------------------
 
 
 @pytest.mark.anyio

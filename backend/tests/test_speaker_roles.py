@@ -233,7 +233,7 @@ class GatedStore(FakeGraphStore):
 
 
 async def test_a_running_ingest_steps_aside_for_the_swap() -> None:
-    """수집이 도는 중에도 고친다: 도는 수집이 넣던 에피소드까지만 끝내고 비켜 준다 (2026-11-14)."""
+    """수집이 도는 중에도 고친다: 도는 수집이 넣던 에피소드까지만 끝내고 비켜 준다."""
     store = GatedStore()
     conversations, svc, _, ingest, _, conv = await _setup("background", store=store)
     first = await svc.import_messages("u", conv.id, WRONG)

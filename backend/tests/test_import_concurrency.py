@@ -1,4 +1,4 @@
-"""같은 대화방에 가져오기가 겹칠 때 (2026-11-11 정확성 검토 D5).
+"""같은 대화방에 가져오기가 겹칠 때.
 
 저장과 묶음 다시 만들기를 대화방 단위로 한 번에 하나씩 한다. 그전에는
 - 서로 다른 파일 두 건이 겹치면 묶음 교체가 엇갈려 묶음이 두 벌 남거나(PostgreSQL) 늦게 끝난 쪽의
@@ -94,7 +94,7 @@ async def test_deleting_a_conversation_during_indexing_leaves_nothing_behind() -
     importing = asyncio.create_task(svc.import_messages("u", conv.id, _file(0)))
     await asyncio.sleep(0.01)  # 메시지는 저장됐고 묶음을 만드는 중
     deleted = await svc.delete_conversation("u", conv.id)
-    # 삭제는 임베딩이 끝나기를 기다리지 않는다(2026-11-13). 저장된 메시지는 전부 지워지고,
+    # 삭제는 임베딩이 끝나기를 기다리지 않는다. 저장된 메시지는 전부 지워지고,
     # 뒤늦게 끝난 묶음 생성이 지운 방에 묶음이나 작업을 다시 만들지 않는다.
     assert (deleted.messages, deleted.episodes) == (40, 0)
     with pytest.raises(NotFoundError):

@@ -1,4 +1,4 @@
-"""사용자별 보관 한도와 길이 한도 (2026-11-11 보안 검토 D8).
+"""사용자별 보관 한도와 길이 한도.
 
 - `MAX_CONTACTS_PER_USER`, `MAX_CONVERSATIONS_PER_USER`, `MAX_MESSAGES_PER_USER`를 넘는 요청은 아무것도
   저장하지 않고 422 `quota_exceeded`. API 경로에서만 건다 (스크립트는 서비스를 직접 부른다).
