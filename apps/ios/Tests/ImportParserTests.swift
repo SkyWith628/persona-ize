@@ -120,32 +120,68 @@ final class APITests: XCTestCase {
     }
 }
 
-final class GraphLayoutTests: XCTestCase {
-    private func node(_ id: String, contact: Bool = false) -> GraphNode {
+final class GraphSummaryTests: XCTestCase {
+    private func person(_ id: String, contact: Bool = false) -> GraphNode {
         GraphNode(id: id, name: id, kind: "person", summary: "", event_type: nil, is_contact: contact)
     }
 
-    private func edge(_ source: String, _ target: String) -> GraphEdge {
-        GraphEdge(id: source + target, source: source, target: target, fact: "", valid_at: nil, current: true)
+    private func event(_ id: String, type: String? = "request", importance: Int? = nil) -> GraphNode {
+        GraphNode(id: id, name: id, kind: "event", summary: "", event_type: type, is_contact: false,
+                  importance: importance)
     }
 
-    func testContactIsCenteredNeighborsInsideOthersOutside() {
+    private func edge(_ source: String, _ target: String, at: String? = nil, current: Bool = true) -> GraphEdge {
+        GraphEdge(id: source + target, source: source, target: target, fact: source + "-" + target,
+                  valid_at: at, current: current)
+    }
+
+    func testEventsCollectFactsPeopleAndDates() {
         let graph = ContactGraph(enabled: true, center_id: "c",
-                                 nodes: [node("c", contact: true), node("me"), node("event"), node("far")],
-                                 edges: [edge("me", "c"), edge("c", "event"), edge("me", "far")])
-        let points = GraphLayout.positions(graph)
-        let distance = { (id: String) in hypot(points[id]!.x - 0.5, points[id]!.y - 0.5) }
-
-        XCTAssertEqual(points["c"], CGPoint(x: 0.5, y: 0.5))
-        XCTAssertEqual(distance("me"), GraphLayout.innerRadius, accuracy: 1e-9)
-        XCTAssertEqual(distance("event"), GraphLayout.innerRadius, accuracy: 1e-9)
-        XCTAssertEqual(distance("far"), GraphLayout.outerRadius, accuracy: 1e-9)
-        XCTAssertEqual(Set(points.values.map { "\($0.x),\($0.y)" }).count, 4, "겹치는 노드가 없어야 한다")
-        XCTAssertTrue(points.values.allSatisfy { (0.05...0.95).contains($0.x) && (0.05...0.95).contains($0.y) })
+                                 nodes: [person("c", contact: true), person("me"), person("kim"), event("e1")],
+                                 edges: [edge("c", "e1", at: "2026-11-01T00:00:00Z"),
+                                         edge("kim", "e1", at: "2026-12-15T01:00:00.000Z", current: false),
+                                         edge("me", "c")])
+        let summary = GraphSummary(graph)
+        XCTAssertEqual(summary.events.map(\.id), ["e1"])
+        let e1 = summary.events[0]
+        XCTAssertEqual(e1.facts.count, 2)
+        XCTAssertEqual(e1.people.map(\.id), ["kim"], "상대 본인은 사람 목록에서 뺀다")
+        XCTAssertEqual(e1.date, GraphDates.parse("2026-12-15T01:00:00Z"), "가장 늦은 시점")
+        XCTAssertTrue(e1.current, "유효한 사실이 하나라도 있으면 지금도 유효")
+        XCTAssertEqual(e1.kind, .request)
+        XCTAssertEqual(summary.looseFacts.map(\.id), ["mec"], "사건에 안 닿은 사실은 따로")
     }
 
-    func testEmptyGraphHasNoPositions() {
-        XCTAssertTrue(GraphLayout.positions(ContactGraph(enabled: true, center_id: nil, nodes: [], edges: [])).isEmpty)
+    func testRingKeepsMostImportantEventsNewestFirst() {
+        let nodes = [person("c", contact: true)] + (1...9).map { event("e\($0)", importance: $0) }
+        let edges = (1...9).map { edge("c", "e\($0)", at: "2026-12-0\($0)T00:00:00Z") }
+        let summary = GraphSummary(ContactGraph(enabled: true, center_id: "c", nodes: nodes, edges: edges), ringLimit: 3)
+        XCTAssertEqual(summary.highlights.map(\.id), ["e9", "e8", "e7"])
+        XCTAssertEqual(summary.events.count, 9)
+        XCTAssertEqual(summary.events.first?.id, "e9")
+    }
+
+    func testMonthsGroupInOrderAndUnknownDatesLast() {
+        let nodes = [person("c", contact: true), event("dec"), event("dec2"), event("nov"), event("none")]
+        let edges = [edge("c", "dec", at: "2026-12-10T00:00:00Z"), edge("c", "dec2", at: "2026-12-01T00:00:00Z"),
+                     edge("c", "nov", at: "2026-11-20T00:00:00Z"), edge("c", "none")]
+        let summary = GraphSummary(ContactGraph(enabled: true, center_id: "c", nodes: nodes, edges: edges))
+        let months = GraphSummary.months(summary.events)
+        XCTAssertEqual(months.map(\.title), ["2026년 12월", "2026년 11월", "날짜 모름"])
+        XCTAssertEqual(months[0].events.map(\.id), ["dec", "dec2"])
+    }
+
+    func testUnknownEventTypeIsOther() {
+        XCTAssertEqual(EventKind("whatever"), .other)
+        XCTAssertEqual(EventKind(nil), .other)
+        XCTAssertEqual(EventKind("promise"), .promise)
+    }
+
+    func testRingPointsAreDistinctAndInside() {
+        let points = (0..<7).map { RingLayout.point($0, of: 7) }
+        XCTAssertEqual(Set(points.map { "\($0.x),\($0.y)" }).count, 7)
+        XCTAssertEqual(points[0].x, 0.5, accuracy: 1e-9, "첫 사건은 12시 방향")
+        XCTAssertTrue(points.allSatisfy { (0.1...0.9).contains($0.x) && (0.1...0.9).contains($0.y) })
     }
 }
 
