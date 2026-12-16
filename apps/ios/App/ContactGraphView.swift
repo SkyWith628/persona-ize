@@ -98,7 +98,16 @@ struct GraphEvent: Identifiable, Equatable {
     }
 
     static func newestFirst(_ a: GraphEvent, _ b: GraphEvent) -> Bool {
-        (a.date ?? Date.distantPast, b.id) > (b.date ?? Date.distantPast, a.id)
+        let left: Date = a.date ?? Date.distantPast
+        let right: Date = b.date ?? Date.distantPast
+        if left != right { return left > right }
+        return a.id < b.id
+    }
+
+    /// 중요도가 높은 것 먼저, 같으면 최근 것 먼저.
+    static func moreImportant(_ a: GraphEvent, _ b: GraphEvent) -> Bool {
+        if a.importance != b.importance { return a.importance > b.importance }
+        return newestFirst(a, b)
     }
 }
 
@@ -137,9 +146,7 @@ struct GraphSummary: Equatable {
             all.append(GraphEvent(node: node, facts: facts, date: date, current: current, people: people))
         }
         events = all.sorted(by: GraphEvent.newestFirst)
-        let ranked = all.sorted {
-            ($0.importance, $0.date ?? Date.distantPast, $1.id) > ($1.importance, $1.date ?? Date.distantPast, $0.id)
-        }
+        let ranked = all.sorted(by: GraphEvent.moreImportant)
         highlights = Array(ranked.prefix(ringLimit)).sorted(by: GraphEvent.newestFirst)
         looseFacts = graph.edges.filter { !eventIds.contains($0.source) && !eventIds.contains($0.target) }
     }
@@ -313,7 +320,7 @@ private enum GraphMetrics {
     static let selectedLine: CGFloat = 2.5
     static let dash: [CGFloat] = [4, 4]
     static let guideDash: [CGFloat] = [2, 5]
-    static let bend = 0.12
+    static let bend: CGFloat = 0.12
     static let barWidth: CGFloat = 4
     static let personSize: CGFloat = 22
     static let peopleShown = 4
@@ -368,47 +375,72 @@ private struct HighlightRing: View {
 
     var body: some View {
         GeometryReader { geometry in
-            let size = geometry.size
-            let center = CGPoint(x: size.width / 2, y: size.height / 2)
-            let place = { (index: Int) -> CGPoint in
-                let unit = RingLayout.point(index, of: events.count)
-                return CGPoint(x: unit.x * size.width, y: unit.y * size.height)
-            }
             ZStack {
-                Canvas { context, _ in
-                    let guide = CGRect(x: size.width * (0.5 - RingLayout.radiusX),
-                                       y: size.height * (0.5 - RingLayout.radiusY),
-                                       width: size.width * RingLayout.radiusX * 2,
-                                       height: size.height * RingLayout.radiusY * 2)
-                    context.stroke(Path(ellipseIn: guide), with: .color(Theme.line),
-                                   style: StrokeStyle(lineWidth: 1, dash: GraphMetrics.guideDash))
-                    for (index, event) in events.enumerated() {
-                        let end = place(index)
-                        // 살짝 휜 선: 가운데에서 바깥으로 퍼지는 느낌을 준다.
-                        let control = CGPoint(x: (center.x + end.x) / 2 + (end.y - center.y) * GraphMetrics.bend,
-                                              y: (center.y + end.y) / 2 - (end.x - center.x) * GraphMetrics.bend)
-                        var path = Path()
-                        path.move(to: center)
-                        path.addQuadCurve(to: end, control: control)
-                        let isSelected = selected == event.id
-                        let dimmed = selected != nil && !isSelected
-                        let opacity = isSelected ? 0.9 : dimmed ? 0.12 : event.current ? 0.45 : 0.25
-                        let width = isSelected ? GraphMetrics.selectedLine
-                            : GraphMetrics.lineWidth * (0.6 + CGFloat(event.importance) / 10)
-                        context.stroke(path, with: .color(event.kind.color.opacity(opacity)),
-                                       style: StrokeStyle(lineWidth: width, lineCap: .round,
-                                                          dash: event.current ? [] : GraphMetrics.dash))
-                    }
-                }
-                ContactBubble(name: contact).position(center)
+                Canvas { context, size in draw(in: &context, size: size) }
+                ContactBubble(name: contact).position(Self.center(geometry.size))
                 ForEach(Array(events.enumerated()), id: \.element.id) { index, event in
-                    EventBubble(event: event, selected: selected == event.id,
-                                dimmed: selected != nil && selected != event.id)
-                        .position(place(index))
-                        .onTapGesture { selected = selected == event.id ? nil : event.id }
+                    bubble(event, at: place(index, in: geometry.size))
                 }
             }
         }
+    }
+
+    private func bubble(_ event: GraphEvent, at point: CGPoint) -> some View {
+        let isSelected = selected == event.id
+        return EventBubble(event: event, selected: isSelected, dimmed: selected != nil && !isSelected)
+            .position(point)
+            .onTapGesture { selected = isSelected ? nil : event.id }
+    }
+
+    private static func center(_ size: CGSize) -> CGPoint {
+        CGPoint(x: size.width / 2, y: size.height / 2)
+    }
+
+    private func place(_ index: Int, in size: CGSize) -> CGPoint {
+        let unit = RingLayout.point(index, of: events.count)
+        return CGPoint(x: unit.x * size.width, y: unit.y * size.height)
+    }
+
+    private func draw(in context: inout GraphicsContext, size: CGSize) {
+        let rx: CGFloat = size.width * CGFloat(RingLayout.radiusX)
+        let ry: CGFloat = size.height * CGFloat(RingLayout.radiusY)
+        let guide = CGRect(x: size.width / 2 - rx, y: size.height / 2 - ry, width: rx * 2, height: ry * 2)
+        context.stroke(Path(ellipseIn: guide), with: .color(Theme.line),
+                       style: StrokeStyle(lineWidth: 1, dash: GraphMetrics.guideDash))
+        let center = Self.center(size)
+        for (index, event) in events.enumerated() {
+            let end = place(index, in: size)
+            context.stroke(curve(from: center, to: end), with: .color(event.kind.color.opacity(lineOpacity(event))),
+                           style: lineStyle(event))
+        }
+    }
+
+    /// 살짝 휜 선: 가운데에서 바깥으로 퍼지는 느낌을 준다.
+    private func curve(from start: CGPoint, to end: CGPoint) -> Path {
+        let bend: CGFloat = GraphMetrics.bend
+        let midX: CGFloat = (start.x + end.x) / 2
+        let midY: CGFloat = (start.y + end.y) / 2
+        let control = CGPoint(x: midX + (end.y - start.y) * bend, y: midY - (end.x - start.x) * bend)
+        var path = Path()
+        path.move(to: start)
+        path.addQuadCurve(to: end, control: control)
+        return path
+    }
+
+    private func lineOpacity(_ event: GraphEvent) -> Double {
+        if selected == event.id { return 0.9 }
+        if selected != nil { return 0.12 }
+        return event.current ? 0.45 : 0.25
+    }
+
+    private func lineStyle(_ event: GraphEvent) -> StrokeStyle {
+        let width: CGFloat
+        if selected == event.id {
+            width = GraphMetrics.selectedLine
+        } else {
+            width = GraphMetrics.lineWidth * (0.6 + CGFloat(event.importance) / 10)
+        }
+        return StrokeStyle(lineWidth: width, lineCap: .round, dash: event.current ? [] : GraphMetrics.dash)
     }
 }
 
@@ -437,7 +469,8 @@ private struct EventBubble: View {
     let dimmed: Bool
 
     var body: some View {
-        let size = GraphMetrics.bubbleBase + GraphMetrics.bubblePerImportance * CGFloat(min(max(event.importance, 1), 10))
+        let level = CGFloat(min(max(event.importance, 1), 10))
+        let size: CGFloat = GraphMetrics.bubbleBase + GraphMetrics.bubblePerImportance * level
         let color = event.kind.color
         ZStack {
             Circle().fill(selected ? color : Theme.surface)
