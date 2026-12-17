@@ -63,9 +63,13 @@ struct ComposeView: View {
                     draftEditor
                     if let waitingSince {
                         // 다시 만드는 동안에는 앞선 결과 대신 기다리는 카드를 보인다.
-                        WaitingCard(alias: alias, since: waitingSince).id("waiting")
+                        WaitingCard(alias: alias, since: waitingSince).id("waiting").riseIn()
                     } else if let result {
-                        if result.result.status == .recommended { recommendation(result) } else { kept(result) }
+                        // 결과는 기다리는 카드 자리에 새로 생기므로 그때마다 아래에서 떠오른다.
+                        Group {
+                            if result.result.status == .recommended { recommendation(result) } else { kept(result) }
+                        }
+                        .riseIn()
                     }
                     if experiment { demoSettings }
                 }

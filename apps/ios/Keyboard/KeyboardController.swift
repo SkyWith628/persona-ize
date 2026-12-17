@@ -334,7 +334,14 @@ final class KeyboardController: UIInputViewController {
             updated.background.backgroundColor = colors.fill
             updated.baseForegroundColor = colors.ink
             button.configuration = updated
-            button.alpha = button.isHighlighted ? 0.7 : 1
+            // 누르는 동안 살짝 줄었다가 놓으면 튕기듯 돌아온다(앱의 버튼과 같은 결). 움직임 줄이기면 투명도만.
+            let pressed = button.isHighlighted
+            let reduce = UIAccessibility.isReduceMotionEnabled
+            UIView.animate(withDuration: pressed ? 0.12 : 0.32, delay: 0, usingSpringWithDamping: pressed ? 1 : 0.62,
+                           initialSpringVelocity: 0, options: [.allowUserInteraction, .beginFromCurrentState]) {
+                button.alpha = pressed ? 0.85 : 1
+                button.transform = pressed && !reduce ? CGAffineTransform(scaleX: 0.96, y: 0.96) : .identity
+            }
         }
         button.titleLabel?.adjustsFontForContentSizeCategory = true
         button.heightAnchor.constraint(greaterThanOrEqualToConstant: Theme.minTouch).isActive = true
@@ -345,7 +352,7 @@ final class KeyboardController: UIInputViewController {
         guard enabled else { return (Theme.Palette.muted, Theme.Palette.surface2) }
         switch kind {
         case .primary: return (Theme.Palette.accentInk, Theme.Palette.accent)
-        case .secondary: return (Theme.Palette.accentStrong, Theme.Palette.surface2)
+        case .secondary: return (Theme.Palette.accentStrong, Theme.Palette.accentSoft)
         case .key: return (Theme.Palette.ink, Theme.Palette.surface2)
         }
     }
