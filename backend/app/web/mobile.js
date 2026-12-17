@@ -313,6 +313,18 @@ function fill(el, ...children) {
 
 const options = (pairs) => pairs.map(([value, label]) => h("option", { value, text: label }));
 
+/** 목록 줄 앞의 동그란 머리글자(이름의 첫 글자). 관계마다 색이 다르다. 낭독기는 이름을 이미 읽으므로 숨긴다. */
+function avatar(name, tone = "") {
+  const first = Array.from(String(name ?? "").trim())[0] ?? "?";
+  return h("span", { class: tone ? `avatar ${tone}` : "avatar", "aria-hidden": "true", text: first.toUpperCase() });
+}
+
+/** 목록 줄 앞의 동그란 아이콘 자리. d는 24×24 선 그림. */
+function iconBadge(...paths) {
+  return h("span", { class: "avatar icon", "aria-hidden": "true" },
+    svg("svg", { viewBox: "0 0 24 24" }, paths.map((d) => svg("path", { d }))));
+}
+
 function card(title, ...children) {
   return h("section", { class: "card" }, title ? h("h2", { class: "card-title", text: title }) : null, ...children);
 }
@@ -1493,6 +1505,7 @@ function contactsRoot() {
     }
     fill(list, h("ul", { class: "list" }, session.contacts.map((contact) => h("li", null,
       h("button", { type: "button", class: "list-btn", onclick: () => pushView(contactDetail(contact)) },
+        avatar(contact.alias, `rel-${contact.relationship_type}`),
         h("span", { class: "stack" },
           h("span", { text: contact.alias }),
           h("span", { class: "small muted", text: relLabel(contact.relationship_type)
@@ -1546,6 +1559,8 @@ function contactDetail(contact) {
       const word = stepLabel(scale.field, slider.value);
       caption.textContent = `${scale.label} · ${word}`;
       slider.setAttribute("aria-valuetext", word);
+      // 막대의 채운 길이(CSS --fill). 1~5 → 0~100%
+      slider.style.setProperty("--fill", `${((Number(slider.value) - 1) / 4) * 100}%`);
     };
     slider.addEventListener("input", () => { paint(); touched(); });
     sliders[scale.field] = { slider, paint };
@@ -1713,6 +1728,7 @@ function contactDetail(contact) {
     fill(conversationList, h("ul", { class: "list" }, state.conversations.map((conversation) => h("li", null,
       h("button", { type: "button", class: "list-btn",
         onclick: () => pushView(conversationView(conversation, contact, loadConversations)) },
+      iconBadge("M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4A2.5 2.5 0 0 1 4 13.5z"),
       h("span", { class: "stack" },
         h("span", { text: conversation.title }),
         h("span", { class: "small muted", text: formatDateTime(conversation.created_at) })))))));
@@ -1786,6 +1802,7 @@ function contactDetail(contact) {
     h("section", { class: "card" },
       h("ul", { class: "list" }, h("li", null,
         h("button", { type: "button", class: "list-btn", onclick: () => pushView(graphView(contact)) },
+          iconBadge("M12 3.5l2.4 5 5.4.6-4 3.7 1.1 5.4L12 15.5l-4.9 2.7 1.1-5.4-4-3.7 5.4-.6z"),
           h("span", { class: "stack" }, h("span", { text: "기억하고 있는 일 보기" })))))),
     h("button", { type: "button", class: "btn danger", text: "이 상대 삭제", onclick: remove }));
 
@@ -2419,6 +2436,8 @@ function historyRoot() {
     fill(list, h("ul", { class: "list" }, state.rewrites.map((rewrite) => h("li", null,
       h("button", { type: "button", class: "list-btn",
         onclick: () => pushView(rewriteDetail(rewrite, aliasOf(rewrite.contact_id), () => load())) },
+      avatar(aliasOf(rewrite.contact_id),
+        `rel-${session.contacts.find((item) => item.id === rewrite.contact_id)?.relationship_type ?? "none"}`),
       h("span", { class: "stack" },
         h("span", { class: "clamp2", text: rewrite.result.result_text }),
         h("span", { class: "small muted", text: [aliasOf(rewrite.contact_id),

@@ -1,7 +1,9 @@
 /* Persona_ize 디자인 토큰 — 모든 화면(index.html, admin.html, 안내 문서)이 이 파일을 먼저 불러온다.
    색·간격·글자 크기는 여기 변수만 쓴다. 화면별 CSS에서 색 값을 직접 적지 않는다.
    의미 색: accent = 주 행동(파랑 하나), ok = 지킨 사실, warn = 확인할 것·원문 유지, bad = 삭제·오류.
-   어두운 테마는 시스템 설정을 따르고, <html data-theme="light|dark">로 덮어쓸 수 있다. */
+   어두운 테마는 시스템 설정을 따르고, <html data-theme="light|dark">로 덮어쓸 수 있다.
+   12/18 다듬기: 금융 앱(토스)의 결을 참고했다 — 차가운 회색 바탕(#f2f4f6) 위 흰 면, 진한 남색 글자,
+   선명한 파랑 하나, 더 둥근 모서리, 아주 옅은 그림자, 감속 곡선의 짧은 움직임. 모바일 웹(mobile.css)과 같은 값. */
 
 :root {
   color-scheme: light dark;
@@ -10,30 +12,33 @@
     "Noto Sans KR", "Malgun Gothic", "Segoe UI", sans-serif;
   --mono: ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace;
 
-  --bg: #f6f6f4;
+  --bg: #f2f4f6;
   --surface: #ffffff;
-  --surface-2: #f0f1f3;
-  --ink: #16171a;
-  --ink-2: #3d4049;
-  --muted: #5c606b;
-  --line: #dcdee4;
-  --line-strong: #b9bcc6;
+  --surface-2: #f2f4f6;
+  --ink: #191f28;
+  --ink-2: #333d4b;
+  --muted: #606b78;
+  --line: #e5e8eb;
+  --line-strong: #d1d6db;
 
-  --accent: #3b5bdb;
-  --accent-strong: #2f49b3;
+  --accent: #1f6ce6;
+  --accent-strong: #1b64da;
   --accent-ink: #ffffff;
-  --accent-soft: #e8ecfb;
+  --accent-soft: #e8f3ff;
 
-  --ok: #1d6b3a;
-  --ok-soft: #e3f4e8;
+  --ok: #04794b;
+  --ok-soft: #e6f6ef;
   --warn: #8a5300;
-  --warn-soft: #fff3d6;
-  --bad: #b3261e;
-  --bad-soft: #fde7e5;
+  --warn-soft: #fff6dc;
+  --bad: #c81e2b;
+  --bad-soft: #ffeeee;
 
-  --radius-s: 6px;
-  --radius: 10px;
-  --radius-l: 14px;
+  --radius-s: 8px;
+  --radius: 12px;
+  --radius-l: 20px;
+
+  --ease: cubic-bezier(0.22, 1, 0.36, 1); /* 빨리 출발해 부드럽게 멈춘다(등장) */
+  --ease-press: cubic-bezier(0.4, 0, 0.2, 1); /* 누름·색 바뀜 */
 
   --space-1: 4px;
   --space-2: 8px;
@@ -56,39 +61,39 @@
   --leading-tight: 1.15; /* 큰 제목의 줄 간격 */
   --tracking-tight: -0.02em; /* 큰 제목의 자간 */
 
-  --shadow-1: 0 1px 2px rgba(20, 22, 30, 0.06), 0 1px 1px rgba(20, 22, 30, 0.04);
-  --shadow-2: 0 10px 30px rgba(20, 22, 30, 0.16);
-  --focus-ring: 0 0 0 3px rgba(59, 91, 219, 0.35);
+  --shadow-1: 0 1px 2px rgba(0, 23, 51, 0.04), 0 4px 16px rgba(0, 23, 51, 0.04);
+  --shadow-2: 0 16px 40px rgba(0, 23, 51, 0.14);
+  --focus-ring: 0 0 0 4px rgba(31, 108, 230, 0.2);
 
-  --control-h: 40px; /* 버튼·입력 높이. 누를 수 있는 것은 이보다 작게 만들지 않는다 */
+  --control-h: 44px; /* 버튼·입력 높이. 누를 수 있는 것은 이보다 작게 만들지 않는다 */
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #111318;
-    --surface: #1a1d24;
-    --surface-2: #22262f;
-    --ink: #e8eaef;
-    --ink-2: #c5c9d3;
-    --muted: #9aa1ae;
-    --line: #2c313b;
-    --line-strong: #414857;
+    --bg: #101013;
+    --surface: #1c1c21;
+    --surface-2: #2a2a31;
+    --ink: #f2f3f5;
+    --ink-2: #d6d9de;
+    --muted: #9ea5af;
+    --line: #2c2c34;
+    --line-strong: #4a4a55;
 
-    --accent: #8aa2ff;
-    --accent-strong: #a9bbff;
-    --accent-ink: #0d1330;
-    --accent-soft: #1f2a52;
+    --accent: #1f6ce6;
+    --accent-strong: #7cb0ff;
+    --accent-ink: #ffffff;
+    --accent-soft: #1b2a44;
 
-    --ok: #6fd69a;
-    --ok-soft: #15321f;
+    --ok: #3fd08a;
+    --ok-soft: #133026;
     --warn: #f2bd5b;
-    --warn-soft: #3a2b0e;
-    --bad: #ff8f85;
-    --bad-soft: #40201c;
+    --warn-soft: #3d3110;
+    --bad: #ff7a84;
+    --bad-soft: #3a1c20;
 
-    --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
-    --shadow-2: 0 10px 30px rgba(0, 0, 0, 0.55);
-    --focus-ring: 0 0 0 3px rgba(138, 162, 255, 0.45);
+    --shadow-1: none;
+    --shadow-2: 0 16px 40px rgba(0, 0, 0, 0.55);
+    --focus-ring: 0 0 0 4px rgba(124, 176, 255, 0.35);
   }
 }
 
@@ -99,28 +104,28 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #111318;
-  --surface: #1a1d24;
-  --surface-2: #22262f;
-  --ink: #e8eaef;
-  --ink-2: #c5c9d3;
-  --muted: #9aa1ae;
-  --line: #2c313b;
-  --line-strong: #414857;
+  --bg: #101013;
+  --surface: #1c1c21;
+  --surface-2: #2a2a31;
+  --ink: #f2f3f5;
+  --ink-2: #d6d9de;
+  --muted: #9ea5af;
+  --line: #2c2c34;
+  --line-strong: #4a4a55;
 
-  --accent: #8aa2ff;
-  --accent-strong: #a9bbff;
-  --accent-ink: #0d1330;
-  --accent-soft: #1f2a52;
+  --accent: #1f6ce6;
+  --accent-strong: #7cb0ff;
+  --accent-ink: #ffffff;
+  --accent-soft: #1b2a44;
 
-  --ok: #6fd69a;
-  --ok-soft: #15321f;
+  --ok: #3fd08a;
+  --ok-soft: #133026;
   --warn: #f2bd5b;
-  --warn-soft: #3a2b0e;
-  --bad: #ff8f85;
-  --bad-soft: #40201c;
+  --warn-soft: #3d3110;
+  --bad: #ff7a84;
+  --bad-soft: #3a1c20;
 
-  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
-  --shadow-2: 0 10px 30px rgba(0, 0, 0, 0.55);
-  --focus-ring: 0 0 0 3px rgba(138, 162, 255, 0.45);
+  --shadow-1: none;
+  --shadow-2: 0 16px 40px rgba(0, 0, 0, 0.55);
+  --focus-ring: 0 0 0 4px rgba(124, 176, 255, 0.35);
 }

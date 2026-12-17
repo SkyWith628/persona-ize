@@ -38,14 +38,17 @@ struct ContactsView: View {
 
     /// 별칭을 크게, 관계는 꼬리표로. 말투를 아직 안 정한 상대는 다음에 할 일을 강조색 글자로 알린다.
     private func row(_ contact: Contact) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Space.s) {
-            Text(contact.alias).font(.title3.weight(.semibold)).foregroundStyle(Theme.ink)
-            HStack(spacing: Theme.Space.s) {
-                Tag(text: Labels.relationship(contact.relationship_type))
-                if contact.persona_version != nil {
-                    Tag(text: "말투 준비됨", kind: .ok, systemImage: "checkmark.circle.fill")
-                } else {
-                    Text("말투 정하기").font(.footnote.weight(.semibold)).foregroundStyle(Theme.accentStrong)
+        HStack(spacing: Theme.Space.m) {
+            Avatar(name: contact.alias, relationship: contact.relationship_type, size: 44)
+            VStack(alignment: .leading, spacing: Theme.Space.s) {
+                Text(contact.alias).font(.title3.weight(.semibold)).foregroundStyle(Theme.ink)
+                HStack(spacing: Theme.Space.s) {
+                    Tag(text: Labels.relationship(contact.relationship_type))
+                    if contact.persona_version != nil {
+                        Tag(text: "말투 준비됨", kind: .ok, systemImage: "checkmark.circle.fill")
+                    } else {
+                        Text("말투 정하기").font(.footnote.weight(.semibold)).foregroundStyle(Theme.accentStrong)
+                    }
                 }
             }
         }
