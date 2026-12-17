@@ -107,11 +107,12 @@ def test_mobile_follows_the_screen_rules() -> None:
     # 다른 저장소는 쓰지 않는다
     assert len(re.findall(r"localStorage\.", script)) == 3
     assert not re.search(r"sessionStorage|indexedDB|document\.cookie", script)
-    # 저장하는 것은 탭 이름과 상대 id뿐 — 토큰·초안·대화 본문을 넣는 호출이 없다
+    # 저장하는 것은 탭 이름·상대 id·실험 설정 켜짐 여부뿐 — 토큰·초안·대화 본문을 넣는 호출이 없다
     assert set(re.findall(r'store\.(?:set|get|remove)\("([^"]+)"', script)) == {
         "tab",
         "lastContact",
         "recentContacts",
+        "experiment",  # 실험용 값 보기 켜짐 여부("1")
     }
     # 주소(URL)에 값을 싣지 않는다: 화면 이동 기록은 주소 없이 쌓고, auth_error는 읽은 뒤 주소에서 지운다
     assert re.findall(r"pushState\(([^)]*)\)", script) == ['{ depth: nav.stacks[tab].length }, ""']

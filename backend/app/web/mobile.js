@@ -1151,6 +1151,8 @@ const compose = {
   get selected() { return session.contacts.find((item) => item.id === this.contact) ?? null; },
   get alias() { return this.selected?.alias ?? "상대"; },
   get condition() { return $("c-condition").value || "auto"; },
+  /** 평가·시연용 값(조건 고르기·상황·소요 시간·토큰)을 보일지. 계정 탭에서 켠다 (아이폰 앱과 같다). */
+  get experiment() { return store.get("experiment") === "1"; },
   get hasPersona() { return this.selected?.persona_version !== null && this.selected?.persona_version !== undefined; },
   /** 직접 고른 B~D는 저장된 말투 설정이 있어야 한다(없으면 서버가 422). auto와 A는 없어도 된다. */
   get needsPersona() { return !this.hasPersona && ["B", "C", "D"].includes(this.condition); },
@@ -1179,6 +1181,19 @@ const compose = {
     $("c-go").addEventListener("click", () => this.rewrite());
     $("c-to-contacts").addEventListener("click", () => showTab("contacts"));
     this.renderCondition();
+    this.renderExperiment();
+  },
+
+  /** 실험 설정을 끄면 숨은 값이 남아 결과를 바꾸지 않게 기본으로 되돌린다. */
+  renderExperiment() {
+    const on = this.experiment;
+    $("c-advanced").hidden = !on;
+    if (!on && ($("c-condition").value !== "auto" || $("c-situation").value)) {
+      $("c-condition").value = "auto";
+      $("c-situation").value = "";
+      this.invalidate(true);
+    }
+    if (this.result) this.renderResult();
   },
 
   /** 로그인 직후: 이 브라우저가 기억한 상대(id)를 불러온다. */
@@ -1270,6 +1285,8 @@ const compose = {
     })));
     fill($("c-contact"), ...options(session.contacts.map((item) => [item.id, item.alias])));
     $("c-contact").value = this.contact;
+    // 상대가 최근 상대 단추에 다 보이면 고르기 목록은 겹치기만 한다
+    $("c-contact").parentElement.hidden = session.contacts.length <= Recents.limit;
     $("c-nopersona").hidden = none || !this.needsPersona;
     this.renderGo();
   },
@@ -1372,7 +1389,7 @@ const compose = {
         copy,
         h("button", { type: "button", class: "btn", text: "초안 칸에 옮기기", onclick: () => this.apply(rewrite) }),
         (result.change_reasons ?? []).filter(Boolean).map((reason) => h("p", { class: "small muted", text: `바꾼 이유 · ${reason}` })),
-        h("p", { class: "small muted", text: metaLine(resultMeta(rewrite, this.requested)) })),
+        this.experiment ? h("p", { class: "small muted", text: metaLine(resultMeta(rewrite, this.requested)) }) : null),
       this.footer("복사만 해요. 전송은 직접 합니다."),
     ];
   },
@@ -1392,7 +1409,7 @@ const compose = {
         h("div", { class: "link-row" },
           h("button", { type: "button", class: "text-btn", text: "닫기", onclick: () => { this.result = null; this.renderResult(); } }),
           h("button", { type: "button", class: "text-btn", text: "다시 만들기", onclick: () => this.rewrite() })),
-        h("p", { class: "small muted", text: metaLine(resultMeta(rewrite, this.requested)) })),
+        this.experiment ? h("p", { class: "small muted", text: metaLine(resultMeta(rewrite, this.requested)) }) : null),
       this.footer(DRAFT_KEPT),
     ];
   },
@@ -1480,7 +1497,7 @@ function contactsRoot() {
           h("span", { text: contact.alias }),
           h("span", { class: "small muted", text: relLabel(contact.relationship_type)
             + (contact.persona_version !== null && contact.persona_version !== undefined
-              ? ` · 말투 설정 v${contact.persona_version}` : " · 말투 설정 없음") })))))));
+              ? "" : " · 말투 설정 없음") })))))));
   };
 
   const form = h("form", { class: "card", novalidate: true, onsubmit: (event) => {
@@ -1500,7 +1517,7 @@ function contactsRoot() {
   field("이름(별칭)", alias),
   field("관계", relationship, { inline: true }),
   add,
-  h("p", { class: "note", text: "실명 대신 별칭을 써도 돼요. 관계에 맞는 기본 말투로 시작하고, 상대를 눌러 고칠 수 있어요." }));
+  h("p", { class: "note", text: "실명 대신 별칭을 써도 돼요." }));
 
   sync();
   return {
@@ -1515,7 +1532,7 @@ function contactDetail(contact) {
   const state = { version: null, dirty: false, conversations: [], suggestion: null, cardDismissed: false };
   const personaTitle = h("h2", { class: "card-title" });
   const paintTitle = () => {
-    const base = state.version === null ? "말투 설정 (아직 저장 전)" : `말투 설정 v${state.version}`;
+    const base = state.version === null ? "말투 설정 (아직 저장 전)" : "말투 설정";
     personaTitle.textContent = state.dirty && state.version !== null ? `${base} · 저장하지 않은 변경 있음` : base;
   };
   const touched = () => { state.dirty = true; paintTitle(); };
@@ -1579,7 +1596,7 @@ function contactDetail(contact) {
     state.version = persona.version;
     state.dirty = false;
     writeSettings(persona.settings);
-    saveButton.textContent = "저장 (새 버전)";
+    saveButton.textContent = "저장";
     paintTitle();
   };
 
@@ -1761,18 +1778,15 @@ function contactDetail(contact) {
       field("메모", notes),
       saveButton,
       suggestButton,
-      suggestionBox,
-      h("p", { class: "note", text: "여기에 저장한 값으로 다듬어요. 제안은 편집 칸만 채우고, ‘저장’을 눌러야 반영돼요. 호칭은 여기 넣은 것만 써요." })),
+      suggestionBox),
     h("section", { class: "card" },
       h("h2", { class: "card-title", text: "과거 대화" }),
       conversationList,
-      h("button", { type: "button", class: "btn", text: "대화 가져오기", onclick: openImport }),
-      h("p", { class: "note", text: "가져온 대화에서 내 말투와 지난 약속을 읽어 첨삭에 참고해요. 카카오톡·텔레그램 내보내기 파일이나 붙여넣기를 쓸 수 있어요." })),
+      h("button", { type: "button", class: "btn", text: "대화 가져오기", onclick: openImport })),
     h("section", { class: "card" },
       h("ul", { class: "list" }, h("li", null,
         h("button", { type: "button", class: "list-btn", onclick: () => pushView(graphView(contact)) },
           h("span", { class: "stack" }, h("span", { text: "기억하고 있는 일 보기" })))))),
-    h("p", { class: "outside-note", text: "올린 대화에서 뽑은 사람·사건·약속이에요. 다듬을 때 참고해요." }),
     h("button", { type: "button", class: "btn danger", text: "이 상대 삭제", onclick: remove }));
 
   paintTitle();
@@ -2147,7 +2161,6 @@ function conversationView(conversation, contact, changed, firstJob = null) {
     resume: () => quiet(loadAll),
     el: h("div", { class: "view" },
       phases,
-      h("p", { class: "outside-note", text: "이 상대에게 쓰는 말투는 이전 화면의 말투 설정에서 직접 정해요. 가져온 대화는 제안과 참고 표현에 쓰여요." }),
       h("section", { class: "card" }, messagesTitle, messageList),
       h("button", { type: "button", class: "btn", text: "이어서 가져오기", onclick: openImport }),
       h("button", { type: "button", class: "btn danger", text: "이 대화방 삭제", onclick: remove })),
@@ -2408,8 +2421,10 @@ function historyRoot() {
         onclick: () => pushView(rewriteDetail(rewrite, aliasOf(rewrite.contact_id), () => load())) },
       h("span", { class: "stack" },
         h("span", { class: "clamp2", text: rewrite.result.result_text }),
-        h("span", { class: "small muted", text: [aliasOf(rewrite.contact_id), statusView(rewrite.result).label,
-          `조건 ${rewrite.condition}`, formatDateTime(rewrite.created_at)].join(" · ") })))))));
+        h("span", { class: "small muted", text: [aliasOf(rewrite.contact_id),
+          rewrite.result.status === "recommended" ? null : statusView(rewrite.result).label,
+          compose.experiment ? `조건 ${rewrite.condition}` : null, formatDateTime(rewrite.created_at)]
+          .filter(Boolean).join(" · ") })))))));
   };
 
   /** 목록 조회는 화면을 막지 않는다. 늦게 온 응답은 버린다. append면 마지막 항목의 created_at 앞을 더 읽는다. */
@@ -2476,7 +2491,8 @@ function rewriteDetail(rewrite, alias, changed) {
         fallback ? h("p", { class: "small", text: fallback.lead }) : null,
         fallback && fallback.items.length ? h("ul", { class: "plain-list small" }, fallback.items.map((item) => h("li", { text: item }))) : null,
         text,
-        h("p", { class: "small muted", text: `${alias} · ${metaLine(resultMeta(rewrite))} · ${formatDateTime(rewrite.created_at)}` }),
+        h("p", { class: "small muted", text: [alias, compose.experiment ? metaLine(resultMeta(rewrite)) : null,
+          formatDateTime(rewrite.created_at)].filter(Boolean).join(" · ") }),
         recommended ? h("button", { type: "button", class: "btn primary", text: "복사하기", onclick: () => run(async () => {
           const copied = await copyText(result.result_text);
           if (!copied) selectText(text);
@@ -2518,10 +2534,22 @@ function accountRoot() {
       const count = data.rewrite_limit > 0
         ? `${formatNumber(data.rewrites)} / ${formatNumber(data.rewrite_limit)}회`
         : `${formatNumber(data.rewrites)}회`;
-      usage.textContent = `오늘 첨삭 ${count} · ${formatNumber((data.input_tokens ?? 0) + (data.output_tokens ?? 0))} 토큰`;
+      const tokens = formatNumber((data.input_tokens ?? 0) + (data.output_tokens ?? 0));
+      usage.textContent = compose.experiment ? `오늘 첨삭 ${count} · ${tokens} 토큰` : `오늘 첨삭 ${count}`;
       usage.hidden = false;
     } catch { /* 표시용 */ }
   };
+
+  const experimentBox = h("input", { id: "a-experiment", type: "checkbox", checked: compose.experiment,
+    onchange: (event) => {
+      if (event.target.checked) store.set("experiment", "1"); else store.remove("experiment");
+      compose.renderExperiment();
+      loadUsage();
+    } });
+  const experimentForm = h("section", { class: "card" },
+    h("h2", { class: "card-title", text: "실험 설정" }),
+    h("div", { class: "check-row" }, experimentBox, h("label", { for: "a-experiment", text: "실험용 값 보기" })),
+    h("p", { class: "note", text: "켜면 작성 화면에 조건·상황 입력이, 결과와 이력에 조건이, 여기에 토큰 수가 보여요. 평가나 시연 때만 켜요." }));
 
   const fact = (name, value) => h("div", null, h("dt", { text: name }), h("dd", { class: "selectable", text: value }));
 
@@ -2575,15 +2603,15 @@ function accountRoot() {
     el: h("div", { class: "view" },
       card("계정",
         h("p", { class: "strong", text: account.displayName || username }),
-        h("dl", { class: "facts" },
-          fact("아이디", username || "알 수 없음"),
-          fact("이메일", account.email || "등록 안 됨"),
-          fact("이름", account.displayName || "등록 안 됨"),
-          fact("로그인 수단", account.providers.map(providerLabel).join(", ") || "알 수 없음")),
+        // 제목에 이미 보이는 값과 비어 있는 값은 줄로 두지 않는다
+        account.displayName || account.email ? h("dl", { class: "facts" },
+          account.displayName ? fact("아이디", username || "알 수 없음") : null,
+          account.email ? fact("이메일", account.email) : null) : null,
         usage,
         account.isAdmin ? h("a", { class: "btn", href: "/admin", text: "관리자 화면 열기" }) : null,
         h("button", { type: "button", class: "btn", text: "로그아웃", onclick: logout })),
       hasPassword ? passwordForm : null,
+      experimentForm,
       deleteForm,
       h("p", { class: "outside-note links" },
         h("a", { href: "/privacy", target: "_blank", rel: "noopener", text: "개인정보 처리방침" }), " · ",

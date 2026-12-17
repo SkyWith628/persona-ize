@@ -158,8 +158,6 @@ struct ComposeView: View {
                 .frame(minHeight: Metric.draftMinHeight)
                 .accessibilityLabel("초안").focused($editing)
                 .card(padding: Theme.Space.m)
-            Text("버튼을 누르면 초안을 서버로 보내 AI가 다듬어요. 지금은 지어낸 대화만 넣어 주세요.")
-                .font(.footnote).foregroundStyle(Theme.muted)
         }
     }
 
