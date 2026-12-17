@@ -187,14 +187,20 @@ code {
   white-space: nowrap;
   cursor: pointer;
   transition:
-    background-color 0.15s ease,
-    border-color 0.15s ease;
+    background-color 0.15s var(--ease-press),
+    border-color 0.15s var(--ease-press),
+    transform 0.15s var(--ease-press),
+    filter 0.15s var(--ease-press);
 }
 
-/* 보조 버튼은 조용하게 두고, 올렸을 때만 면과 테두리를 한 단계 진하게 */
+/* 보조 버튼은 조용하게 두고, 올렸을 때만 면과 테두리를 한 단계 진하게. 누르면 0.97배로 줄었다 돌아온다 */
 .btn:hover {
   background: var(--surface-2);
   border-color: var(--line-strong);
+}
+
+.btn:not(:disabled):not([aria-disabled="true"]):active {
+  transform: scale(0.97);
 }
 
 .btn:disabled,
@@ -213,8 +219,9 @@ code {
 }
 
 .btn-primary:hover {
-  background: var(--accent-strong);
-  border-color: var(--accent-strong);
+  background: var(--accent);
+  border-color: var(--accent);
+  filter: brightness(0.92);
 }
 
 .btn-lg {
@@ -348,11 +355,15 @@ fieldset.field > legend {
   width: 100%;
   min-height: var(--control-h);
   padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--line);
+  /* 회색 면 칸: 평소에는 테두리가 면과 같은 색이라 안 보이고, 고르면 흰 면 + 파란 테두리로 선다 */
+  border: 1px solid var(--surface-2);
   border-radius: var(--radius);
-  background: var(--surface);
+  background: var(--surface-2);
   color: var(--ink);
-  transition: border-color 0.15s ease;
+  transition:
+    border-color 0.2s var(--ease),
+    background-color 0.2s var(--ease),
+    box-shadow 0.2s var(--ease);
 }
 
 .input:hover,
@@ -360,10 +371,13 @@ fieldset.field > legend {
   border-color: var(--line-strong);
 }
 
-/* 포커스: 테두리 색 + 바깥 선 + 번짐(공통 :focus-visible)까지 세 겹으로 분명하게 */
+/* 포커스: 테두리 색 + 흰 면 + 번짐(공통 :focus-visible)까지 세 겹으로 분명하게 */
+.input:focus,
+.textarea:focus,
 .input:focus-visible,
 .textarea:focus-visible {
   border-color: var(--accent);
+  background: var(--surface);
 }
 
 .textarea {
@@ -501,8 +515,13 @@ select.input {
   cursor: pointer;
   white-space: nowrap;
   transition:
-    background-color 0.15s ease,
-    border-color 0.15s ease;
+    background-color 0.15s var(--ease-press),
+    border-color 0.15s var(--ease-press),
+    transform 0.15s var(--ease-press);
+}
+
+.chip:not(:disabled):active {
+  transform: scale(0.95);
 }
 
 .chip:hover {
@@ -564,7 +583,7 @@ select.input {
   justify-content: center;
   width: 26px;
   height: 26px;
-  border-radius: 8px;
+  border-radius: 50%;
   background: var(--accent-soft);
   color: var(--accent-strong);
   font-size: var(--text-xs);
@@ -574,7 +593,7 @@ select.input {
 .avatar-lg {
   width: 44px;
   height: 44px;
-  border-radius: var(--radius);
+  border-radius: 50%;
   font-size: var(--text-l);
 }
 
@@ -593,7 +612,7 @@ select.input {
   border: 1px solid color-mix(in srgb, var(--line) 50%, transparent);
   border-radius: var(--radius-l);
   padding: var(--space-6);
-  box-shadow: none;
+  box-shadow: var(--shadow-1);
 }
 
 /* 카드 여백이 바뀌어도 붙박이 저장 줄이 카드 양 끝까지 닿게 한다 */
@@ -1506,5 +1525,77 @@ mark {
     animation: none !important;
     transition: none !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* ---------- 움직임 ----------
+   화면을 바꾸면 본문 구역이 아래에서 떠오르며 차례로(40ms 간격) 나타난다. 짧고(0.32초) 감속하는 등장만 쓰고,
+   위치는 10px만 움직인다. 알림·메뉴·대화상자도 같은 결. 움직임 줄이기 설정이면 모두 끈다. */
+
+@keyframes pz-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes pz-pop {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.main > *,
+.main > * > .card,
+.main > * > section {
+  animation: pz-rise 0.32s var(--ease) both;
+}
+
+.main > * > :nth-child(2) {
+  animation-delay: 40ms;
+}
+
+.main > * > :nth-child(3) {
+  animation-delay: 80ms;
+}
+
+.main > * > :nth-child(n + 4) {
+  animation-delay: 120ms;
+}
+
+.toast,
+.combo-list,
+dialog[open] {
+  animation: pz-pop 0.24s var(--ease) both;
+}
+
+.table tbody tr {
+  transition: background-color 0.15s var(--ease-press);
+}
+
+.table tbody tr:hover {
+  background: color-mix(in srgb, var(--surface-2) 60%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .btn:active,
+  .chip:active {
+    transform: none !important;
   }
 }

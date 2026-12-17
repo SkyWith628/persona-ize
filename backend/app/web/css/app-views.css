@@ -63,12 +63,26 @@
   color: var(--ink);
 }
 
-/* 지금 화면: 색 + 굵은 글자 + 왼쪽 막대 */
+/* 지금 화면: 가라앉은 회색 면 + 진한 굵은 글자 + 왼쪽 앞의 파란 점(색만으로 가르지 않는다) */
+.side-link {
+  transition:
+    background-color 0.15s var(--ease-press),
+    color 0.15s var(--ease-press);
+}
+
 .side-link[aria-current="page"] {
-  background: var(--accent-soft);
-  color: var(--accent-strong);
-  font-weight: 800;
-  box-shadow: inset 3px 0 0 var(--accent);
+  background: var(--surface-2);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.side-link[aria-current="page"]::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  margin-right: var(--space-2);
+  border-radius: 50%;
+  background: var(--accent);
 }
 
 .side-foot {
@@ -559,10 +573,9 @@
 }
 
 /* 아직 결과가 없는 자리: 점선 테두리만 남기고 면은 비운다 */
+/* 결과 전: 비어 보이지 않게 흰 면 카드에 약속 세 줄을 동그란 표시와 함께 줄 목록처럼 둔다 */
 .output-idle {
-  border: 1px dashed var(--line-strong);
-  box-shadow: none;
-  background: transparent;
+  background: var(--surface);
 }
 
 .output-idle .output-title {
@@ -572,13 +585,51 @@
 .promise-list {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--space-2);
   font-size: var(--text-s);
   color: var(--muted);
+  counter-reset: promise;
+}
+
+.promise-list li {
+  position: relative;
+  padding: var(--space-3) var(--space-3) var(--space-3) calc(var(--space-3) + 36px);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  counter-increment: promise;
+  animation: pz-rise 0.32s var(--ease) both;
+}
+
+.promise-list li:nth-child(2) {
+  animation-delay: 60ms;
+}
+
+.promise-list li:nth-child(3) {
+  animation-delay: 120ms;
+}
+
+.promise-list li::before {
+  content: counter(promise);
+  position: absolute;
+  left: var(--space-3);
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-weight: 700;
+  font-size: var(--text-xs);
 }
 
 .promise-list strong {
-  color: var(--ink-2);
+  display: block;
+  color: var(--ink);
+  font-size: var(--text);
 }
 
 .output-loading .skeleton {

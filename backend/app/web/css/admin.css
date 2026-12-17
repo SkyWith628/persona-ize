@@ -215,8 +215,9 @@ main:focus {
 }
 
 .btn:hover:not(:disabled) {
-  background: var(--accent-strong);
-  border-color: var(--accent-strong);
+  background: var(--accent);
+  border-color: var(--accent);
+  filter: brightness(0.92);
 }
 
 .btn.ghost {
@@ -226,6 +227,7 @@ main:focus {
 }
 
 .btn.ghost:hover:not(:disabled) {
+  filter: none;
   background: var(--accent-soft);
   border-color: var(--line-strong);
 }

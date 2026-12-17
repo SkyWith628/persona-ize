@@ -764,9 +764,9 @@ export function mountCompose(root, ctx) {
       h(
         "ul",
         { class: "promise-list" },
-        h("li", null, h("strong", null, "사실은 그대로"), " — 날짜·숫자·약속이 바뀌면 추천하지 않고 초안을 그대로 둬요."),
-        h("li", null, h("strong", null, "내 말투로"), " — 상대마다 정해 둔 말투와 내가 실제로 쓴 표현을 따라요."),
-        h("li", null, h("strong", null, "자동으로 보내지 않아요"), " — 복사까지만 해요. 전송은 직접 합니다."),
+        h("li", null, h("strong", null, "사실은 그대로"), " 날짜·숫자·약속이 바뀌면 추천하지 않고 초안을 그대로 둬요."),
+        h("li", null, h("strong", null, "내 말투로"), " 상대마다 정해 둔 말투와 내가 실제로 쓴 표현을 따라요."),
+        h("li", null, h("strong", null, "자동으로 보내지 않아요"), " 복사까지만 해요. 전송은 직접 합니다."),
       ),
     );
   }
