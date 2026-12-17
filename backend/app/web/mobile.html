@@ -72,7 +72,6 @@
       <button id="to-signup" type="button" class="btn" hidden>이메일로 가입</button>
       <p id="signup-closed" class="note" hidden>지금은 새로 가입할 수 없어요. 이미 계정이 있으면 로그인해 주세요.</p>
       <p id="policy-missing" class="note" hidden>서버 설정을 읽지 못했어요. 가입·소셜 로그인 버튼이 보이지 않으면 잠시 뒤 새로 고쳐 주세요.</p>
-      <p class="note">비밀번호는 이 브라우저에 저장하지 않아요. 로그인 상태는 서버 세션 쿠키로만 유지돼요.</p>
     </form>
 
     <form id="signup-form" class="card" novalidate hidden>
@@ -215,12 +214,12 @@
                       placeholder="보낼 메시지 초안을 적어 주세요"></textarea>
             <p id="c-count" class="note count">0 / 2,000자</p>
             <button id="c-go" type="button" class="btn primary" disabled>상대에게 맞게</button>
-            <p class="note">누르면 서버에서 AI가 초안을 다듬어요. 아무에게도 자동으로 보내지 않아요 — 복사해서 직접 보내요.</p>
           </section>
 
           <div id="c-result" class="group" aria-live="polite"></div>
 
-          <details class="card disclosure">
+          <!-- 실험 설정(계정 탭)을 켰을 때만 보인다 -->
+          <details id="c-advanced" class="card disclosure" hidden>
             <summary>고급 · 실험 조건</summary>
             <div class="field inline">
               <label for="c-condition">조건</label>
