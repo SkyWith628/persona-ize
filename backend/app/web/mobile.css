@@ -210,6 +210,8 @@ h1:focus { outline: none; }
 }
 .disclosure > summary { padding: 10px 0; margin: -10px 0; cursor: pointer; font-weight: 600; border-radius: 8px; }
 .disclosure[open] > summary { margin-bottom: 0; }
+/* 닫힌 카드는 숨은 내용과의 간격(gap)이 아래 여백으로 남는다 */
+.disclosure:not([open]) { gap: 0; }
 .card-title { font-size: 0.86rem; font-weight: 600; color: var(--muted); letter-spacing: 0.01em; }
 .note { font-size: 0.82rem; color: var(--muted); }
 .outside-note { font-size: 0.82rem; color: var(--muted); padding: 0 4px; margin-top: -6px; }
@@ -223,6 +225,8 @@ h1:focus { outline: none; }
 .selectable { -webkit-user-select: text; user-select: text; }
 .stack { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .group { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+/* 아직 결과가 없는 칸이 화면 사이 간격만 두 번 남기지 않게 */
+.group:empty { display: none; }
 .outside-note.below { margin-top: 8px; }
 
 /* ---------- 입력 ---------- */
