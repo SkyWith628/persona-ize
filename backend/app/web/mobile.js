@@ -177,64 +177,105 @@ export const Recents = {
   },
 };
 
-/** 상대를 가운데에 두고 직접 이어진 노드를 안쪽 원, 나머지를 바깥 원에 놓는다. 좌표는 0~1. */
-export const GraphLayout = {
-  innerRadius: 0.21,
-  staggerRadius: 0.31,
-  crowdedFrom: 8,
-  outerRadius: 0.39,
+/** 사건 종류. 서버의 `event_type`(graph/schema.py Event)과 같은 값이고 모르는 값은 기타다 (아이폰 앱과 같은 순서·이름). */
+export const EVENT_KINDS = [
+  { id: "request", label: "부탁" },
+  { id: "refusal", label: "거절" },
+  { id: "apology", label: "사과" },
+  { id: "schedule", label: "일정" },
+  { id: "promise", label: "약속" },
+  { id: "conflict", label: "갈등" },
+  { id: "status", label: "변화" },
+  { id: "other", label: "기타" },
+];
 
-  /** @returns {Map<string, {x: number, y: number}>} */
-  positions(graph) {
-    const result = new Map();
-    const center = graph.center_id ?? graph.nodes[0]?.id;
-    if (center === undefined || center === null) return result;
-    const neighbors = new Map();
-    const link = (from, to) => {
-      if (!neighbors.has(from)) neighbors.set(from, new Set());
-      neighbors.get(from).add(to);
-    };
-    for (const edge of graph.edges) {
-      if (edge.source === edge.target) continue;
-      link(edge.source, edge.target);
-      link(edge.target, edge.source);
+export const eventKind = (raw) => (EVENT_KINDS.some((kind) => kind.id === raw) ? raw : "other");
+export const kindLabel = (id) => EVENT_KINDS.find((kind) => kind.id === id)?.label ?? "기타";
+
+const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
+const kstParts = (ms) => {
+  const date = new Date(ms + KST_OFFSET_MS);
+  return { year: date.getUTCFullYear(), month: date.getUTCMonth() + 1, day: date.getUTCDate() };
+};
+
+/**
+ * 그래프 응답(`GET /v1/contacts/{id}/graph`)을 화면 모양으로 묶는다: 사건마다 닿은 사실·함께 나온 사람,
+ * 고리에 올릴 중요한 사건 몇 개, 사건에 안 닿은 사실. 아이폰 앱 `GraphSummary`와 같은 규칙.
+ */
+export const GraphSummary = {
+  ringLimit: 7,
+
+  build(graph, ringLimit = GraphSummary.ringLimit) {
+    const byId = new Map();
+    for (const node of graph.nodes) if (!byId.has(node.id)) byId.set(node.id, node);
+    const eventIds = new Set(graph.nodes.filter((node) => node.kind === "event").map((node) => node.id));
+    const all = [];
+    for (const node of graph.nodes) {
+      if (node.kind !== "event") continue;
+      const facts = graph.edges.filter((edge) => edge.source === node.id || edge.target === node.id);
+      const seen = new Set();
+      const people = [];
+      for (const id of facts.flatMap((edge) => [edge.source, edge.target])) {
+        if (id === node.id || eventIds.has(id) || seen.has(id)) continue;
+        seen.add(id);
+        const person = byId.get(id);
+        if (person && !person.is_contact) people.push(person);
+      }
+      const times = facts.map((edge) => Date.parse(edge.valid_at ?? "")).filter((ms) => Number.isFinite(ms));
+      all.push({
+        id: node.id,
+        node,
+        facts,
+        people,
+        date: times.length ? Math.max(...times) : null,
+        current: !facts.length || facts.some((edge) => edge.current),
+        kind: eventKind(node.event_type),
+        importance: Number.isFinite(node.importance) ? node.importance : 5,
+        headline: node.summary || facts[0]?.fact || "",
+      });
     }
-    const point = (angle, radius) => ({ x: 0.5 + radius * Math.cos(angle), y: 0.5 + radius * Math.sin(angle) });
-    const others = graph.nodes.map((node) => node.id).filter((id) => id !== center);
-    const inner = others.filter((id) => neighbors.get(center)?.has(id));
-    const angles = new Map();
-    result.set(center, { x: 0.5, y: 0.5 });
-    inner.forEach((id, index) => {
-      const angle = -Math.PI / 2 + (2 * Math.PI * index) / inner.length;
-      angles.set(id, angle);
-      // 안쪽 노드가 많으면 한 줄에 다 못 놓는다(이름표가 겹친다) — 하나 걸러 조금 바깥에 둔다.
-      const crowded = inner.length > GraphLayout.crowdedFrom && index % 2 === 1;
-      result.set(id, point(angle, crowded ? GraphLayout.staggerRadius : GraphLayout.innerRadius));
-    });
-    // 바깥 노드는 이어진 안쪽 노드 가까이 오도록 그 각도 순으로 늘어놓는다.
-    const anchor = (id) => {
-      const linked = [...(neighbors.get(id) ?? [])].filter((other) => angles.has(other)).map((other) => angles.get(other));
-      return linked.length ? linked.reduce((sum, value) => sum + value, 0) / linked.length : 0;
-    };
-    const outer = others.filter((id) => !inner.includes(id)).sort((a, b) => anchor(a) - anchor(b));
-    outer.forEach((id, index) => {
-      const offset = inner.length ? Math.PI / Math.max(outer.length, 2) : 0;
-      result.set(id, point(-Math.PI / 2 + offset + (2 * Math.PI * index) / outer.length, GraphLayout.outerRadius));
-    });
+    const events = [...all].sort(GraphSummary.newestFirst);
+    const highlights = [...all].sort(GraphSummary.moreImportant).slice(0, ringLimit).sort(GraphSummary.newestFirst);
+    const looseFacts = graph.edges.filter((edge) => !eventIds.has(edge.source) && !eventIds.has(edge.target));
+    return { events, highlights, looseFacts };
+  },
+
+  newestFirst(a, b) {
+    const left = a.date ?? -Infinity;
+    const right = b.date ?? -Infinity;
+    if (left !== right) return right > left ? 1 : -1;
+    return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+  },
+
+  /** 중요도가 높은 것 먼저, 같으면 최근 것 먼저. */
+  moreImportant(a, b) {
+    if (a.importance !== b.importance) return b.importance - a.importance;
+    return GraphSummary.newestFirst(a, b);
+  },
+
+  /** 최근 순 사건을 달마다(한국 시간) 묶는다. 시점이 없는 사건은 "날짜 모름"으로. */
+  months(events) {
+    const result = [];
+    for (const event of events) {
+      const title = event.date === null ? "날짜 모름" : (({ year, month }) => `${year}년 ${month}월`)(kstParts(event.date));
+      const last = result[result.length - 1];
+      if (last && last.title === title) last.events.push(event);
+      else result.push({ title, events: [event] });
+    }
     return result;
   },
 
-  /** 노드 쌍마다 선 하나. 유효한 사실이 하나라도 있으면 실선(current). */
-  links(graph) {
-    const pairs = new Map();
-    for (const edge of graph.edges) {
-      if (edge.source === edge.target) continue;
-      const [a, b] = [edge.source, edge.target].sort();
-      const key = JSON.stringify([a, b]);
-      const known = pairs.get(key);
-      pairs.set(key, { a, b, current: Boolean(known?.current) || Boolean(edge.current) });
-    }
-    return [...pairs.values()];
+  /** 타임라인 줄의 짧은 날짜 (한국 시간 M/d). */
+  short(ms) {
+    const { month, day } = kstParts(ms);
+    return `${month}/${day}`;
+  },
+
+  /** 고리 위 자리. 12시 방향에서 시계 방향으로 고르게 놓는다. 좌표는 0~1. */
+  ringPoint(index, count, radius = 0.34) {
+    if (count <= 0) return { x: 0.5, y: 0.5 };
+    const angle = -Math.PI / 2 + (2 * Math.PI * index) / count;
+    return { x: 0.5 + radius * Math.cos(angle), y: 0.5 + radius * Math.sin(angle) };
   },
 };
 
@@ -1747,8 +1788,8 @@ function contactDetail(contact) {
     h("section", { class: "card" },
       h("ul", { class: "list" }, h("li", null,
         h("button", { type: "button", class: "list-btn", onclick: () => pushView(graphView(contact)) },
-          h("span", { class: "stack" }, h("span", { text: "맥락 그래프 보기" })))))),
-    h("p", { class: "outside-note", text: "가져온 대화에서 서버가 뽑은 사람·사건·사실이에요. 지난 약속과 겹치는지 볼 때 참고해요." }),
+          h("span", { class: "stack" }, h("span", { text: "기억하고 있는 일 보기" })))))),
+    h("p", { class: "outside-note", text: "가져온 대화에서 정리한 사람·사건·약속이에요. 지난 약속과 겹치는지 볼 때 참고해요." }),
     h("button", { type: "button", class: "btn danger", text: "이 상대 삭제", onclick: remove }));
 
   paintTitle();
@@ -2132,127 +2173,185 @@ function conversationView(conversation, contact, changed, firstJob = null) {
 
 // ---------- 맥락 그래프 ----------
 
-const GRAPH_W = 360;
-const GRAPH_H = 340;
+const RING_W = 360;
+const RING_H = 320;
+const CONTACT_R = 28;
 
-/** 노드 이름을 두 줄까지로 자른다 (SVG 글은 자동 줄바꿈이 없다). */
-function labelLines(name) {
+/** 이름을 한 줄 길이로 자른다 (SVG 글은 자동 줄바꿈이 없다). */
+function clip(name, max = 8) {
   const chars = Array.from(String(name ?? ""));
-  if (chars.length <= 7) return [chars.join("")];
-  const second = chars.slice(7, 14);
-  if (chars.length > 14) second[second.length - 1] = "…";
-  return [chars.slice(0, 7).join(""), second.join("")];
+  return chars.length <= max ? chars.join("") : `${chars.slice(0, max - 1).join("")}…`;
 }
 
-/** 상대 한 명 주변의 맥락 그래프(`GET /v1/contacts/{id}/graph`): 그림(노드를 누르면 그 노드의 사실만) + 사실 목록. */
+/** 사건 종류 꼬리표: 종류 색의 옅은 면에 이름. */
+const kindTag = (kind) => h("span", { class: `kind-tag k-${kind}`, text: kindLabel(kind) });
+
+/** 함께 나온 사람: 이름 첫 글자 동그라미 넷까지 + 남은 수. */
+function peopleRow(people) {
+  if (!people.length) return null;
+  const shown = people.slice(0, 4);
+  return h("span", { class: "people", "aria-label": `함께 나온 사람 ${people.map((person) => person.name).join(", ")}` },
+    shown.map((person) => h("span", { class: "person-dot", "aria-hidden": "true", text: Array.from(person.name)[0] ?? "?" })),
+    people.length > shown.length ? h("span", { class: "small muted", text: `+${people.length - shown.length}` }) : null);
+}
+
+/**
+ * 상대 한 명과 있었던 일(`GET /v1/contacts/{id}/graph`). 아이폰 앱과 같은 구성:
+ * 숫자 셋 → 중요한 사건 고리(누르면 자세히) → 종류 거르기 → 달별 타임라인(누르면 사실 펼침) → 사람 사이 사실.
+ */
 function graphView(contact) {
-  const state = { graph: null, selected: null };
+  const state = { graph: null, selected: null, filter: null, expanded: new Set() };
   const body = h("div", { class: "view" });
-  let paintSelection = () => {};
 
   const nameOf = (id) => state.graph.nodes.find((node) => node.id === id)?.name ?? "?";
   const caption = (edge) => {
     const parts = [`${nameOf(edge.source)} → ${nameOf(edge.target)}`];
     if (edge.valid_at) parts.push(formatDateTime(edge.valid_at));
-    if (!edge.current) parts.push("지난 사실");
     return parts.join(" · ");
   };
+  const factLine = (edge) => h("li", { class: "fact" },
+    h("div", { class: edge.current ? "" : "muted", text: edge.fact }),
+    h("div", { class: "small muted", text: caption(edge) }));
 
-  const diagram = (graph, details) => {
-    const unit = GraphLayout.positions(graph);
-    const place = (id) => {
-      const point = unit.get(id);
-      return point ? { x: point.x * GRAPH_W, y: point.y * GRAPH_H } : null;
+  const stats = (events) => h("div", { class: "graph-stats" },
+    [[events.length, "함께한 일", ""], [events.filter((event) => !event.current).length, "지난 일", "muted"],
+      [events.filter((event) => event.kind === "conflict").length, "갈등", "bad"]]
+      .map(([value, label, tone]) => h("div", { class: "stat" },
+        h("strong", { class: tone, text: formatNumber(value) }), h("span", { class: "small muted", text: label }))));
+
+  const ring = (summary, onPick) => {
+    const center = { x: RING_W / 2, y: RING_H / 2 };
+    const count = summary.highlights.length;
+    const place = (index) => {
+      const unit = GraphSummary.ringPoint(index, count);
+      return { x: unit.x * RING_W, y: unit.y * RING_H };
     };
     const lines = [];
-    for (const link of GraphLayout.links(graph)) {
-      const from = place(link.a);
-      const to = place(link.b);
-      if (!from || !to) continue;
-      const line = svg("line", { class: link.current ? "link" : "link past", x1: from.x, y1: from.y, x2: to.x, y2: to.y });
-      lines.push({ link, line });
-    }
-    const badges = [];
-    for (const node of graph.nodes) {
-      const point = place(node.id);
-      if (!point) continue;
-      const size = node.is_contact ? 30 : 22;
-      const event = node.kind === "event";
-      const toggle = () => {
-        state.selected = state.selected === node.id ? null : node.id;
-        paintSelection();
-        details();
-      };
-      const badge = svg("g", {
-        class: `node${event ? " event" : ""}${node.is_contact ? " contact" : ""}`,
-        role: "button", tabindex: "0", "aria-pressed": "false",
-        "aria-label": `${event ? "사건" : node.kind === "person" ? "사람" : "항목"} ${node.name}`,
-        transform: `translate(${point.x.toFixed(1)} ${point.y.toFixed(1)})`,
-        onclick: toggle,
+    const bubbles = [];
+    summary.highlights.forEach((event, index) => {
+      const end = place(index);
+      // 살짝 휜 선: 가운데에서 바깥으로 퍼지는 느낌
+      const mid = { x: (center.x + end.x) / 2 + (end.y - center.y) * 0.12, y: (center.y + end.y) / 2 - (end.x - center.x) * 0.12 };
+      const width = (1.5 * (0.6 + event.importance / 10)).toFixed(2);
+      lines.push(svg("path", {
+        class: `spoke k-${event.kind}${event.current ? "" : " past"}${state.selected === event.id ? " on" : state.selected ? " dim" : ""}`,
+        d: `M ${center.x} ${center.y} Q ${mid.x.toFixed(1)} ${mid.y.toFixed(1)} ${end.x.toFixed(1)} ${end.y.toFixed(1)}`,
+        "stroke-width": state.selected === event.id ? 2.5 : width,
+      }));
+      const r = (26 + 2 * Math.min(Math.max(event.importance, 1), 10)) / 2;
+      const selected = state.selected === event.id;
+      const pick = () => onPick(selected ? null : event.id);
+      bubbles.push(svg("g", {
+        class: `bubble k-${event.kind}${selected ? " on" : state.selected ? " dim" : ""}${event.current ? "" : " past"}`,
+        role: "button", tabindex: "0", "aria-pressed": String(selected),
+        "aria-label": `${kindLabel(event.kind)} ${event.node.name}`,
+        transform: `translate(${end.x.toFixed(1)} ${end.y.toFixed(1)})`,
+        onclick: pick,
         onkeydown: (keys) => {
           if (keys.key !== "Enter" && keys.key !== " ") return;
           keys.preventDefault();
-          toggle();
+          pick();
         },
       },
-      svg("rect", { class: "hit", x: -39, y: -24, width: 78, height: 62, rx: 8 }),
-      event
-        ? svg("rect", { class: "shape", x: -size / 2, y: -size / 2, width: size, height: size, rx: 5 })
-        : svg("circle", { class: "shape", r: size / 2 }),
-      svg("circle", { class: "ring", r: size / 2 + 5 }),
-      svg("text", { y: size / 2 + 13 }, labelLines(node.name).map((line, index) => svg("tspan", { x: 0, dy: index ? 12 : 0 }, line))));
-      badges.push({ node, badge });
-    }
-    paintSelection = () => {
-      for (const { link, line } of lines) {
-        const touchedLink = state.selected === null || state.selected === link.a || state.selected === link.b;
-        line.classList.toggle("dim", !touchedLink);
-      }
-      for (const { node, badge } of badges) badge.setAttribute("aria-pressed", String(state.selected === node.id));
+      svg("circle", { class: "hit", r: Math.max(r, 22) }),
+      svg("circle", { class: "dot", r }),
+      svg("text", { class: "kind", y: 4 }, kindLabel(event.kind)),
+      svg("text", { class: "name", y: r + 14 }, clip(event.node.name))));
+    });
+    const rx = RING_W * 0.34;
+    const ry = RING_H * 0.34;
+    return svg("svg", { class: "ring", viewBox: `0 0 ${RING_W} ${RING_H}`, role: "group", "aria-label": `${withJosa(contact.alias, "와/과")} 있었던 중요한 일` },
+      svg("ellipse", { class: "guide", cx: center.x, cy: center.y, rx, ry }),
+      lines,
+      svg("g", { class: "center", "aria-hidden": "true" },
+        svg("circle", { cx: center.x, cy: center.y, r: CONTACT_R }),
+        svg("text", { class: "initial", x: center.x, y: center.y + 6 }, Array.from(contact.alias)[0] ?? "?"),
+        svg("text", { class: "label", x: center.x, y: center.y + CONTACT_R + 16 }, clip(contact.alias, 10))),
+      bubbles);
+  };
+
+  const eventDetail = (event) => card(null,
+    h("div", { class: "event-head" }, kindTag(event.kind), h("strong", { text: event.node.name }),
+      event.current ? null : h("span", { class: "past-tag", text: "지난 일" })),
+    event.node.summary ? h("p", { class: "small", text: event.node.summary }) : null,
+    event.people.length ? h("div", { class: "event-people" }, peopleRow(event.people),
+      h("span", { class: "small muted", text: event.people.map((person) => person.name).join(", ") })) : null,
+    event.facts.length ? h("ul", { class: "facts" }, event.facts.map(factLine)) : null);
+
+  const kindFilter = (events) => {
+    const chip = (kind, text) => h("button", {
+      type: "button", class: "chip", "aria-pressed": String(state.filter === kind),
+      onclick: () => { state.filter = kind; render(); },
+    }, kind ? h("span", { class: `kind-dot k-${kind}`, "aria-hidden": "true" }) : null, text);
+    return h("div", { class: "chips", role: "group", "aria-label": "종류로 거르기" },
+      chip(null, `전체 ${formatNumber(events.length)}`),
+      EVENT_KINDS.filter((kind) => events.some((event) => event.kind === kind.id))
+        .map((kind) => chip(kind.id, `${kind.label} ${formatNumber(events.filter((event) => event.kind === kind.id).length)}`)));
+  };
+
+  const eventRow = (event) => {
+    const open = state.expanded.has(event.id);
+    const toggle = () => {
+      if (open) state.expanded.delete(event.id);
+      else state.expanded.add(event.id);
+      render();
     };
-    return svg("svg", { class: "graph", viewBox: `0 0 ${GRAPH_W} ${GRAPH_H}`, role: "group", "aria-label": `${contact.alias} 맥락 그래프` },
-      lines.map((item) => item.line), badges.map((item) => item.badge));
+    return h("li", { class: `event-row${event.current ? "" : " past"}` },
+      h("button", { type: "button", class: "event-btn", "aria-expanded": String(open), onclick: toggle },
+        h("span", { class: `bar k-${event.kind}`, "aria-hidden": "true" }),
+        h("span", { class: "event-main" },
+          h("span", { class: "event-head" }, kindTag(event.kind), h("strong", { class: "event-name", text: event.node.name }),
+            event.date === null ? null : h("span", { class: "small muted when", text: GraphSummary.short(event.date) })),
+          event.headline ? h("span", { class: `small event-line${open ? " open" : ""}`, text: event.headline }) : null,
+          !event.current || event.people.length ? h("span", { class: "event-people" },
+            event.current ? null : h("span", { class: "past-tag", text: "지난 일" }), peopleRow(event.people)) : null)),
+      open && event.facts.length ? h("ul", { class: "facts inset" }, event.facts.map(factLine)) : null);
   };
 
   const render = () => {
     const graph = state.graph;
     if (!graph) { fill(body); return; }
     if (!graph.enabled) {
-      fill(body, card(null, h("p", { class: "row-text", text: "이 서버는 맥락 그래프를 쓰지 않아요. 말투 맞추기는 그대로 쓸 수 있어요." })));
+      fill(body, card(null, h("p", { class: "row-text", text: "아직 기억하고 있는 일이 없어요. 이 서버는 지난 일 정리 기능을 쓰지 않아요." })));
       return;
     }
     if (!graph.nodes.length) {
       fill(body, card(null, h("p", { class: "row-text",
-        text: `아직 ${contact.alias} 님의 그래프가 없어요. 과거 대화를 가져오면 서버가 정리해요. 대화 속 이름이 상대 이름과 같아야 이 상대의 그래프로 묶여요.` })));
+        text: `아직 ${withJosa(contact.alias, "와/과")} 있었던 일을 정리한 게 없어요. 예전 대화를 올리면 정리해 드려요. 대화 속 이름이 상대 별칭과 같아야 이 상대의 일로 묶여요.` })));
       return;
     }
-    const detail = h("div", { class: "view", "aria-live": "polite" });
-    const details = () => {
-      const node = graph.nodes.find((item) => item.id === state.selected);
-      const facts = state.selected === null ? graph.edges
-        : graph.edges.filter((edge) => edge.source === state.selected || edge.target === state.selected);
-      fill(detail,
-        node && node.summary ? card(node.name, h("p", { class: "small", text: node.summary })) : "",
-        card(`사실 ${formatNumber(facts.length)}건`, facts.length ? h("ul", { class: "list" }, facts.map((edge) => h("li", { class: "list-item" },
-          h("div", { class: edge.current ? "" : "muted", text: edge.fact }),
-          h("div", { class: "small muted", text: caption(edge) })))) : null));
-    };
-    fill(body,
-      card(null, diagram(graph, details)),
-      h("p", { class: "outside-note", text: "● 사람 ■ 사건 · 점선은 지난 사실만 남은 연결 · 노드를 누르면 그 노드의 사실만 봐요." }),
-      detail);
-    details();
+    const summary = GraphSummary.build(graph);
+    const parts = [];
+    if (summary.events.length) {
+      const picked = summary.highlights.find((event) => event.id === state.selected);
+      const hidden = summary.events.length - summary.highlights.length;
+      const shown = summary.events.filter((event) => state.filter === null || event.kind === state.filter);
+      parts.push(
+        stats(summary.events),
+        card(null, ring(summary, (id) => { state.selected = id; render(); })),
+        h("p", { class: "outside-note", text: "색은 일의 종류, 크기는 중요도, 점선은 지난 일이에요. 동그라미를 누르면 자세히 보여요." }),
+        hidden > 0 ? h("p", { class: "outside-note below", text: `중요한 일 ${summary.highlights.length}개만 그렸어요. 나머지 ${formatNumber(hidden)}개는 아래 목록에 있어요.` }) : null,
+        picked ? h("div", { class: "event-detail", "aria-live": "polite" }, eventDetail(picked)) : null,
+        kindFilter(summary.events),
+        GraphSummary.months(shown).map((month) => card(month.title, h("ul", { class: "list" }, month.events.map(eventRow)))));
+    }
+    if (summary.looseFacts.length) {
+      parts.push(card(`사람 사이에 기억하고 있는 것 ${formatNumber(summary.looseFacts.length)}건`,
+        h("ul", { class: "facts" }, summary.looseFacts.map(factLine))));
+    }
+    fill(body, parts);
   };
 
   const load = async () => {
     const graph = await api("GET", `/v1/contacts/${seg(contact.id)}/graph`);
     state.graph = { ...graph, nodes: Array.isArray(graph?.nodes) ? graph.nodes : [], edges: Array.isArray(graph?.edges) ? graph.edges : [] };
     state.selected = null;
+    state.expanded = new Set();
     render();
   };
 
   run(load);
-  return { title: `${contact.alias} 맥락 그래프`, el: body, refresh: () => run(load) };
+  return { title: `${withJosa(contact.alias, "와/과")} 있었던 일`, el: body, refresh: () => run(load) };
 }
 
 // ---------- 이력 ----------
