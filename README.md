@@ -116,5 +116,6 @@ flowchart LR
 
 ## Documentation
 
+- [심사위원용 실행 안내](docs/guides/reviewer-guide.md) · [리소스 링크 모음](docs/guides/resources.md): 모델·데이터·실험 기록 내려받는 곳
 - [개발·운영 안내](docs/guides/dev.md): 로컬 실행, 배포, 명령어, 폴더 담당, 진행 상태
 - [설계 문서](docs/design/project-design.md) · [결정 기록](docs/project/decisions.md) · [API](docs/guides/api.md) · [기여 방법](CONTRIBUTING.md)
