@@ -73,8 +73,8 @@ docker compose up -d backend
 
 ## 5. 의미 보존 판정 모델 켜기 (선택)
 
-규칙 검증을 통과한 첨삭을 직접 학습한 모델이 한 번 더 보는 단계입니다(발표 10·11쪽). 기본은 꺼져 있고(`JUDGE_MODE=off`),
-발표 시연은 경고만 붙이는 `warn`으로 합니다. 오탐률이 아직 높아 기본으로 켜지 않은 까닭은 발표 10장에 있습니다.
+규칙 검증을 통과한 첨삭을 직접 학습한 모델이 한 번 더 보는 단계입니다(발표 22~25쪽). 기본은 꺼져 있고(`JUDGE_MODE=off`),
+발표 시연은 경고만 붙이는 `warn`으로 합니다. 오탐률이 아직 높아 기본으로 켜지 않은 까닭은 발표 25쪽에 있습니다.
 
 1. 서비스 모델(judge-v7 시드 46)을 Hugging Face 공개 저장소 [skywith628/persona-ize-judge](https://huggingface.co/skywith628/persona-ize-judge)에서
    저장소의 `models/judge/`로 내려받습니다(570MB, 로그인 필요 없음).
@@ -103,13 +103,14 @@ docker compose up -d backend
 | 판정 모델을 서비스에서 부르는 곳 | `backend/app/ai/judge.py` |
 | 판정 모델 학습·평가·비교 실험 | [ml/README.md](../../ml/README.md) |
 | 학습 데이터 만들기(합성)와 규칙 기반 보강 | `ml/data/generate/` · `ml/augment_address.py` · `ml/augment_politeness.py` |
-| 판정 모델 켬·끔 실측(발표 18쪽) | [evals/results/2026-12-01-judge-on-off.md](../../evals/results/2026-12-01-judge-on-off.md) |
-| 평가 하네스 — 생성 모델을 고정하고 조건·판정 모드만 바꿔 돈다(발표 16쪽) | `evals/run_eval.py` |
-| 다른 회사 모델로 만든 시험 쌍으로 교차 검증(발표 13·16쪽) | [external-model-data.md](external-model-data.md) · `ml/data/generate/external.py` |
+| 판정 모델 켬·끔 실측(발표 28쪽) | [evals/results/2026-12-01-judge-on-off.md](../../evals/results/2026-12-01-judge-on-off.md) |
+| 평가 하네스 — 생성 모델을 고정하고 조건·판정 모드만 바꿔 돈다(발표 27쪽) | `evals/run_eval.py` |
+| 다른 회사 모델로 만든 시험 쌍으로 교차 검증(발표 25·27쪽) | [external-model-data.md](external-model-data.md) · `ml/data/generate/external.py` |
 | 발표 자료의 주장과 코드 위치 대응표 | [코드 정리 페이지](code-map.md) |
 | 아이디어 경진대회 기획안 대비 달라진 점 | [idea-to-implementation.md](idea-to-implementation.md) |
 | 코랩 A100에서 판정 모델을 다시 학습 | [ml/colab/train_judge_a100.ipynb](../../ml/colab/train_judge_a100.ipynb) |
 | API 목록 | [api.md](api.md) |
+| 데이터·모델·영상 등 내려받는 곳 모음 | [resources.md](resources.md) |
 
 학습 데이터·학습 기록·비교 실험 결과(표와 그림)를 내려받는 곳: [구글 드라이브 `persona-ize-ml`](https://drive.google.com/drive/folders/14PNL0pCVL8Rz1A23ZBVJ1LqXUZ7LH2zh?usp=sharing) (보기 전용, 합성 자료만)
 코랩 A100(40GB) 기준 학습 시간: 전체 약 53분 — 중간 과제(KorNLI·KLUE) 47.6분, 판정 모델 시드 5개 5.0분, 평가 0.4분(12/3 실행, 노트북이 드라이브에 남기는 `colab-timings.json`). 노트북은 judge-v5 설정을 재현한다(서비스 모델은 12/4부터 judge-v7 시드 46).
